@@ -50,9 +50,6 @@ button{cursor:pointer;background:#141414;border:2px solid var(--line)}
 .pg .sq i.on{background:var(--fg)}
 /* main */
 #mid{flex:none;display:flex;padding:8px 20px 8px}
-#pages{display:flex;gap:6px;padding:8px 20px 0}
-#pages button{height:32px;min-width:84px;padding:0 12px;font-size:14px;color:#bdbdbd}
-#pages button.on{background:var(--fg);color:#000;border-color:var(--fg)}
 #scr{flex:1;background:#000;border:2px solid var(--line);border-radius:6px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-width:0}
 #scrHd{display:flex;align-items:center;gap:10px;font-size:14px}
 #hTag{background:var(--red);color:#fff;padding:2px 8px}
@@ -193,7 +190,6 @@ body.lrn #rack{display:none}body.lrn #mx{display:block}
 
  <div id="warn"></div>
  <div id="pat"><div id="patN"><span class="lb">BATTUTA</span><span id="patBar">1</span><span id="patOf">/4</span><span id="patSub">· 1 · 1</span></div><div id="pgs"></div></div>
- <div id="pages"></div>
  <div id="mid">
   <div id="scr">
    <div id="scrHd"><span id="hTag">T1</span><span id="hName">T1</span><span id="hCh" style="color:var(--dim)">CH 1</span><span style="margin-left:auto;color:var(--dim)">LA TRACCIA SEGUE LA MANOPOLA CHE GIRI SUL TAKT · ◀ ▶ SUL CONTROLLER · ROTELLA SU UNA CASELLA = MANDA CC</span></div>
@@ -206,7 +202,7 @@ body.lrn #rack{display:none}body.lrn #mx{display:block}
   <span class="lb">RPT · STUTTER</span>
   <div class="seg" id="divs"></div>
   <button id="stBtn">TIENI · STUTTER</button>
-  <div style="display:flex;gap:10px;align-items:center"><span class="lb">NOTA</span><input id="stNote" type="number" min="0" max="127" value="60" style="width:52px;background:#000;border:1px solid #555"><span class="lb">VEL</span><input id="stVel" type="number" min="1" max="127" value="100" style="width:52px;background:#000;border:1px solid #555"><span class="lb">GATE</span><input id="stGate" type="number" min="10" max="100" value="50" style="width:48px;background:#000;border:1px solid #555">%</div>
+  <div style="display:flex;gap:10px;align-items:center"><span id="stFol" class="lb" title="Se il Takt manda le note della traccia, lo stutter ripete quella che sta suonando (anche la slice); altrimenti usa la nota fissa qui accanto">NOTA FISSA</span><span class="lb">NOTA</span><input id="stNote" type="number" min="0" max="127" value="60" style="width:52px;background:#000;border:1px solid #555"><span class="lb">VEL</span><input id="stVel" type="number" min="1" max="127" value="100" style="width:52px;background:#000;border:1px solid #555"><span class="lb">GATE</span><input id="stGate" type="number" min="10" max="100" value="50" style="width:48px;background:#000;border:1px solid #555">%</div>
   <span class="lb" style="margin-left:auto">SPAZIO o □ = TIENI</span>
  </div>
  <div id="keysWrap">
@@ -289,7 +285,7 @@ const PAGES={
   SRC:[['TUNE',16],['PLAY',17],['SLOT',19],['BANK',24],['E',20],['F',21],['G',22],['LEV',23]],
   FLTR:[['FREQ',74],['RESO',75],['TYPE',76],['ENV',77],['ATK',70],['DEC',71],['SUS',72],['REL',73]],
   AMP:[['ATK',79],['HOLD',80],['DEC',81],['SUS',82],['REL',83],['PAN',90],['VOL',89],['LEV',95]],
-  FX:[['BR',54],['SRR',55],['SRR.R',56],['OVR',57],['OVR.R',25],['DLY',84],['REV',85],['CHO',12]],
+  FX:[['BR',54],['OVER',57],['SRR',55],['ROUT',56],['DEL',84],['REV',85],['CHR',12],['O.ROUT',25]],
   MOD:[['SPD',102],['MULT',103],['FADE',104],['DEST',105],['WAVE',106],['STRT',107],['MODE',108],['DEPT',109]]
 };
 const CC2CELL={};Object.entries(PAGES).forEach(([p,a])=>a.forEach(([k,cc],i)=>CC2CELL[cc]=[p,i]));
@@ -297,23 +293,28 @@ const DIVS=[['1/4',24],['1/8',12],['1/8T',8],['1/16',6],['1/16T',4],['1/32',3]];
 
 /* ---------- interfaccia ---------- */
 function buildPages(){
-  $('pages').innerHTML=Object.keys(PAGES).map(p=>`<button data-p="${p}">${p}</button>`).join('');
-  $('pages').onclick=e=>{const b=e.target.closest('button');if(b){S.page=b.dataset.p;renderGrid()}};
   $('grid').innerHTML=Object.entries(PAGES).map(([p,a])=>`<div class="row" data-r="${p}"><b>${p}</b>${a.map(([k,cc],i)=>`<div class="cell${BIP.has(cc)?' bip':''}" data-p="${p}" data-i="${i}" title="CC ${cc}"><i class="ax"></i><div class="l w"><i>${k}</i><span>--</span><em></em></div><div class="l k"><i>${k}</i><span>--</span><em></em></div></div>`).join('')}</div>`).join('');
   $('grid').addEventListener('click',e=>{const c=e.target.closest('.cell');if(!c||!LRN.on||PAGES[c.dataset.p][+c.dataset.i][1]<0)return;learnDst({ch:S.ch[S.hand],cc:PAGES[c.dataset.p][+c.dataset.i][1]})});
   $('grid').addEventListener('wheel',e=>{
     const c=e.target.closest('.cell');if(!c)return;e.preventDefault();
     const [k,cc]=PAGES[c.dataset.p][+c.dataset.i];if(cc<0)return;
-    const t=S.hand;if(LRN.on){learnDst({ch:S.ch[t],cc});return}const cur=getV(S.ch[t],cc)??64;
-    const v=Math.max(0,Math.min(127,cur+(e.deltaY<0?1:-1)*(e.shiftKey?8:1)));
+    const t=S.hand;if(LRN.on){learnDst({ch:S.ch[t],cc});return}
+    /* due dita sul trackpad del Mac: verso l'alto = più, verso il basso = meno; i parametri a scelta vanno a scatti */
+    if(e.deltaY===0)return;const now=performance.now();if(ENUM[cc]&&now-(WH[cc]||0)<180)return;WH[cc]=now;
+    const mx=ENUM[cc]?ENUM[cc].length-1:127,cur=getV(S.ch[t],cc)??(ENUM[cc]?0:64);
+    const v=Math.max(0,Math.min(mx,cur+(e.deltaY>0?1:-1)*(e.shiftKey&&!ENUM[cc]?8:1)));if(v===cur)return;
     globMirror(S.ch[t],cc,v,getV(S.ch[t],cc));setV(S.ch[t],cc,v);sendCC(S.ch[t],cc,v);S.page=c.dataset.p;renderGrid();flashCell(cc);
   },{passive:false});
 }
+const WH={};
 const BIP=new Set([16,90,77,109]); // valori con lo zero al centro (64)
-function fmt(cc,v){if(v==null)return'--';if(BIP.has(cc))return(v-64>0?'+':'')+(v-64);return String(v)}
+/* parametri a scelta: si scrive il valore come sul Takt */
+const ENUM={56:['PRE','POST'],25:['PRE','POST'],13:['OFF','ON'],14:['OFF','ON'],17:['REV','R.LP','F.LP','FWD']};
+function fmt(cc,v){if(v==null)return'--';if(ENUM[cc])return ENUM[cc][Math.min(v,ENUM[cc].length-1)];if(BIP.has(cc))return(v-64>0?'+':'')+(v-64);return String(v)}
 /* riempimento: da 0 al massimo dal basso; con zero al centro in orizzontale (sinistra negativi, destra positivi) */
 function fillClip(cc,v){
   if(v==null)return'inset(100% 0 0 0)';
+  if(ENUM[cc])return `inset(${100-Math.min(v,ENUM[cc].length-1)/(ENUM[cc].length-1)*100}% 0 0 0)`;
   if(BIP.has(cc)){const d=(v-64)/64*50;return d>=0?`inset(0 ${50-d}% 0 50%)`:`inset(0 50% 0 ${50+d}%)`}
   return `inset(${100-v/127*100}% 0 0 0)`;
 }
@@ -433,6 +434,7 @@ function onMidi(e){
   if(st>=0xF0)return;
   const ty=st&0xF0,ch=(st&15)+1;
   $('mIn').textContent=`CH${ch} ${ty===0xB0?'CC'+d[1]+'='+d[2]:ty===0x90?'NOTE '+d[1]:ty.toString(16)}`;
+  if(ty===0x90&&d[2]>0&&!(ST.on&&ch===ST.ch)){LN[ch]={n:d[1],v:d[2],t:performance.now()};if(ch===S.ch[S.hand])stNoteUI()}
   if(ty!==0xB0)return;
   const cc=d[1],v=d[2],ts=tracksOfCh(ch);
   if(VR.wait==='knob'&&cc!==94&&cc!==110&&!VR.knob)VR.knob=(cc===98||cc===99||cc===6||cc===38)?{nrpn:true,ch}:{ch,cc};
@@ -617,17 +619,21 @@ function drawPat(){
 
 /* ---------- stutter ---------- */
 const ST={held:false,on:false,ch:0,note:60,timer:0};
+const LN={}; // canale -> ultima nota suonata dal Takt {n,v,t}
 function stutterStopNote(){if(ST.on){noteOff(ST.ch,ST.note);ST.on=false}clearTimeout(ST.timer)}
 function stutterTick(){
   if(!ST.held||CK.tick%S.div!==0)return;
   stutterStopNote();
-  ST.ch=S.ch[S.hand];ST.note=+$('stNote').value||60;
-  noteOn(ST.ch,ST.note,+$('stVel').value||100);ST.on=true;
+  ST.ch=S.ch[S.hand];const ln=LN[ST.ch],live=ln&&performance.now()-ln.t<8000;
+  ST.note=live?ln.n:(+$('stNote').value||60);
+  noteOn(ST.ch,ST.note,live?ln.v:(+$('stVel').value||100));ST.on=true;
   const tickMs=CK.iv.length?CK.iv.reduce((x,y)=>x+y,0)/CK.iv.length:20;
   const gate=Math.max(5,tickMs*S.div*(+$('stGate').value||50)/100);
   ST.timer=setTimeout(()=>{if(ST.on){noteOff(ST.ch,ST.note);ST.on=false}},gate);
   $('stBtn').className='on';
 }
+function stNoteUI(){const ln=LN[S.ch[S.hand]],live=ln&&performance.now()-ln.t<8000;$('stFol').textContent=live?'SEGUE LA NOTA '+ln.n:'NOTA FISSA';$('stFol').style.color=live?'var(--green)':'var(--dim)'}
+setInterval(()=>{if($('stFol'))stNoteUI()},1000);
 function stutter(on){
   if(on===ST.held)return;ST.held=on;
   if(!on){stutterStopNote();$('stBtn').className='';$('stBtn').textContent='TIENI · STUTTER';return}
@@ -840,7 +846,7 @@ const EFX=[
  {c:'CMB',n:'COMB',k:'bt',b:8,sh:1,p:[['t',74,100],['t',75,110]],need:'FILTRO COMB'},
  {c:'PNG',n:'PING-PONG',k:'bt',b:8,sh:0,p:[['t',84,110],['f',22,127],['f',23,127]]},
  {c:'WSH',n:'WASH',k:'bt',b:3,sh:1,p:[['t',85,127],['t',89,0]]},
- {c:'REV',n:'REVERSE',k:'bt',b:1,sh:1,p:[['t',17,1],['t',85,100]]},
+ {c:'REV',n:'REVERSE',k:'bt',b:1,sh:1,p:[['t',17,0],['t',85,100]]},
  {c:'GAT',n:'GATE',k:'tr',b:7,sh:1,p:[['t',119,127,64]],need:'LFO2 → VOL'},
  {c:'STP',n:'TAPE STOP',k:'tr',b:6,sh:1,p:[['t',16,40,64]]},
  {c:'WRP',n:'WERP SHUFFLE',k:'bt',b:10,sh:1,p:[['t',21,2],['t',20,0]]},
@@ -850,7 +856,7 @@ const EFX=[
  {c:'DLY',n:'DELAY · LEVETTA DX ↑',k:'ax',a:3,lab:'R ↑',p:[['t',84,127]]},
  {c:'XY',n:'DUE DITA SULLA PLACCA · → REV ↑ DLY',k:'xy',b:17,sh:0,lab:'2 DITA',p:[['t',85,127,0],['t',84,127,0]]}];
 /* valore a cui tornare se l'app non conosce ancora quello vero (gira la manopola sul Takt una volta e lo impara) */
-const DEFT={74:127,75:0,57:0,85:0,84:0,26:0,16:64,89:100,54:0,55:0,109:64,119:64,86:64,17:0,20:0,21:0},DEFF={24:64,22:0,23:64};
+const DEFT={74:127,75:0,57:0,85:0,84:0,26:0,16:64,89:100,54:0,55:0,109:64,119:64,86:64,17:3,20:0,21:0},DEFF={24:64,22:0,23:64};
 function ctlName(e){return e.lab||(e.sh?'L1+':'')+BTN[e.b]}
 function chTracks(){const r=[];S.ch.forEach((c,t)=>{if(c)r.push(t)});return r}
 function fxList(e){const a=S.fxTg[e.c];return a?a:(e.all?chTracks():[])} // elenco scelto (vuoto = traccia attiva)
