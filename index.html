@@ -94,7 +94,7 @@ input[type=range]{width:100%;accent-color:var(--fg)}
   <span><span class="lb">MIDI</span><i class="dot" id="mDot"></i><span id="mName">—</span></span>
   <span><span class="lb">PONTE</span><i class="dot" id="bDot"></i><span id="bName">spento</span></span>
   <span><span class="lb">BPM</span><span class="big" id="bpm">---.-</span><span class="big" id="pos" style="font-size:20px;color:var(--dim)">000:0</span><span id="run" style="color:var(--dim)">■</span></span>
-  <span class="r"><button id="syncB" title="Manda al Takt lo stato dei mute dell'app">INVIA MUTE</button><button id="setB">⚙ IMPOSTAZIONI</button></span>
+  <span class="r"><button id="syncB" title="Manda al Takt lo stato dei mute che vedi qui (l'app li ricorda tra un avvio e l'altro)">INVIA MUTE</button><button id="setB">⚙ IMPOSTAZIONI</button></span>
  </div>
 
  <div id="mid">
@@ -143,6 +143,7 @@ input[type=range]{width:100%;accent-color:var(--fg)}
  <label>INDIRIZZO PONTE <input id="bUrl" type="text" style="width:260px"></label>
  <label>NUMERI DELLE TRACCE DAL PONTE <select id="bBase"><option value="auto">automatico</option><option value="0">partono da 0</option><option value="1">partono da 1</option></select><span id="bBaseNow" class="hint"></span></label>
  <label><input id="sendOnConn" type="checkbox"> MANDA LO STATO DEI MUTE AL TAKT QUANDO SI COLLEGA</label>
+ <span class="hint">Il Takt non dice quali tracce sono mutate finché non le cambi: all'avvio l'app riparte dai mute dell'ultima volta e li manda al Takt, così partite uguali.</span>
 </div></div>
 
 <script>
@@ -156,8 +157,9 @@ const S={
   ch:store.get('ch',[1,2,3,4,5,6,7,8,9,10,11,12,13,0,0,16]),
   fxCh:store.get('fxCh',15),
   names:store.get('names',Array.from({length:16},(_,i)=>'T'+(i+1))),
-  gm:Array(16).fill(false),   // mute globale (CC94)
-  pm:Array(16).fill(false),   // mute di pattern (CC110)
+  gm:store.get('gm',Array(16).fill(false)),   // mute globale (CC94), ricordato tra un avvio e l'altro
+  pm:store.get('pm',Array(16).fill(false)),   // mute di pattern (CC110)
+  lastBpm:store.get('lastBpm',0),
   vals:Array.from({length:16},()=>({})), // cc -> valore conosciuto
   bUrl:store.get('bUrl','ws://127.0.0.1:8765'),
   bBase:store.get('bBase','auto'),baseSeen:null,
@@ -217,8 +219,10 @@ function buildKeys(){
     const v=prompt('Nome traccia '+(t+1),S.names[t]);if(v!=null){S.names[t]=v.trim().slice(0,10)||('T'+(t+1));store.set('names',S.names);renderKeys();renderGrid()}
   };
 }
+function saveMutes(){store.set('gm',S.gm);store.set('pm',S.pm)}
 function ledClass(t){return S.gm[t]?'':S.pm[t]?'m':'g'}
 function renderKeys(){
+  saveMutes();
   keyEls.forEach((d,t)=>{
     d.classList.toggle('hand',t===S.hand);
     const mut=S.gm[t]||S.pm[t];d.classList.toggle('mut',mut);
@@ -297,8 +301,8 @@ function clockTick(){
   if(CK.run){CK.tick++;stutterTick()}
 }
 setInterval(()=>{
-  if(CK.iv.length>=12&&performance.now()-CK.last<500){const a=CK.iv.reduce((x,y)=>x+y,0)/CK.iv.length;CK.bpm=60000/(a*24);$('bpm').textContent=CK.bpm.toFixed(1)}
-  else{$('bpm').textContent='---.-';CK.bpm=0}
+  if(CK.iv.length>=12&&performance.now()-CK.last<500){const a=CK.iv.reduce((x,y)=>x+y,0)/CK.iv.length;CK.bpm=60000/(a*24);$('bpm').textContent=CK.bpm.toFixed(1);$('bpm').style.color='';if(Math.abs(CK.bpm-S.lastBpm)>0.05){S.lastBpm=CK.bpm;store.set('lastBpm',S.lastBpm)}}
+  else{CK.bpm=0;$('bpm').textContent=S.lastBpm?S.lastBpm.toFixed(1):'---.-';$('bpm').style.color='var(--dim)'}
   const t=Math.max(0,CK.tick),beat=Math.floor(t/24);$('pos').textContent=String(Math.floor(beat/4)+1).padStart(3,'0')+':'+(beat%4+1);
 },100);
 
