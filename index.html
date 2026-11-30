@@ -25,6 +25,10 @@ button{cursor:pointer;background:#141414;border:2px solid var(--line)}
 .dot.wait{background:var(--acc)}
 #hd .r{margin-left:auto;border-left:2px solid var(--line)}
 #hd button{font-size:11px;padding:3px 8px;border-width:1px}
+#warn{display:none;background:#2a0505;border-bottom:2px solid var(--red);color:#ffd6d6;padding:7px 20px;font-size:12px;gap:8px 14px;align-items:center;flex-wrap:wrap;line-height:1.5}
+#warn.on{display:flex}
+#warn b{font-weight:normal;color:var(--red)}
+#warn button{font-size:11px;padding:1px 7px;border-width:1px;border-color:#6a2020;background:#000}
 /* barra del pattern */
 #pat{display:flex;align-items:center;gap:16px;padding:10px 20px 0}
 #patN{display:flex;align-items:baseline;gap:8px;min-width:230px}
@@ -172,6 +176,7 @@ body.lrn #rack{display:none}body.lrn #mx{display:block}
   <span class="r"><button id="lrnB">● IMPARA</button><button id="syncB" title="Manda al Takt lo stato dei mute che vedi qui (l'app li ricorda tra un avvio e l'altro)">INVIA MUTE</button><button id="setB">⚙ IMPOSTAZIONI</button></span>
  </div>
 
+ <div id="warn"></div>
  <div id="pat"><div id="patN"><span class="lb">BATTUTA</span><span id="patBar">1</span><span id="patOf">/4</span><span id="patSub">· 1 · 1</span></div><div id="pgs"></div></div>
  <div id="pages"></div>
  <div id="mid">
@@ -219,7 +224,12 @@ body.lrn #rack{display:none}body.lrn #mx{display:block}
  <label>NUMERI DELLE TRACCE DAL PONTE <select id="bBase"><option value="auto">automatico</option><option value="0">partono da 0</option><option value="1">partono da 1</option></select><span id="bBaseNow" class="hint"></span></label>
  <span class="hint">ULTIMO MESSAGGIO DAL PONTE: <span id="raw">—</span></span>
  <label><input id="sendOnConn" type="checkbox"> MANDA LO STATO DEI MUTE AL TAKT QUANDO SI COLLEGA</label>
- <span class="hint">Il Takt non dice quali tracce sono mutate finché non le cambi: all'avvio l'app riparte dai mute dell'ultima volta e li manda al Takt, così partite uguali.</span>
+  <span class="hint">Il Takt non dice quali tracce sono mutate finché non le cambi: all'avvio l'app riparte dai mute dell'ultima volta e li manda al Takt, così partite uguali.</span>
+ <span>PROGETTO MODELLO SUL TAKT (le impostazioni MIDI sono salvate in ogni progetto)</span>
+ <span class="hint">SETTINGS › MIDI CONFIG › SYNC: CLOCK SEND ON · TRANSPORT SEND ON · CLOCK RECEIVE OFF · TRANSPORT RECEIVE OFF<br>
+ PORT CONFIG: INPUT FROM e OUTPUT TO = USB (o MIDI+USB) · OUTPUT CH = TRACK · PARAM OUTPUT = CC · ENCODER DEST = INT+EXT · MUTE DEST = INT+EXT · RECEIVE NOTES ON · RECEIVE CC/NRPN ON<br>
+ CHANNELS: TRACCE 1–13 = CH 1–13 · 14 e 15 = OFF · 16 = CH 16 · AUTO CHANNEL = 14 · FX CONTROL CH = 15<br>
+ Poi SETTINGS › PROJECT › SAVE AS: "DIGIVIBE BASE". Per un pezzo nuovo: carica DIGIVIBE BASE e fai subito SAVE AS col nome del pezzo.</span>
 </div></div>
 
 <script>
@@ -388,16 +398,18 @@ async function initMidi(){
 const CK={run:false,tick:0,last:0,iv:[],bpm:0};
 function onMidi(e){
   const d=e.data,st=d[0];
-  if(st===0xF8){clockTick();return}
-  if(st===0xFA){CK.run=true;CK.tick=-1;CK.iv=[];$('run').textContent='▶';$('run').style.color='var(--green)';return}
-  if(st===0xFB){CK.run=true;$('run').textContent='▶';$('run').style.color='var(--green)';return}
+  if(st===0xF8){W.clock=performance.now();clockTick();return}
+  if(st===0xFA){W.start=performance.now();CK.run=true;CK.tick=-1;CK.iv=[];$('run').textContent='▶';$('run').style.color='var(--green)';return}
+  if(st===0xFB){W.start=performance.now();CK.run=true;$('run').textContent='▶';$('run').style.color='var(--green)';return}
   if(st===0xFC){CK.run=false;$('run').textContent='■';$('run').style.color='var(--dim)';stutterStopNote();return}
   if(st>=0xF0)return;
   const ty=st&0xF0,ch=(st&15)+1;
   $('mIn').textContent=`CH${ch} ${ty===0xB0?'CC'+d[1]+'='+d[2]:ty===0x90?'NOTE '+d[1]:ty.toString(16)}`;
   if(ty!==0xB0)return;
   const cc=d[1],v=d[2],ts=tracksOfCh(ch);
-  if(!ts.length){if(ch===S.fxCh){setV(ch,cc,v);if(LRN.on)learnDst({ch,cc})}return}
+  if(cc===98||cc===99){warn('nrpn','IL TAKT MANDA NRPN INVECE DEI CC: SETTINGS › MIDI CONFIG › PORT CONFIG › PARAM OUTPUT = CC');return}
+  if(!ts.length){if(ch===S.fxCh){setV(ch,cc,v);if(LRN.on)learnDst({ch,cc})}else warn('ch',`ARRIVANO CC SUL CANALE ${ch}, CHE L'APP NON USA: sul Takt PORT CONFIG › OUTPUT CH = TRACK e CHANNELS (tracce 1–13 = ch 1–13, 16 = 16, FX = ${S.fxCh}), oppure cambia i canali in ⚙`);return}
+  if(cc!==6&&cc!==38){unwarn('ch');unwarn('nrpn')}
   if(cc===94){ts.forEach(t=>S.gm[t]=v>0);renderKeys();return}
   if(cc===110){ts.forEach(t=>S.pm[t]=v>0);renderKeys();return}
   if(LRN.on){learnDst({ch,cc});}
@@ -416,6 +428,25 @@ setInterval(()=>{
   else{CK.bpm=0;$('bpm').textContent=S.lastBpm?S.lastBpm.toFixed(1):'---.-';$('bpm').style.color='var(--dim)'}
   const t=Math.max(0,CK.tick),beat=Math.floor(t/24);$('pos').textContent=String(Math.floor(beat/4)+1).padStart(3,'0')+':'+(beat%4+1);
 },100);
+
+
+/* ---------- avvisi: progetto del Takt impostato male ---------- */
+const WARN={},WD={};const W={clock:0,start:0,hit:0,ok:0};
+function warn(k,msg){if(WARN[k]===msg)return;WARN[k]=msg;renderWarn()}
+function unwarn(k){delete WD[k];if(WARN[k]!=null){delete WARN[k];renderWarn()}}
+function renderWarn(){
+  const ks=Object.keys(WARN).filter(k=>!WD[k]);
+  $('warn').innerHTML=ks.map(k=>`<span><b>⚠</b> ${WARN[k]}</span><button data-k="${k}" title="Nascondi">✕</button>`).join('');
+  $('warn').classList.toggle('on',ks.length>0);
+}
+$('warn').onclick=e=>{const b=e.target.closest('button');if(b){WD[b.dataset.k]=1;renderWarn()}};
+setInterval(()=>{
+  const now=performance.now(),playing=now-W.hit<1500;
+  if(playing&&inP&&now-W.clock>2000)warn('clock','IL TAKT SUONA MA NON MANDA IL CLOCK: SETTINGS › MIDI CONFIG › SYNC › CLOCK SEND ON (e controlla PORT CONFIG › OUTPUT TO = USB)');
+  else if(now-W.clock<1000)unwarn('clock');
+  if(now-W.clock<500&&!CK.run&&now-W.start>3000)warn('tr','ARRIVA IL CLOCK MA NON IL PLAY: se hai appena aperto l\'app premi STOP e PLAY sul Takt, altrimenti SYNC › TRANSPORT SEND ON');
+  else if(CK.run||now-W.clock>2000)unwarn('tr');
+},1000);
 
 /* ---------- barra del pattern ---------- */
 let patStep=-2;
@@ -485,6 +516,7 @@ function onBridge(raw){
   const ty=String(m.type??m.t??m.k??m.ev??m.cmd??'').toLowerCase();
   if(ty!=='lv'&&ty!=='levels'||now-lastRawT>1000){$('raw').textContent=String(raw).slice(0,160);lastRawT=now}
   if(ty==='hit'||ty==='hits'||ty==='h'){
+    W.hit=now;
     let a=arrOf(m);
     if(!a){const n=m.track??m.tr??m.n;if(typeof n==='number')a=[n]}
     if(!a)return;
