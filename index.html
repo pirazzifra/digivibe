@@ -41,6 +41,19 @@ button{cursor:pointer;background:#141414;border:2px solid var(--line)}
 .row.on .cell{border-color:#5a5a5a}
 .cell i{font-style:normal;font-size:8px;opacity:.7}
 .cell span{font-family:'VT323';font-size:22px;line-height:1}
+.cell em{font-style:normal;font-size:7px;height:8px;color:var(--acc)}
+.cell.mp{outline:1px dashed #6a6a6a;outline-offset:-3px}
+.cell.act{outline:1px solid var(--acc);outline-offset:-3px}
+body.lrn .cell{cursor:crosshair}
+body.lrn #scr{border-color:var(--acc)}
+#lrnB.on{background:var(--acc);color:#000;border-color:var(--acc)}
+#maps{max-height:150px;overflow:auto;display:flex;flex-direction:column;gap:3px}
+.mrow{display:flex;gap:6px;align-items:center;font-size:9px}
+.mrow b{font-weight:normal;min-width:44px;color:var(--acc)}
+.mrow span{flex:1}
+.mrow input{width:46px;background:#000;border:1px solid #444;font-size:9px}
+.mrow button{font-size:9px;padding:0 5px;border-width:1px}
+#lrnS{color:var(--acc)}
 .cell.fl{animation:inv 320ms steps(4) 1}
 @keyframes inv{0%{background:var(--fg);color:#000}100%{background:#0b0b0b}}
 #side{width:330px;display:flex;flex-direction:column;gap:10px}
@@ -94,7 +107,7 @@ input[type=range]{width:100%;accent-color:var(--fg)}
   <span><span class="lb">MIDI</span><i class="dot" id="mDot"></i><span id="mName">—</span></span>
   <span><span class="lb">PONTE</span><i class="dot" id="bDot"></i><span id="bName">spento</span></span>
   <span><span class="lb">BPM</span><span class="big" id="bpm">---.-</span><span class="big" id="pos" style="font-size:20px;color:var(--dim)">000:0</span><span id="run" style="color:var(--dim)">■</span></span>
-  <span class="r"><button id="syncB" title="Manda al Takt lo stato dei mute che vedi qui (l'app li ricorda tra un avvio e l'altro)">INVIA MUTE</button><button id="setB">⚙ IMPOSTAZIONI</button></span>
+  <span class="r"><button id="lrnB">● IMPARA</button><button id="syncB" title="Manda al Takt lo stato dei mute che vedi qui (l'app li ricorda tra un avvio e l'altro)">INVIA MUTE</button><button id="setB">⚙ IMPOSTAZIONI</button></span>
  </div>
 
  <div id="mid">
@@ -110,6 +123,10 @@ input[type=range]{width:100%;accent-color:var(--fg)}
     <button id="stBtn">TIENI · STUTTER</button>
     <div style="display:flex;gap:10px;align-items:center"><span class="lb">NOTA</span><input id="stNote" type="number" min="0" max="127" value="60" style="width:52px;background:#000;border:1px solid #555"><span class="lb">VEL</span><input id="stVel" type="number" min="1" max="127" value="100" style="width:52px;background:#000;border:1px solid #555"><span class="lb">GATE</span><input id="stGate" type="number" min="10" max="100" value="50" style="width:48px;background:#000;border:1px solid #555">%</div>
     <span class="lb">SPAZIO o QUADRATO = TIENI · PARTE SUL PROSSIMO COLPO DELLA SUDDIVISIONE</span>
+   </div>
+   <div class="box">
+    <span class="lb">🎛 COLLEGAMENTI CONTROLLER · <span id="lrnS">premi ● IMPARA</span></span>
+    <div id="maps"></div>
    </div>
    <div class="box">
     <span class="lb">PONTE AUDIO · SOGLIA COLPI</span>
@@ -160,7 +177,8 @@ const S={
   gm:store.get('gm',Array(16).fill(false)),   // mute globale (CC94), ricordato tra un avvio e l'altro
   pm:store.get('pm',Array(16).fill(false)),   // mute di pattern (CC110)
   lastBpm:store.get('lastBpm',0),
-  vals:Array.from({length:16},()=>({})), // cc -> valore conosciuto
+  vc:{}, // canale -> {cc: valore conosciuto}
+  maps:store.get('maps',[]), // collegamenti Impara
   bUrl:store.get('bUrl','ws://127.0.0.1:8765'),
   bBase:store.get('bBase','auto'),baseSeen:null,
   thr:store.get('thr',30),
@@ -181,13 +199,14 @@ const DIVS=[['1/4',24],['1/8',12],['1/8T',8],['1/16',6],['1/16T',4],['1/32',3]];
 function buildPages(){
   $('pages').innerHTML=Object.keys(PAGES).map(p=>`<button data-p="${p}">${p}</button>`).join('')+'<span style="font-size:9px;color:#5a5a5a;margin-top:auto;line-height:1.6">TUTTE LE PAGINE SEMPRE A VISTA</span>';
   $('pages').onclick=e=>{const b=e.target.closest('button');if(b){S.page=b.dataset.p;renderGrid()}};
-  $('grid').innerHTML=Object.entries(PAGES).map(([p,a])=>`<div class="row" data-r="${p}"><b>${p}</b>${a.map(([k,cc],i)=>`<div class="cell" data-p="${p}" data-i="${i}" title="CC ${cc}"><i>${k}</i><span>--</span></div>`).join('')}</div>`).join('');
+  $('grid').innerHTML=Object.entries(PAGES).map(([p,a])=>`<div class="row" data-r="${p}"><b>${p}</b>${a.map(([k,cc],i)=>`<div class="cell" data-p="${p}" data-i="${i}" title="CC ${cc}"><i>${k}</i><span>--</span><em></em></div>`).join('')}</div>`).join('');
+  $('grid').addEventListener('click',e=>{const c=e.target.closest('.cell');if(!c||!LRN.on)return;learnDst({ch:S.ch[S.hand],cc:PAGES[c.dataset.p][+c.dataset.i][1]})});
   $('grid').addEventListener('wheel',e=>{
     const c=e.target.closest('.cell');if(!c)return;e.preventDefault();
     const [k,cc]=PAGES[c.dataset.p][+c.dataset.i];
-    const t=S.hand,cur=S.vals[t][cc]??64;
+    const t=S.hand;if(LRN.on){learnDst({ch:S.ch[t],cc});return}const cur=getV(S.ch[t],cc)??64;
     const v=Math.max(0,Math.min(127,cur+(e.deltaY<0?1:-1)*(e.shiftKey?8:1)));
-    S.vals[t][cc]=v;sendCC(S.ch[t],cc,v);S.page=c.dataset.p;renderGrid();flashCell(cc);
+    setV(S.ch[t],cc,v);sendCC(S.ch[t],cc,v);S.page=c.dataset.p;renderGrid();flashCell(cc);
   },{passive:false});
 }
 function fmt(cc,v){if(v==null)return'--';if(cc===16)return(v-64>=0?'+':'')+(v-64);if(cc===90)return(v-64>=0?'+':'')+(v-64);return String(v)}
@@ -195,7 +214,7 @@ function renderGrid(){
   document.querySelectorAll('#pages button').forEach(b=>b.classList.toggle('on',b.dataset.p===S.page));
   document.querySelectorAll('.row').forEach(r=>r.classList.toggle('on',r.dataset.r===S.page));
   const t=S.hand;
-  document.querySelectorAll('.cell').forEach(c=>{const cc=PAGES[c.dataset.p][+c.dataset.i][1];c.lastChild.textContent=fmt(cc,S.vals[t][cc])});
+  document.querySelectorAll('.cell').forEach(c=>{const cc=PAGES[c.dataset.p][+c.dataset.i][1];c.querySelector('span').textContent=fmt(cc,getV(S.ch[t],cc));const ms=S.maps.filter(M=>M.dst.ch===S.ch[t]&&M.dst.cc===cc);c.classList.toggle('mp',ms.length>0);c.querySelector('em').textContent=ms.map(M=>srcName(M.src)).join(' ')});
   $('hTag').textContent='T'+(t+1);$('hName').textContent=S.names[t];$('hCh').textContent=S.ch[t]?'CH '+S.ch[t]:'NESSUN CANALE';
 }
 function flashCell(cc){const pc=CC2CELL[cc];if(!pc)return;const c=document.querySelector(`.cell[data-p="${pc[0]}"][data-i="${pc[1]}"]`);c.classList.remove('fl');void c.offsetWidth;c.classList.add('fl')}
@@ -228,11 +247,12 @@ function renderKeys(){
     const mut=S.gm[t]||S.pm[t];d.classList.toggle('mut',mut);
     d.querySelector('.led').className='led '+ledClass(t);
     d.querySelector('.nm').textContent=S.names[t];
-    const st=d.querySelector('.st');
-    st.textContent=S.gm[t]?'MUTE':S.pm[t]?'P.MUTE':t===S.hand?'IN MANO':(S.ch[t]?'':'NO CH');
-    st.style.color=S.gm[t]?'#7a7a7a':S.pm[t]?'var(--mag)':'var(--fg)';
+    renderKeyState(t);
   });
 }
+function renderKeyState(t){const st=keyEls[t].querySelector('.st');
+    st.textContent=S.gm[t]?'MUTE':S.pm[t]?'P.MUTE':t===S.hand?'IN MANO':(S.ch[t]?'':'NO CH');
+    st.style.color=S.gm[t]?'#7a7a7a':S.pm[t]?'var(--mag)':'var(--fg)';}
 /* lampo con bloom */
 function flash(t){
   const led=keyEls[t]&&keyEls[t].querySelector('.led');if(!led)return;
@@ -288,10 +308,12 @@ function onMidi(e){
   const ty=st&0xF0,ch=(st&15)+1;
   $('mIn').textContent=`CH${ch} ${ty===0xB0?'CC'+d[1]+'='+d[2]:ty===0x90?'NOTE '+d[1]:ty.toString(16)}`;
   if(ty!==0xB0)return;
-  const cc=d[1],v=d[2],ts=tracksOfCh(ch);if(!ts.length)return;
+  const cc=d[1],v=d[2],ts=tracksOfCh(ch);
+  if(!ts.length){if(ch===S.fxCh){setV(ch,cc,v);if(LRN.on)learnDst({ch,cc})}return}
   if(cc===94){ts.forEach(t=>S.gm[t]=v>0);renderKeys();return}
   if(cc===110){ts.forEach(t=>S.pm[t]=v>0);renderKeys();return}
-  const t=ts[0];S.vals[t][cc]=v;
+  if(LRN.on){learnDst({ch,cc});}
+  const t=ts[0];setV(ch,cc,v);
   if(CC2CELL[cc]){S.page=CC2CELL[cc][0];if(S.hand!==t)setHand(t);else renderGrid();flashCell(cc)}
 }
 function clockTick(){
@@ -371,16 +393,83 @@ function onBridge(raw){
 }
 function showBase(){$('bBaseNow').textContent=S.bBase==='auto'?(S.baseSeen==null?'(per ora da 0)':'(visto: da '+S.baseSeen+')'):''}
 
-/* ---------- controller (DualSense) ---------- */
-const GP={prev:[]};
+/* ---------- valori conosciuti ---------- */
+function getV(ch,cc){return S.vc[ch]?S.vc[ch][cc]:undefined}
+function setV(ch,cc,v){(S.vc[ch]||(S.vc[ch]={}))[cc]=v}
+
+/* ---------- controller (DualSense) + IMPARA ---------- */
+/* tasti dell'app che Impara non usa: ✕ mute, □ stutter, croce ←→ traccia, L1 shift, R1 latch, OPTIONS punto di partenza */
+const BUILTIN=[0,2,4,5,9,14,15];
+const BTN=['✕','○','□','△','L1','R1','L2','R2','CREATE','OPT','L3','R3','↑','↓','←','→','PS','PLACCA'];
+const AXN=['L↔','L↕','R↔','R↕'];
+function srcName(s){return s.k==='ax'?AXN[s.i]:BTN[s.i]||('B'+s.i)}
+const FXN={17:'M.OVR',21:'DLY TIME',22:'PINGPONG',23:'DLY WIDTH',24:'FEEDBACK',25:'DLY HPF',26:'DLY LPF',27:'DLY>REV',28:'DLY VOL'};
+function dstName(d){const ts=tracksOfCh(d.ch);if(!ts.length&&d.ch===S.fxCh)return 'FX '+(FXN[d.cc]||'CC'+d.cc);const pc=CC2CELL[d.cc];const pn=pc?PAGES[pc[0]][pc[1]][0]:'CC'+d.cc;return (ts.length?'T'+(ts[0]+1):d.ch===S.fxCh?'FX':'CH'+d.ch)+' '+pn}
+const sameSrc=(a,b)=>a.k===b.k&&a.i===b.i,sameDst=(a,b)=>a.ch===b.ch&&a.cc===b.cc;
+const LRN={on:false,src:null,dst:null,t0:0};
+function learnToggle(){LRN.on=!LRN.on;LRN.src=LRN.dst=null;LRN.t0=performance.now();document.body.classList.toggle('lrn',LRN.on);learnUI()}
+function learnSrc(src){if(!LRN.on||performance.now()-LRN.t0<300)return;if(LRN.src&&sameSrc(LRN.src,src))return;LRN.src=src;learnTry()}
+function learnDst(d){if(!LRN.on||!d.ch)return;LRN.dst=d;learnTry()}
+/* tieni lo stesso comando e gira più parametri: si collegano tutti (es. un effetto su più tracce) */
+function learnTry(){
+  if(LRN.src&&LRN.dst){
+    const src=LRN.src,d=LRN.dst;
+    S.maps=S.maps.filter(M=>!(sameSrc(M.src,src)&&sameDst(M.dst,d)));
+    const kind=src.k==='ax'?'molla':src.k==='tr'?'grilletto':'tasto';
+    S.maps.push({src,dst:d,hi:kind==='molla'?(d.cc===16?12:64):127});
+    store.set('maps',S.maps);LRN.dst=null;renderGrid();
+  }
+  learnUI();
+}
+function learnUI(){
+  $('lrnB').classList.toggle('on',LRN.on);$('lrnB').textContent=LRN.on?'✓ FINE':'● IMPARA';
+  $('lrnS').textContent=!LRN.on?(S.maps.length?S.maps.length+' collegamenti':'premi ● IMPARA'):LRN.src?srcName(LRN.src)+' → gira un parametro sul Takt o clicca una casella':LRN.dst?dstName(LRN.dst)+' → muovi il comando del controller':'muovi un comando del controller e un parametro del Takt';
+  const kindOf=M=>M.src.k==='ax'?'±':M.src.k==='tr'?'max':'val';
+  $('maps').innerHTML=S.maps.map((M,i)=>`<div class="mrow"><b>${srcName(M.src)}</b><span>${dstName(M.dst)}</span><span style="flex:0;color:var(--dim)">${kindOf(M)}</span><input type="number" min="0" max="127" data-i="${i}" value="${M.hi}" title="${M.src.k==='ax'?'quanto si sposta al massimo dalla posizione di partenza':'valore mandato a fondo corsa / tasto premuto'}"><button data-x="${i}">✕</button></div>`).join('')||'<span class="hint">Tasti: premuto = valore, rilasciato = torna com\'era (R1 tenuto = resta acceso). Grilletti: graduali verso il valore. Levette: si spostano dal valore di partenza e tornano al rilascio.</span>';
+}
+function initMaps(){
+  $('lrnB').onclick=learnToggle;
+  $('maps').oninput=e=>{const i=+e.target.dataset.i;if(S.maps[i]){S.maps[i].hi=Math.max(0,Math.min(127,+e.target.value||0));store.set('maps',S.maps)}};
+  $('maps').onclick=e=>{const b=e.target.closest('button[data-x]');if(!b)return;releaseMap(S.maps[+b.dataset.x]);S.maps.splice(+b.dataset.x,1);store.set('maps',S.maps);learnUI();renderGrid()};
+  learnUI();
+}
+/* stato vivo di ogni collegamento: valore di partenza salvato all'inizio del gesto */
+const ACT=new Map(); // M -> {base,last,latched}
+function mapSend(M,v){v=Math.max(0,Math.min(127,Math.round(v)));const a=ACT.get(M);if(a&&a.last===v)return;if(a)a.last=v;setV(M.dst.ch,M.dst.cc,v);sendCC(M.dst.ch,M.dst.cc,v);activeUI()}
+function startMap(M){if(!ACT.has(M)){const b=getV(M.dst.ch,M.dst.cc);ACT.set(M,{base:b??(M.src.k==='ax'?64:0),last:-1,latched:false});activeUI()}return ACT.get(M)}
+function releaseMap(M){const a=M&&ACT.get(M);if(!a)return;mapSend(M,a.base);ACT.delete(M);activeUI()}
+let actT=0;
+function activeUI(){clearTimeout(actT);actT=setTimeout(()=>{
+  const on=new Set([...ACT.keys()].map(M=>M.dst.ch));
+  keyEls.forEach((d,t)=>{const st=d.querySelector('.st');if(on.has(S.ch[t])&&S.ch[t]&&!S.gm[t]&&!S.pm[t]){st.textContent='FX';st.style.color='var(--acc)'}else renderKeyState(t)});
+  document.querySelectorAll('.cell').forEach(c=>{const cc=PAGES[c.dataset.p][+c.dataset.i][1];c.classList.toggle('act',[...ACT.keys()].some(M=>M.dst.ch===S.ch[S.hand]&&M.dst.cc===cc))});
+  renderGrid();
+},16)}
+const GP={prev:[],ax:[0,0,0,0]};
 function pollPad(){
   const pads=navigator.getGamepads?navigator.getGamepads():[];const p=[...pads].find(x=>x);
   if(p){
-    const b=p.buttons.map(x=>x.pressed),pr=GP.prev;
-    const down=i=>b[i]&&!pr[i];
-    if(down(14))setHand(S.hand-1);if(down(15))setHand(S.hand+1);
-    if(down(0))setGM(S.hand,!S.gm[S.hand],true);
-    if(b[2]!==!!pr[2])stutter(!!b[2]);
+    const b=p.buttons.map(x=>x.value),pr=GP.prev,pressed=i=>(b[i]||0)>0.5;
+    const down=i=>pressed(i)&&!((pr[i]||0)>0.5),up=i=>!pressed(i)&&(pr[i]||0)>0.5;
+    if(!LRN.on){if(down(14))setHand(S.hand-1);if(down(15))setHand(S.hand+1);if(down(0))setGM(S.hand,!S.gm[S.hand],true);if(pressed(2)!==((pr[2]||0)>0.5))stutter(pressed(2))}
+    const latch=pressed(5);
+    const ax=[0,1,2,3].map(i=>{const v=p.axes[i]||0;return Math.abs(v)<0.12?0:v});
+    if(LRN.on){
+      for(let i=0;i<b.length;i++)if(!BUILTIN.includes(i)&&down(i))learnSrc({k:(i===6||i===7)?'tr':'bt',i});
+      ax.forEach((v,i)=>{if(Math.abs(v)>0.6)learnSrc({k:'ax',i})});
+    }else for(const M of S.maps){
+      const s=M.src;
+      if(s.k==='bt'){
+        if(down(s.i)){const a=ACT.get(M);if(a&&a.latched){releaseMap(M)}else{const n=startMap(M);n.latched=latch;mapSend(M,M.hi)}}
+        else if(up(s.i)){const a=ACT.get(M);if(a&&!a.latched)releaseMap(M)}
+      }else if(s.k==='tr'){
+        const v=b[s.i]||0;
+        if(v>0.03){const a=startMap(M);mapSend(M,a.base+(M.hi-a.base)*v)}else if(ACT.has(M))releaseMap(M);
+      }else{
+        const v=ax[s.i]*(s.i%2?-1:1); // su = più
+        if(v!==0){const a=startMap(M);mapSend(M,a.base+v*M.hi)}else if(ACT.has(M))releaseMap(M);
+      }
+    }
     GP.prev=b;
   }
   requestAnimationFrame(pollPad);
@@ -393,7 +482,7 @@ addEventListener('keydown',e=>{
   else if(e.key==='ArrowLeft')setHand(S.hand-1);
   else if(e.key==='ArrowRight')setHand(S.hand+1);
   else if(e.key==='m'||e.key==='M')setGM(S.hand,!S.gm[S.hand],true);
-  else if(e.key==='Escape')$('set').classList.remove('on');
+  else if(e.key==='Escape'){$('set').classList.remove('on');if(LRN.on)learnToggle()}
 });
 addEventListener('keyup',e=>{if(e.code==='Space')stutter(false)});
 addEventListener('blur',()=>stutter(false));
@@ -416,7 +505,7 @@ function buildSettings(){
   $('thr').oninput=e=>{S.thr=+e.target.value;$('thrV').textContent=S.thr;store.set('thr',S.thr);bridgeSend({type:'thr',value:S.thr/100})};
 }
 
-buildPages();buildKeys();buildDivs();buildSettings();renderKeys();renderGrid();
+buildPages();buildKeys();buildDivs();buildSettings();initMaps();renderKeys();renderGrid();
 initMidi();bridgeConnect();requestAnimationFrame(pollPad);
 </script>
 </body>
