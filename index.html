@@ -180,7 +180,7 @@ body.lrn #rack{display:none}body.lrn #mx{display:block}
   <span><span class="lb">PONTE</span><i class="dot" id="bDot"></i><span id="bName">spento</span></span>
   <span><span class="lb">BPM</span><span class="big" id="bpm">---.-</span><span class="big" id="pos" style="font-size:20px;color:var(--dim)">000:0</span><span id="run" style="color:var(--dim)">■</span></span>
    <span><button id="globB" title="Modalità globale: L2 = passa basso, R2 = passa alto su tutte le tracce (tasto OPTIONS del controller)">☰ GLOBALE</button></span>
-  <span class="r"><button id="verB" title="Controlla che tutte le impostazioni del Takt e dell'app siano giuste">✓ VERIFICA</button><button id="lrnB">● IMPARA</button><button id="syncB" title="Manda al Takt lo stato dei mute che vedi qui (l'app li ricorda tra un avvio e l'altro)">INVIA MUTE</button><button id="setB" title="Impostazioni" style="font-size:15px">⚙</button></span>
+  <span class="r"><button id="ptB" title="Clic (o clic sulla placca) = torna al punto di partenza · Maiusc+clic (o placca tenuta premuta) = salva il punto di partenza">⟲ PARTENZA</button><button id="verB" title="Controlla che tutte le impostazioni del Takt e dell'app siano giuste">✓ VERIFICA</button><button id="lrnB">● IMPARA</button><button id="syncB" title="Manda al Takt lo stato dei mute che vedi qui (l'app li ricorda tra un avvio e l'altro)">INVIA MUTE</button><button id="setB" title="Impostazioni" style="font-size:15px">⚙</button></span>
  </div>
 
  <div id="warn"></div>
@@ -211,7 +211,7 @@ body.lrn #rack{display:none}body.lrn #mx{display:block}
    <span style="margin-left:auto">CLIC = TRACCIA ATTIVA · LED o M = MUTE · S = SOLO · MAIUSC+CLIC = MUTE DI PATTERN · DOPPIO CLIC SUL NOME = RINOMINA</span></div>
   <div id="keys"></div>
  </div>
- <div id="ft"><button id="padB" title="Controller e collegamenti"><span id="padI">🎮</span><i class="dot" id="pDot"></i></button><span id="lrnS"></span><span>IN</span><span class="vt" id="mIn">—</span><span>OUT</span><span class="vt" id="mOut">—</span></div>
+ <div id="ft"><button id="padB" title="Controller e collegamenti"><span id="padI">🎮</span><i class="dot" id="pDot"></i></button><button id="tpB" title="Placca del DualSense (posizione del dito): clic per collegarla" style="font-size:12px;padding:2px 8px;border-width:1px;background:#000">PLACCA <i class="dot" id="tpDot"></i> <span id="tpXY" class="vt" style="font-size:15px;color:var(--dim)"></span></button><span id="lrnS"></span><span>IN</span><span class="vt" id="mIn">—</span><span>OUT</span><span class="vt" id="mOut">—</span></div>
 </div>
 
 <div id="verP" class="pop"><div class="popIn">
@@ -671,7 +671,7 @@ function setV(ch,cc,v){(S.vc[ch]||(S.vc[ch]={}))[cc]=v}
 
 /* ---------- controller (DualSense) + IMPARA ---------- */
 /* tasti dell'app che Impara non usa: ✕ mute, □ stutter, croce ←→ traccia, L1 shift, R1 latch, OPTIONS punto di partenza */
-const BUILTIN=[0,2,4,5,9,14,15];
+const BUILTIN=[0,2,4,5,9,14,15,17];
 const BTN=['✕','○','□','△','L1','R1','L2','R2','CREATE','OPT','L3','R3','↑','↓','←','→','PS','PAD'];
 const AXN=['L↔','L↕','R↔','R↕'];
 function srcName(s){return s.k==='ax'?AXN[s.i]:BTN[s.i]||('B'+s.i)}
@@ -721,14 +721,57 @@ function activeUI(){clearTimeout(actT);actT=setTimeout(()=>{
   document.querySelectorAll('.cell').forEach(c=>{const cc=PAGES[c.dataset.p][+c.dataset.i][1];c.classList.toggle('act',[...ACT.keys()].some(M=>M.dst.ch===S.ch[S.hand]&&M.dst.cc===cc)||fxd.some(d=>d[0]===S.ch[S.hand]&&d[1]===cc))});
   renderGrid();
 },16)}
-const GP={prev:[],ax:[0,0,0,0],on:null};
+
+/* ---------- placca del DualSense: posizione del dito via WebHID (Chrome non la dà al controller) ---------- */
+const TP={dev:null,on:false,x:0,y:0,t:0};
+function tpUI(msg){$('tpDot').className='dot'+(TP.dev?' ok':'');$('tpXY').textContent=msg!=null?msg:TP.dev?(TP.on?Math.round(TP.x*100)+','+Math.round(TP.y*100):''):'collega'}
+async function tpOpen(d){try{if(!d.opened)await d.open();d.oninputreport=tpReport;TP.dev=d;tpUI()}catch(e){tpUI('errore')}}
+async function tpInit(){if(!navigator.hid){tpUI('no');return}try{const d=(await navigator.hid.getDevices()).find(x=>x.vendorId===0x054C);if(d)tpOpen(d);else tpUI()}catch(e){tpUI()}}
+async function tpAsk(){if(!navigator.hid)return;try{const ds=await navigator.hid.requestDevice({filters:[{vendorId:0x054C}]});if(ds&&ds[0])tpOpen(ds[0])}catch(e){}}
+function tpReport(ev){
+  const id=ev.reportId,dv=ev.data,o=id===1?32:id===0x31?33:-1; // USB: report 1, Bluetooth: report 0x31
+  if(o<0||dv.byteLength<o+4)return;
+  const c=dv.getUint8(o),on=!(c&0x80);
+  if(on){TP.x=Math.min(1,(dv.getUint8(o+1)|((dv.getUint8(o+2)&15)<<8))/1919);TP.y=Math.min(1,((dv.getUint8(o+2)>>4)|(dv.getUint8(o+3)<<4))/1079)}
+  if(on!==TP.on||on&&performance.now()-TP.t>80){TP.t=performance.now();TP.on=on;tpUI()}else TP.on=on;
+}
+/* dito sulla placca: X = riverbero, Y (verso l'alto) = delay; dito alzato = tornano a zero */
+function tpTick(click){
+  const e=EFX.find(x=>x.k==='xy'),a=FXA.get(e.c);
+  if(TP.on&&!click&&!LRN.on){
+    const b=a||fxStart(e,false,'tp');if(b.src!=='tp')return;
+    const ax=TP.x,ay=1-TP.y;b.amt=Math.max(ax,ay);
+    b.dst.forEach(d=>{const k=d[1]===85?ax:ay;const v=Math.round(d[3]+(d[2]-d[3])*k);if(v!==d[4]){d[4]=v;setV(d[0],d[1],v);sendCC(d[0],d[1],v)}});
+    updateRack();
+  }else if(a&&a.src==='tp')fxStop(e);
+}
+/* ---------- punto di partenza ---------- */
+let PT=store.get('pt',null);
+function ptUI(){$('ptB').style.borderColor=PT?'var(--fg)':''}
+function ptSave(){PT={vc:JSON.parse(JSON.stringify(S.vc)),gm:S.gm.slice(),pm:S.pm.slice(),solo:S.solo,soloPrev:S.soloPrev};store.set('pt',PT);ok('PUNTO DI PARTENZA SALVATO');ptUI();
+  $('ptB').animate([{background:'#fff',color:'#000'},{background:'#141414',color:'#f2f2f2'}],{duration:500})}
+function ptBack(){
+  [...FXA.keys()].forEach(c=>fxStop(EFX.find(e=>e.c===c)));
+  [...ACT.keys()].forEach(releaseMap);stutter(false);
+  if(PT){
+    for(const ch in PT.vc)for(const cc in PT.vc[ch]){const v=PT.vc[ch][cc];setV(+ch,+cc,v);sendCC(+ch,+cc,v)}
+    S.gm=PT.gm.slice();S.pm=PT.pm.slice();S.solo=PT.solo;S.soloPrev=PT.soloPrev;store.set('solo',S.solo);store.set('soloPrev',S.soloPrev);sendMutes();
+    ok('TORNATO AL PUNTO DI PARTENZA');
+  }else ok('EFFETTI SPENTI (nessun punto di partenza salvato: tieni premuta la placca per salvarlo)');
+  renderKeys();renderGrid();updateRack();
+  $('ptB').animate([{background:'var(--acc)',color:'#000'},{background:'#141414',color:'#f2f2f2'}],{duration:500});
+}
+const GP={prev:[],ax:[0,0,0,0],on:null,pt0:0,ptSaved:false};
 function pollPad(){
   const pads=navigator.getGamepads?navigator.getGamepads():[];const p=[...pads].find(x=>x);
   if(p){
     const b=p.buttons.map(x=>x.value),pr=GP.prev,pressed=i=>(b[i]||0)>0.5;
     const down=i=>pressed(i)&&!((pr[i]||0)>0.5),up=i=>!pressed(i)&&(pr[i]||0)>0.5;
     const latch=pressed(5),shift=pressed(4);
-    if(!LRN.on){if(down(14))setHand(S.hand-1);if(down(15))setHand(S.hand+1);if(down(0)){if(shift)setSolo(S.hand);else setGM(S.hand,!S.gm[S.hand],true)}if(down(9))setGlob(!S.glob);fxPad(b,pr,shift,latch)}
+    if(!LRN.on){if(down(14))setHand(S.hand-1);if(down(15))setHand(S.hand+1);if(down(0)){if(shift)setSolo(S.hand);else setGM(S.hand,!S.gm[S.hand],true)}if(down(9))setGlob(!S.glob);
+      if(down(17)){GP.pt0=performance.now();GP.ptSaved=false}
+      if(pressed(17)&&!GP.ptSaved&&performance.now()-GP.pt0>700){GP.ptSaved=true;ptSave()}
+      if(up(17)&&!GP.ptSaved)ptBack();fxPad(b,pr,shift,latch)}
     const ax=[0,1,2,3].map(i=>{const v=p.axes[i]||0;return Math.abs(v)<0.12?0:v});
     if(LRN.on){
       for(let i=0;i<b.length;i++)if(!BUILTIN.includes(i)&&down(i))learnSrc({k:(i===6||i===7)?'tr':'bt',i});
@@ -748,6 +791,7 @@ function pollPad(){
     }
     GP.prev=b;
   }
+  tpTick(!!(p&&p.buttons[17]&&p.buttons[17].value>0.5));
   const on=!!p;if(on!==GP.on){GP.on=on;$('pDot').className='dot'+(on?' ok':'');$('padName').textContent=on?p.id:'nessun controller: premi un tasto sul controller'}
   requestAnimationFrame(pollPad);
 }
@@ -772,6 +816,7 @@ REV:['.........','...#.....','..##.....','.########','#########','.########','..
 GAT:['.........','.###.###.','.#.#.#.#.','.#.#.#.#.','.#.#.#.#.','.#.#.#.#.','##.###.##','.........','.........'],
 LOF:['......###','......#..','....###..','....#....','..###....','..#......','###......','#........','.........'],
 WRP:['###.##...','###.##...','.........','..##.####','..##.####','.........','####.##..','####.##..','.........'],
+XY:['#........','#.....##.','#.....##.','#........','#........','#........','#........','#........','#########'],
 WOB:['.........','.##......','#..#.....','....#....','....#....','.....#..#','......##.','.........','.........']};
 function icon(c){const a=ICO[c]||[];let r='';a.forEach((row,y)=>{for(let x=0;x<9;x++)if(row[x]==='#')r+=`<rect x="${x}" y="${y}" width="1" height="1"/>`});return `<svg viewBox="0 0 9 9" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">${r}</svg>`}
 /* k: bt = tasto (premuto/rilasciato), tr = grilletto graduale, st = stutter dell'app. sh = con L1 tenuto.
@@ -786,17 +831,18 @@ const EFX=[
  {c:'LOF',n:'LO-FI',k:'tr',b:6,sh:0,ng:1,p:[['t',54,80,0],['t',55,80,0]]},
  {c:'DJL',n:'GLOBALE · PASSA BASSO',k:'tr',b:6,sh:0,all:1,g:1,p:[['t',27,8,127]]},
  {c:'RPT',n:'BEAT REPEAT',k:'st',b:2,sh:0,p:[]},
- {c:'CMB',n:'COMB',k:'bt',b:17,sh:0,p:[['t',74,100],['t',75,110]],need:'FILTRO COMB'},
+ {c:'CMB',n:'COMB',k:'bt',b:8,sh:1,p:[['t',74,100],['t',75,110]],need:'FILTRO COMB'},
  {c:'PNG',n:'PING-PONG',k:'bt',b:8,sh:0,p:[['t',84,110],['f',22,127],['f',23,127]]},
  {c:'WSH',n:'WASH',k:'bt',b:3,sh:1,p:[['t',85,127],['t',89,0]]},
  {c:'REV',n:'REVERSE',k:'bt',b:1,sh:1,p:[['t',17,1],['t',85,100]]},
  {c:'GAT',n:'GATE',k:'tr',b:7,sh:1,p:[['t',119,127,64]],need:'LFO2 → VOL'},
  {c:'STP',n:'TAPE STOP',k:'tr',b:6,sh:1,p:[['t',16,40,64]]},
  {c:'WRP',n:'WERP SHUFFLE',k:'bt',b:10,sh:1,p:[['t',21,2],['t',20,0]]},
- {c:'WOB',n:'NASTRO',k:'bt',b:11,sh:1,p:[['t',86,80]],need:'LFO3 → TUNE'}];
+ {c:'WOB',n:'NASTRO',k:'bt',b:11,sh:1,p:[['t',86,80]],need:'LFO3 → TUNE'},
+ {c:'XY',n:'PLACCA · → REV ↑ DLY',k:'xy',b:17,sh:0,lab:'PLACCA',p:[['t',85,127,0],['t',84,127,0]]}];
 /* valore a cui tornare se l'app non conosce ancora quello vero (gira la manopola sul Takt una volta e lo impara) */
 const DEFT={74:127,75:0,57:0,85:0,84:0,26:0,16:64,89:100,54:0,55:0,109:64,119:64,86:64,17:0,20:0,21:0},DEFF={24:64,22:0,23:64};
-function ctlName(e){return(e.sh?'L1+':'')+BTN[e.b]}
+function ctlName(e){return e.lab||(e.sh?'L1+':'')+BTN[e.b]}
 function chTracks(){const r=[];S.ch.forEach((c,t)=>{if(c)r.push(t)});return r}
 function fxList(e){const a=S.fxTg[e.c];return a?a:(e.all?chTracks():[])} // elenco scelto (vuoto = traccia attiva)
 function fxTargets(e){const a=fxList(e);return(a.length?a:[S.hand]).filter(t=>S.ch[t])}
@@ -834,6 +880,7 @@ function setGlob(on){
 function fxPad(b,pr,shift,latch){
   const P=i=>(b[i]||0)>0.5,W=i=>(pr[i]||0)>0.5;
   for(const e of EFX){
+    if(e.k==='xy')continue;
     const a=FXA.get(e.c);
     if(e.k==='tr'){
       const v=b[e.b]||0;
@@ -902,7 +949,7 @@ function buildSettings(){
   $('syncB').onclick=sendMutes;
 }
 
-buildPages();buildKeys();buildRack();$('globB').onclick=()=>setGlob(!S.glob);setGlob(S.glob);buildDivs();buildSettings();initMaps();buildPat();renderKeys();renderGrid();
+buildPages();buildKeys();buildRack();$('globB').onclick=()=>setGlob(!S.glob);$('ptB').onclick=e=>{if(e.shiftKey)ptSave();else ptBack()};ptUI();$('tpB').onclick=()=>{if(!TP.dev)tpAsk()};tpInit();setGlob(S.glob);buildDivs();buildSettings();initMaps();buildPat();renderKeys();renderGrid();
 initMidi();bridgeConnect();requestAnimationFrame(pollPad);
 </script>
 </body>
