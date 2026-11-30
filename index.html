@@ -83,6 +83,10 @@ body.glob #scr{border-color:#fff;box-shadow:0 0 22px rgba(255,255,255,.3)}
 body.glob .key{border-color:#8a8a8a}
 body.glob .key.hand{border-color:var(--red)}
 body.glob #hTag::after{content:' + TUTTE'}
+#soloB{font-size:13px!important;padding:4px 12px!important;color:var(--dim)}
+#soloB.on{background:var(--cyan);color:#002a33;border-color:var(--cyan);box-shadow:0 0 14px 2px rgba(42,212,255,.6)}
+body.solo #scr{border-color:var(--cyan);box-shadow:0 0 22px rgba(42,212,255,.3)}
+.key .bt .mb{cursor:default}
 .fx.gh{display:none}
 #maps{max-height:150px;overflow:auto;display:flex;flex-direction:column;gap:3px}
 .mrow{display:flex;gap:6px;align-items:center;font-size:11px}
@@ -183,7 +187,7 @@ body.lrn #rack{display:none}body.lrn #mx{display:block}
   <span><span class="lb">MIDI</span><i class="dot" id="mDot"></i><span id="mName">—</span></span>
   <span><span class="lb">PONTE</span><i class="dot" id="bDot"></i><span id="bName">spento</span></span>
   <span><span class="lb">BPM</span><span class="big" id="bpm">---.-</span><span class="big" id="pos" style="font-size:20px;color:var(--dim)">000:0</span><span id="run" style="color:var(--dim)">■</span></span>
-   <span><button id="globB" title="Modalità globale (clic sulla placca del controller): tutto va su tutte le tracce, L2 = passa basso, R2 = passa alto; spegnendola torna tutto com'era">☰ GLOBALE</button></span>
+   <span><button id="globB" title="Modalità globale (clic sulla placca del controller): tutto va su tutte le tracce, L2 = passa basso, R2 = passa alto; spegnendola torna tutto com'era">☰ GLOBALE</button><button id="soloB" title="Solo (tasto microfono del controller): suona solo la traccia attiva, le altre mutate; ripremi = tornano i mute di prima">◉ SOLO</button></span>
   <span class="r"><button id="verB" title="Controlla che tutte le impostazioni del Takt e dell'app siano giuste">✓ VERIFICA</button><button id="lrnB">● IMPARA</button><button id="syncB" title="Manda al Takt lo stato dei mute che vedi qui (l'app li ricorda tra un avvio e l'altro)">INVIA MUTE</button><button id="setB" title="Impostazioni" style="font-size:15px">⚙</button></span>
  </div>
 
@@ -192,7 +196,7 @@ body.lrn #rack{display:none}body.lrn #mx{display:block}
  <div id="pages"></div>
  <div id="mid">
   <div id="scr">
-   <div id="scrHd"><span id="hTag">T1</span><span id="hName">T1</span><span id="hCh" style="color:var(--dim)">CH 1</span><span style="margin-left:auto;color:var(--dim)">◀ ▶ CAMBIA TRACCIA · ROTELLA SU UNA CASELLA = MANDA CC</span></div>
+   <div id="scrHd"><span id="hTag">T1</span><span id="hName">T1</span><span id="hCh" style="color:var(--dim)">CH 1</span><span style="margin-left:auto;color:var(--dim)">LA TRACCIA SEGUE LA MANOPOLA CHE GIRI SUL TAKT · ◀ ▶ SUL CONTROLLER · ROTELLA SU UNA CASELLA = MANDA CC</span></div>
    <div id="grid" style="flex:1;display:flex;flex-direction:column;gap:6px"></div>
   </div>
  </div>
@@ -212,7 +216,7 @@ body.lrn #rack{display:none}body.lrn #mx{display:block}
    <span><i style="background:var(--off);outline:1px solid #444"></i>MUTE</span>
    <span><i style="background:var(--mag)"></i>MUTE DI PATTERN</span>
    <span><i style="background:var(--cyan)"></i>SOLO</span>
-   <span style="margin-left:auto">CLIC = TRACCIA ATTIVA · LED o M = MUTE · S = SOLO · MAIUSC+CLIC = MUTE DI PATTERN · DOPPIO CLIC SUL NOME = RINOMINA</span></div>
+   <span style="margin-left:auto">MUTE: DAI TASTI DEL TAKT (QUI SI VEDONO SOLO) · CLIC = TRACCIA ATTIVA · S = SOLO · DOPPIO CLIC SUL NOME = RINOMINA</span></div>
   <div id="keys"></div>
  </div>
  <div id="ft"><button id="padB" title="Controller e collegamenti"><span id="padI">🎮</span><i class="dot" id="pDot"></i></button><button id="tpB" title="Placca del DualSense (posizione del dito): clic per collegarla" style="font-size:12px;padding:2px 8px;border-width:1px;background:#000">PLACCA <i class="dot" id="tpDot"></i> <span id="tpXY" class="vt" style="font-size:15px;color:var(--dim)"></span></button><span id="lrnS"></span><span>IN</span><span class="vt" id="mIn">—</span><span>OUT</span><span class="vt" id="mOut">—</span></div>
@@ -226,6 +230,12 @@ body.lrn #rack{display:none}body.lrn #mx{display:block}
 </div></div>
 <div id="mapP" class="pop"><div class="popIn">
  <div style="display:flex;align-items:center;gap:10px"><b style="font-weight:normal;font-size:16px">🎮 COLLEGAMENTI CONTROLLER</b><span id="padName" class="hint"></span><button id="mapX" style="margin-left:auto;font-size:12px;padding:3px 10px">CHIUDI</button></div>
+ <div class="hint" style="line-height:1.8;border:1px solid #333;padding:8px 10px"><b style="font-weight:normal;color:var(--fg)">COMANDI FISSI</b><br>
+ TRACCIA ATTIVA: segue la manopola che giri sul Takt (TRK+numero da solo non manda niente) · croce ◀ ▶ = traccia precedente/successiva<br>
+ MUTE: dai tasti del Takt, qui si vedono · MICROFONO = SOLO della traccia attiva, ripremi = tolto (serve PLACCA collegata; led del microfono acceso)<br>
+ LEVETTA SX → apre il filtro, ← lo chiude · LEVETTA DX → riverbero, ↑ delay · al rilascio tornano com'erano<br>
+ PLACCA premuta = GLOBALE · due dita = riverbero/delay · □ stutter · L1 shift · R1 tenuto = latch<br>
+ <b style="font-weight:normal;color:var(--fg)">LIBERI PER IMPARA</b>: ✕, OPTIONS, levetta SX ↑ e ↓, levetta DX ← e ↓ (ogni direzione è un comando a sé)</div>
  <div id="maps"></div>
 </div></div>
 <div id="set"><div id="setIn">
@@ -327,8 +337,6 @@ function buildKeys(){
   k.onclick=e=>{
     const d=e.target.closest('.key');if(!d)return;const t=+d.dataset.t;
     if(e.target.closest('.sb')){setSolo(t);return}
-    if(e.shiftKey){setPM(t,!S.pm[t],true);return}
-    if(e.target.closest('.led,.mb')){setGM(t,!S.gm[t],true);return}
     setHand(t);
   };
   k.ondblclick=e=>{
@@ -387,8 +395,9 @@ function setSolo(t){
     for(let u=0;u<16;u++){if(!S.ch[u])continue;S.gm[u]=u!==t;sendCC(S.ch[u],94,S.gm[u]?1:0)}
     ok('solo T'+(t+1));
   }
-  store.set('solo',S.solo);store.set('soloPrev',S.soloPrev);renderKeys();
+  store.set('solo',S.solo);store.set('soloPrev',S.soloPrev);renderKeys();soloUI();
 }
+function soloUI(){const on=S.solo>=0;$('soloB').classList.toggle('on',on);$('soloB').textContent=on?'◉ SOLO T'+(S.solo+1)+(S.names[S.solo]!=='T'+(S.solo+1)?' · '+S.names[S.solo]:''):'◉ SOLO';document.body.classList.toggle('solo',on);micLed(on)}
 function sendMutes(){for(let t=0;t<16;t++){if(!S.ch[t])continue;sendCC(S.ch[t],94,S.gm[t]?1:0);sendCC(S.ch[t],110,S.pm[t]?1:0)}ok('stato mute inviato')}
 function tracksOfCh(ch){const r=[];S.ch.forEach((c,t)=>{if(c===ch)r.push(t)});return r}
 
@@ -435,7 +444,10 @@ function onMidi(e){
   if(cc===110){ts.forEach(t=>S.pm[t]=v>0);renderKeys();return}
   if(LRN.on){learnDst({ch,cc});}
   const t=ts[0];globMirror(ch,cc,v,getV(ch,cc));setV(ch,cc,v);
-  if(CC2CELL[cc]){S.page=CC2CELL[cc][0];if(S.hand!==t)setHand(t);else renderGrid();flashCell(cc)}
+  /* il Takt non manda nulla quando premi TRK+numero: la traccia attiva la capisce dalla prima manopola che giri */
+  if(CC2CELL[cc])S.page=CC2CELL[cc][0];
+  if(S.hand!==t&&cc!==6&&cc!==38){setHand(t);ok('TRACCIA DAL TAKT: T'+(t+1))}else renderGrid();
+  if(CC2CELL[cc])flashCell(cc)
 }
 function clockTick(){
   const now=performance.now();
@@ -674,14 +686,16 @@ function getV(ch,cc){return S.vc[ch]?S.vc[ch][cc]:undefined}
 function setV(ch,cc,v){(S.vc[ch]||(S.vc[ch]={}))[cc]=v}
 
 /* ---------- controller (DualSense) + IMPARA ---------- */
-/* tasti dell'app che Impara non usa: ✕ mute, □ stutter, croce ←→ traccia, L1 shift, R1 latch, OPTIONS punto di partenza */
-const BUILTIN=[0,2,4,5,14,15,17];
+/* tasti dell'app che Impara non usa: □ stutter, croce ←→ traccia, L1 shift, R1 latch, placca globale (microfono = solo, via WebHID).
+   ✕ e OPTIONS sono liberi per Impara. Levette: L→ L← filtro, R→ riverbero, R↑ delay; libere L↑ L↓ R← R↓ */
+const BUILTIN=[2,4,5,14,15,17];
+const AXD={'0:1':1,'0:-1':1,'2:1':1,'3:1':1}; // direzioni delle levette già usate dall'app
 const BTN=['✕','○','□','△','L1','R1','L2','R2','CREATE','OPT','L3','R3','↑','↓','←','→','PS','PAD'];
-const AXN=['L↔','L↕','R↔','R↕'];
-function srcName(s){return s.k==='ax'?AXN[s.i]:BTN[s.i]||('B'+s.i)}
+const AXN=['L↔','L↕','R↔','R↕'],AXDIR={'0:1':'L →','0:-1':'L ←','1:1':'L ↑','1:-1':'L ↓','2:1':'R →','2:-1':'R ←','3:1':'R ↑','3:-1':'R ↓'};
+function srcName(s){return s.k==='ax'?(s.d?AXDIR[s.i+':'+s.d]:AXN[s.i]):BTN[s.i]||('B'+s.i)}
 const FXN={17:'M.OVR',21:'DLY TIME',22:'PINGPONG',23:'DLY WIDTH',24:'FEEDBACK',25:'DLY HPF',26:'DLY LPF',27:'DLY>REV',28:'DLY VOL'};
 function dstName(d){const ts=tracksOfCh(d.ch);if(!ts.length&&d.ch===S.fxCh)return 'FX '+(FXN[d.cc]||'CC'+d.cc);const pc=CC2CELL[d.cc];const pn=pc?PAGES[pc[0]][pc[1]][0]:'CC'+d.cc;return (ts.length?'T'+(ts[0]+1):d.ch===S.fxCh?'FX':'CH'+d.ch)+' '+pn}
-const sameSrc=(a,b)=>a.k===b.k&&a.i===b.i,sameDst=(a,b)=>a.ch===b.ch&&a.cc===b.cc;
+const sameSrc=(a,b)=>a.k===b.k&&a.i===b.i&&(a.d||0)===(b.d||0),sameDst=(a,b)=>a.ch===b.ch&&a.cc===b.cc;
 const LRN={on:false,src:null,dst:null,t0:0};
 function learnToggle(){LRN.on=!LRN.on;LRN.src=LRN.dst=null;LRN.t0=performance.now();document.body.classList.toggle('lrn',LRN.on);if(LRN.on){FXA.forEach((a,c)=>fxStop(EFX.find(e=>e.c===c)));renderMx()}learnUI()}
 function learnSrc(src){if(!LRN.on||performance.now()-LRN.t0<300)return;if(LRN.src&&sameSrc(LRN.src,src))return;LRN.src=src;learnTry()}
@@ -691,8 +705,7 @@ function learnTry(){
   if(LRN.src&&LRN.dst){
     const src=LRN.src,d=LRN.dst;
     S.maps=S.maps.filter(M=>!(sameSrc(M.src,src)&&sameDst(M.dst,d)));
-    const kind=src.k==='ax'?'molla':src.k==='tr'?'grilletto':'tasto';
-    S.maps.push({src,dst:d,hi:kind==='molla'?(d.cc===16?12:64):127});
+    S.maps.push({src,dst:d,hi:127});
     store.set('maps',S.maps);LRN.dst=null;renderGrid();
   }
   learnUI();
@@ -700,8 +713,8 @@ function learnTry(){
 function learnUI(){
   $('lrnB').classList.toggle('on',LRN.on);$('lrnB').textContent=LRN.on?'✓ FINE':'● IMPARA';
   $('lrnS').style.color='var(--acc)';$('lrnS').textContent=!LRN.on?'':LRN.src?srcName(LRN.src)+' → gira un parametro sul Takt o clicca una casella':LRN.dst?dstName(LRN.dst)+' → muovi il comando del controller':'muovi un comando del controller e un parametro del Takt';
-  const kindOf=M=>M.src.k==='ax'?'±':M.src.k==='tr'?'max':'val';
-  $('maps').innerHTML=S.maps.map((M,i)=>`<div class="mrow"><b>${srcName(M.src)}</b><span>${dstName(M.dst)}</span><span style="flex:0;color:var(--dim)">${kindOf(M)}</span><input type="number" min="0" max="127" data-i="${i}" value="${M.hi}" title="${M.src.k==='ax'?'quanto si sposta al massimo dalla posizione di partenza':'valore mandato a fondo corsa / tasto premuto'}"><button data-x="${i}">✕</button></div>`).join('')||'<span class="hint">Tasti: premuto = valore, rilasciato = torna com\'era (R1 tenuto = resta acceso). Grilletti: graduali verso il valore. Levette: si spostano dal valore di partenza e tornano al rilascio.</span>';
+  const kindOf=M=>M.src.k==='bt'?'val':'max';
+  $('maps').innerHTML=S.maps.map((M,i)=>`<div class="mrow"><b>${srcName(M.src)}</b><span>${dstName(M.dst)}</span><span style="flex:0;color:var(--dim)">${kindOf(M)}</span><input type="number" min="0" max="127" data-i="${i}" value="${M.hi}" title="${M.src.k==='bt'?'valore mandato a tasto premuto':'valore mandato a fondo corsa (levetta tutta nella direzione, grilletto in fondo)'}"><button data-x="${i}">✕</button></div>`).join('')||'<span class="hint">Tasti: premuto = valore, rilasciato = torna com\'era (R1 tenuto = resta acceso). Grilletti: graduali verso il valore. Levette: ogni direzione è un comando a sé (L↑ L↓ R← R↓ libere), va dal valore di partenza al valore scelto e torna al rilascio.</span>';
 }
 function initMaps(){
   $('lrnB').onclick=learnToggle;
@@ -715,7 +728,7 @@ function initMaps(){
 /* stato vivo di ogni collegamento: valore di partenza salvato all'inizio del gesto */
 const ACT=new Map(); // M -> {base,last,latched}
 function mapSend(M,v){v=Math.max(0,Math.min(127,Math.round(v)));const a=ACT.get(M);if(a&&a.last===v)return;if(a)a.last=v;setV(M.dst.ch,M.dst.cc,v);sendCC(M.dst.ch,M.dst.cc,v);activeUI()}
-function startMap(M){if(!ACT.has(M)){const b=M.src.k==='tr'?(BIP.has(M.dst.cc)?64:0):getV(M.dst.ch,M.dst.cc);ACT.set(M,{base:b??(M.src.k==='ax'?64:0),last:-1,latched:false});activeUI()}return ACT.get(M)}
+function startMap(M){if(!ACT.has(M)){const b=M.src.k==='tr'?(BIP.has(M.dst.cc)?64:0):getV(M.dst.ch,M.dst.cc);ACT.set(M,{base:b??(BIP.has(M.dst.cc)?64:0),last:-1,latched:false});activeUI()}return ACT.get(M)}
 function releaseMap(M){const a=M&&ACT.get(M);if(!a)return;mapSend(M,a.base);ACT.delete(M);activeUI()}
 let actT=0;
 function activeUI(){clearTimeout(actT);actT=setTimeout(()=>{
@@ -729,7 +742,7 @@ function activeUI(){clearTimeout(actT);actT=setTimeout(()=>{
 /* ---------- placca del DualSense: posizione del dito via WebHID (Chrome non la dà al controller) ---------- */
 const TP={dev:null,on:false,x:0,y:0,t:0};
 function tpUI(msg){$('tpDot').className='dot'+(TP.dev?' ok':'');$('tpXY').textContent=msg!=null?msg:TP.dev?(TP.on?Math.round(TP.x*100)+','+Math.round(TP.y*100):''):'collega'}
-async function tpOpen(d){try{if(!d.opened)await d.open();d.oninputreport=tpReport;TP.dev=d;tpUI()}catch(e){tpUI('errore')}}
+async function tpOpen(d){try{if(!d.opened)await d.open();d.oninputreport=tpReport;TP.dev=d;tpUI();micLed(S.solo>=0)}catch(e){tpUI('errore')}}
 async function tpInit(){if(!navigator.hid){tpUI('no');return}try{const d=(await navigator.hid.getDevices()).find(x=>x.vendorId===0x054C);if(d)tpOpen(d);else tpUI()}catch(e){tpUI()}}
 async function tpAsk(){if(!navigator.hid)return;try{const ds=await navigator.hid.requestDevice({filters:[{vendorId:0x054C}]});if(ds&&ds[0])tpOpen(ds[0])}catch(e){}}
 function tpReport(ev){
@@ -738,7 +751,11 @@ function tpReport(ev){
   const c=dv.getUint8(o),on=!(c&0x80)&&!(dv.getUint8(o+4)&0x80); // due dita sulla placca
   if(on){TP.x=Math.min(1,(dv.getUint8(o+1)|((dv.getUint8(o+2)&15)<<8))/1919);TP.y=Math.min(1,((dv.getUint8(o+2)>>4)|(dv.getUint8(o+3)<<4))/1079)}
   if(on!==TP.on||on&&performance.now()-TP.t>80){TP.t=performance.now();TP.on=on;tpUI()}else TP.on=on;
+  /* tasto microfono (Chrome non lo dà al controller): premuto = solo della traccia attiva */
+  const mo=id===1?9:10;if(dv.byteLength>mo){const m=!!(dv.getUint8(mo)&4);if(m&&!TP.mic&&!LRN.on)setSolo(S.hand);TP.mic=m}
 }
+/* led del microfono acceso quando c'è un solo (solo via USB) */
+function micLed(on){const d=TP.dev;if(!d||!d.opened)return;try{const r=new Uint8Array(47);r[1]=1;r[8]=on?1:0;d.sendReport(2,r).catch(()=>{})}catch(e){}}
 /* due dita sulla placca: X = riverbero, Y (verso l'alto) = delay; dita alzate = tornano a zero */
 function tpTick(click){
   const e=EFX.find(x=>x.k==='xy'),a=FXA.get(e.c);
@@ -756,12 +773,12 @@ function pollPad(){
     const b=p.buttons.map(x=>x.value),pr=GP.prev,pressed=i=>(b[i]||0)>0.5;
     const down=i=>pressed(i)&&!((pr[i]||0)>0.5),up=i=>!pressed(i)&&(pr[i]||0)>0.5;
     const latch=pressed(5),shift=pressed(4);
-    if(!LRN.on){if(down(14))setHand(S.hand-1);if(down(15))setHand(S.hand+1);if(down(0)){if(shift)setSolo(S.hand);else setGM(S.hand,!S.gm[S.hand],true)}if(down(17))setGlob(!S.glob);
-fxPad(b,pr,shift,latch)}
     const ax=[0,1,2,3].map(i=>{const v=p.axes[i]||0;return Math.abs(v)<0.12?0:v});
+    if(!LRN.on){if(down(14))setHand(S.hand-1);if(down(15))setHand(S.hand+1);if(down(17))setGlob(!S.glob);
+fxPad(b,pr,shift,latch);stickFx(ax)}
     if(LRN.on){
       for(let i=0;i<b.length;i++)if(!BUILTIN.includes(i)&&down(i))learnSrc({k:(i===6||i===7)?'tr':'bt',i});
-      ax.forEach((v,i)=>{if(Math.abs(v)>0.6)learnSrc({k:'ax',i})});
+      ax.forEach((v,i)=>{const u=v*(i%2?-1:1);if(Math.abs(u)>0.6){const d=u>0?1:-1;if(!AXD[i+':'+d])learnSrc({k:'ax',i,d})}});
     }else for(const M of S.maps){
       const s=M.src;
       if(s.k==='bt'){
@@ -771,8 +788,8 @@ fxPad(b,pr,shift,latch)}
         const v=b[s.i]||0;
         if(v>0.03){const a=startMap(M);mapSend(M,a.base+(M.hi-a.base)*v)}else if(ACT.has(M))releaseMap(M);
       }else{
-        const v=ax[s.i]*(s.i%2?-1:1); // su = più
-        if(v!==0){const a=startMap(M);mapSend(M,a.base+v*M.hi)}else if(ACT.has(M))releaseMap(M);
+        const v=Math.max(0,ax[s.i]*(s.i%2?-1:1)*(s.d||1)); // su = più; solo la direzione imparata
+        if(v>0){const a=startMap(M);mapSend(M,a.base+(M.hi-a.base)*v)}else if(ACT.has(M))releaseMap(M);
       }
     }
     GP.prev=b;
@@ -802,6 +819,9 @@ REV:['.........','...#.....','..##.....','.########','#########','.########','..
 GAT:['.........','.###.###.','.#.#.#.#.','.#.#.#.#.','.#.#.#.#.','.#.#.#.#.','##.###.##','.........','.........'],
 LOF:['......###','......#..','....###..','....#....','..###....','..#......','###......','#........','.........'],
 WRP:['###.##...','###.##...','.........','..##.####','..##.####','.........','####.##..','####.##..','.........'],
+FLT:['.........','####.....','....#....','.....#...','......#..','.......#.','.......#.','........#','........#'],
+RVB:['#........','#.#......','#.#.#....','#.#.#.#..','#.#.#.#.#','#.#.#.#.#','#.#.#.#.#','#.#.#.#.#','#########'],
+DLY:['#........','#........','#...#....','#...#....','#...#...#','#...#...#','#...#...#','#...#...#','#########'],
 XY:['#........','#.....##.','#.....##.','#........','#........','#........','#........','#........','#########'],
 WOB:['.........','.##......','#..#.....','....#....','....#....','.....#..#','......##.','.........','.........']};
 function icon(c){const a=ICO[c]||[];let r='';a.forEach((row,y)=>{for(let x=0;x<9;x++)if(row[x]==='#')r+=`<rect x="${x}" y="${y}" width="1" height="1"/>`});return `<svg viewBox="0 0 9 9" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">${r}</svg>`}
@@ -825,6 +845,9 @@ const EFX=[
  {c:'STP',n:'TAPE STOP',k:'tr',b:6,sh:1,p:[['t',16,40,64]]},
  {c:'WRP',n:'WERP SHUFFLE',k:'bt',b:10,sh:1,p:[['t',21,2],['t',20,0]]},
  {c:'WOB',n:'NASTRO',k:'bt',b:11,sh:1,p:[['t',86,80]],need:'LFO3 → TUNE'},
+ {c:'FLT',n:'FILTRO · LEVETTA SX: → APRE, ← CHIUDE',k:'ax',a:0,bi:1,lo:0,lab:'L ← →',p:[['t',74,127]]},
+ {c:'RVB',n:'RIVERBERO · LEVETTA DX →',k:'ax',a:2,lab:'R →',p:[['t',85,127]]},
+ {c:'DLY',n:'DELAY · LEVETTA DX ↑',k:'ax',a:3,lab:'R ↑',p:[['t',84,127]]},
  {c:'XY',n:'DUE DITA SULLA PLACCA · → REV ↑ DLY',k:'xy',b:17,sh:0,lab:'2 DITA',p:[['t',85,127,0],['t',84,127,0]]}];
 /* valore a cui tornare se l'app non conosce ancora quello vero (gira la manopola sul Takt una volta e lo impara) */
 const DEFT={74:127,75:0,57:0,85:0,84:0,26:0,16:64,89:100,54:0,55:0,109:64,119:64,86:64,17:0,20:0,21:0},DEFF={24:64,22:0,23:64};
@@ -845,8 +868,8 @@ function fxStart(e,lat,src){
   activeUI();return a;
 }
 function fxAmt(e,x){
-  const a=FXA.get(e.c);if(!a)return;a.amt=Math.max(0,Math.min(1,x));
-  a.dst.forEach(d=>{const v=Math.round(d[3]+(d[2]-d[3])*a.amt);if(v!==d[4]){d[4]=v;setV(d[0],d[1],v);sendCC(d[0],d[1],v)}});
+  const a=FXA.get(e.c);if(!a)return;a.amt=Math.max(e.bi?-1:0,Math.min(1,x));
+  a.dst.forEach(d=>{const g=a.amt<0?(e.lo||0):d[2],v=Math.round(d[3]+(g-d[3])*Math.abs(a.amt));if(v!==d[4]){d[4]=v;setV(d[0],d[1],v);sendCC(d[0],d[1],v)}});
   updateRack();
 }
 function fxStop(e){
@@ -882,10 +905,19 @@ function setGlob(on){
   $('globB').classList.toggle('on',on);document.body.classList.toggle('glob',on);
   document.querySelectorAll('#rack .fx').forEach((d,i)=>{const e=EFX[i];d.classList.toggle('gh',!!(on?e.ng:e.g))});
 }
+/* levette: sempre attive (con o senza L1), dalla posizione di partenza e tornano al rilascio */
+function stickFx(ax){
+  for(const e of EFX){if(e.k!=='ax')continue;
+    let v=ax[e.a]*(e.a%2?-1:1);if(!e.bi)v=Math.max(0,v);
+    const a=FXA.get(e.c);
+    if(!a){if(v!==0){fxStart(e,false,'pad');fxAmt(e,v)}}
+    else if(a.src==='pad'){if(v!==0)fxAmt(e,v);else fxStop(e)}
+  }
+}
 function fxPad(b,pr,shift,latch){
   const P=i=>(b[i]||0)>0.5,W=i=>(pr[i]||0)>0.5;
   for(const e of EFX){
-    if(e.k==='xy')continue;
+    if(e.k==='xy'||e.k==='ax')continue;
     const a=FXA.get(e.c);
     if(e.k==='tr'){
       const v=b[e.b]||0;
@@ -928,7 +960,6 @@ addEventListener('keydown',e=>{
   if(e.code==='Space'){e.preventDefault();if(!e.repeat)stutter(true)}
   else if(e.key==='ArrowLeft')setHand(S.hand-1);
   else if(e.key==='ArrowRight')setHand(S.hand+1);
-  else if(e.key==='m'||e.key==='M')setGM(S.hand,!S.gm[S.hand],true);
   else if(e.key==='s'||e.key==='S')setSolo(S.hand);
   else if(e.key==='Escape'){$('set').classList.remove('on');if(LRN.on)learnToggle()}
 });
@@ -952,7 +983,10 @@ function buildSettings(){
   $('syncB').onclick=sendMutes;
 }
 
-buildPages();buildKeys();buildRack();$('globB').onclick=()=>setGlob(!S.glob);$('tpB').onclick=()=>{if(!TP.dev)tpAsk()};tpInit();setGlob(false);buildDivs();buildSettings();initMaps();buildPat();renderKeys();renderGrid();
+buildPages();buildKeys();buildRack();$('globB').onclick=()=>setGlob(!S.glob);$('soloB').onclick=()=>setSolo(S.solo>=0?S.solo:S.hand);$('tpB').onclick=()=>{if(!TP.dev)tpAsk()};tpInit();setGlob(false);buildDivs();buildSettings();initMaps();buildPat();renderKeys();renderGrid();
+soloUI();
+/* vecchi collegamenti delle levette (senza direzione) tolti: ora ogni direzione si impara a parte */
+if(!store.get('mig4dir',false)){S.maps=S.maps.filter(M=>!(M.src.k==='ax'&&!M.src.d));store.set('maps',S.maps);store.set('mig4dir',true)}
 initMidi();bridgeConnect();requestAnimationFrame(pollPad);
 </script>
 </body>
