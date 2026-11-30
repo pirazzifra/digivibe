@@ -46,7 +46,7 @@ button{cursor:pointer;background:#141414;border:2px solid var(--line)}
 .pg .sq i.b{background:#3a3a3a}
 .pg .sq i.on{background:var(--fg)}
 /* main */
-#mid{flex:1;display:flex;padding:8px 20px 8px;min-height:340px}
+#mid{flex:none;display:flex;padding:8px 20px 8px}
 #pages{display:flex;gap:6px;padding:8px 20px 0}
 #pages button{height:32px;min-width:84px;padding:0 12px;font-size:14px;color:#bdbdbd}
 #pages button.on{background:var(--fg);color:#000;border-color:var(--fg)}
@@ -54,7 +54,7 @@ button{cursor:pointer;background:#141414;border:2px solid var(--line)}
 #scrHd{display:flex;align-items:center;gap:10px;font-size:14px}
 #hTag{background:var(--red);color:#fff;padding:2px 8px}
 #hName{font-family:'VT323';font-size:32px;line-height:1}
-.row{display:flex;gap:4px;flex:1;color:#6a6a6a}
+.row{display:flex;gap:4px;flex:1;min-height:54px;color:#6a6a6a}
 .row.on{color:var(--fg)}
 .row>b{width:64px;font-size:15px;font-weight:normal;display:flex;align-items:center}
 .cell{flex:1;min-width:0;position:relative;overflow:hidden;background:#0b0b0b;border:1px solid #1e1e1e;user-select:none}
@@ -65,9 +65,9 @@ button{cursor:pointer;background:#141414;border:2px solid var(--line)}
 .cell .k{color:#0b0b0b;background:var(--fg);clip-path:inset(100% 0 0 0)}
 .cell .ax{position:absolute;top:0;bottom:0;left:50%;width:1px;background:#444;display:none}
 .cell.bip .ax{display:block}
-.cell i{font-style:normal;font-size:15px}
-.cell span{font-family:'VT323';font-size:34px;line-height:.9}
-.cell em{font-style:normal;font-size:12px;height:13px}
+.cell i{font-style:normal;font-size:12px;line-height:1}
+.cell span{font-family:'VT323';font-size:28px;line-height:.85}
+.cell em{font-style:normal;font-size:10px;height:11px;line-height:1}
 .cell .w em{color:var(--acc)}
 .cell.mp{outline:1px dashed #6a6a6a;outline-offset:-3px}
 .cell.act{outline:1px solid var(--acc);outline-offset:-3px}
@@ -117,12 +117,12 @@ input[type=range]{width:100%;accent-color:var(--fg)}
 .key .bt .sb.on{background:var(--cyan);border-color:var(--cyan);color:#002a33;box-shadow:0 0 8px rgba(42,212,255,.5)}
 /* rack effetti */
 #rack{padding:6px 20px 4px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-.fx{background:#111;border:2px solid #262626;border-radius:4px;padding:5px 8px 6px;display:flex;flex-direction:column;gap:4px;cursor:pointer;user-select:none;min-width:0;touch-action:none}
+.fx{background:#111;border:2px solid #262626;border-radius:4px;padding:4px 8px 5px;display:flex;flex-direction:column;gap:4px;cursor:pointer;user-select:none;min-width:0;touch-action:none}
 .fx .fh{display:flex;align-items:center;gap:8px}
-.fx .fc{font-family:'VT323';font-size:32px;line-height:.8}
-.fx svg{width:27px;height:27px;color:#bdbdbd;flex:none}
+.fx .fc{font-family:'VT323';font-size:28px;line-height:.8}
+.fx svg{width:22px;height:22px;color:#bdbdbd;flex:none}
 .fx .fk{margin-left:auto;font-size:13px;color:var(--acc);white-space:nowrap}
-.fx .fn{font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx .fn{font-size:10px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fx .fb{height:4px;background:#222}.fx .fb i{display:block;height:100%;width:0;background:var(--acc)}
 .fx .fd{display:grid;grid-template-columns:repeat(16,1fr);gap:2px}.fx .fd i{height:4px;background:#262626}.fx .fd i.y{background:#cfcfcf}.fx .fd i.h{background:var(--red)}
 .fx.on{border-color:var(--acc);background:#22150a;box-shadow:0 0 10px rgba(255,138,31,.35)}
@@ -407,8 +407,8 @@ function onMidi(e){
   $('mIn').textContent=`CH${ch} ${ty===0xB0?'CC'+d[1]+'='+d[2]:ty===0x90?'NOTE '+d[1]:ty.toString(16)}`;
   if(ty!==0xB0)return;
   const cc=d[1],v=d[2],ts=tracksOfCh(ch);
-  if(cc===98||cc===99){warn('nrpn','IL TAKT MANDA NRPN INVECE DEI CC: SETTINGS › MIDI CONFIG › PORT CONFIG › PARAM OUTPUT = CC');return}
-  if(!ts.length){if(ch===S.fxCh){setV(ch,cc,v);if(LRN.on)learnDst({ch,cc})}else warn('ch',`ARRIVANO CC SUL CANALE ${ch}, CHE L'APP NON USA: sul Takt PORT CONFIG › OUTPUT CH = TRACK e CHANNELS (tracce 1–13 = ch 1–13, 16 = 16, FX = ${S.fxCh}), oppure cambia i canali in ⚙`);return}
+  if(cc===98||cc===99){warn('nrpn','LE MANOPOLE MANDANO NRPN INVECE DEI CC. Sul Takt: SETTINGS › MIDI CONFIG › PORT CONFIG › PARAM OUTPUT = CC, poi PROJECT › SAVE');return}
+  if(!ts.length){if(ch===S.fxCh){setV(ch,cc,v);if(LRN.on)learnDst({ch,cc})}else warn('ch',`LE MANOPOLE MANDANO SUL CANALE ${ch}, CHE L'APP NON ASSEGNA A NESSUNA TRACCIA. Sul Takt: SETTINGS › MIDI CONFIG › PORT CONFIG › OUTPUT CH = TRACK; CHANNELS › tracce 1–13 = CH 1–13, traccia 16 = CH 16, 14 e 15 = OFF, AUTO CHANNEL = 14, FX CONTROL CH = ${S.fxCh}. Poi PROJECT › SAVE (oppure correggi i canali in ⚙)`);return}
   if(cc!==6&&cc!==38){unwarn('ch');unwarn('nrpn')}
   if(cc===94){ts.forEach(t=>S.gm[t]=v>0);renderKeys();return}
   if(cc===110){ts.forEach(t=>S.pm[t]=v>0);renderKeys();return}
@@ -434,17 +434,31 @@ setInterval(()=>{
 const WARN={},WD={};const W={clock:0,start:0,hit:0,ok:0};
 function warn(k,msg){if(WARN[k]===msg)return;WARN[k]=msg;renderWarn()}
 function unwarn(k){delete WD[k];if(WARN[k]!=null){delete WARN[k];renderWarn()}}
+const MIDICONF=`<b>SUL TAKT</b> SETTINGS › MIDI CONFIG<br>
+· SYNC › CLOCK SEND = ON · TRANSPORT SEND = ON · CLOCK RECEIVE = OFF · TRANSPORT RECEIVE = OFF<br>
+· PORT CONFIG › INPUT FROM = USB · OUTPUT TO = USB · OUTPUT CH = TRACK · PARAM OUTPUT = CC · ENCODER DEST = INT+EXT · MUTE DEST = INT+EXT · RECEIVE NOTES = ON · RECEIVE CC/NRPN = ON<br>
+· CHANNELS › TRACCE 1–13 = CH 1–13 · TRACCIA 14 = OFF · TRACCIA 15 = OFF · TRACCIA 16 = CH 16 · AUTO CHANNEL = 14 · FX CONTROL CH = 15<br>
+poi SETTINGS › PROJECT › SAVE (le impostazioni MIDI restano in questo progetto)`;
+let warnAll=false;
 function renderWarn(){
   const ks=Object.keys(WARN).filter(k=>!WD[k]);
-  $('warn').innerHTML=ks.map(k=>`<span><b>⚠</b> ${WARN[k]}</span><button data-k="${k}" title="Nascondi">✕</button>`).join('');
+  $('warn').innerHTML=ks.map(k=>`<span><b>⚠</b> ${WARN[k]}</span><button data-k="${k}" title="Nascondi">✕</button>`).join('<br style="flex-basis:100%">')+(ks.length?`<button data-all="1">${warnAll?'▲ CHIUDI':'▼ TUTTE LE IMPOSTAZIONI MIDI'}</button>${warnAll?`<span style="flex-basis:100%;color:#ffb0b0">${MIDICONF}</span>`:''}`:'');
   $('warn').classList.toggle('on',ks.length>0);
 }
-$('warn').onclick=e=>{const b=e.target.closest('button');if(b){WD[b.dataset.k]=1;renderWarn()}};
+$('warn').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.all){warnAll=!warnAll}else WD[b.dataset.k]=1;renderWarn()};
+/* controlli sull'app stessa: canali in ⚙ che si pestano i piedi */
+function checkApp(){
+  const t=S.ch.findIndex(c=>c===S.fxCh);
+  if(t>=0)warn('fxch',`IL CANALE FX (${S.fxCh}) È ANCHE IL CANALE DELLA TRACCIA ${t+1}: gli effetti di delay/riverbero finiscono sulla traccia. In ⚙ metti T${t+1} = 0 e sul Takt CHANNELS › TRACCIA ${t+1} = OFF`);else unwarn('fxch');
+  const d=S.ch.map((c,i)=>[c,i]).filter(([c],i,a)=>c&&a.findIndex(x=>x[0]===c)!==i);
+  if(d.length)warn('dup',`DUE TRACCE SULLO STESSO CANALE (${d.map(([c,i])=>'T'+(i+1)+'=CH'+c).join(', ')}): in ⚙ e sul Takt CHANNELS ogni traccia deve avere il suo canale`);else unwarn('dup');
+}
 setInterval(()=>{
   const now=performance.now(),playing=now-W.hit<1500;
-  if(playing&&inP&&now-W.clock>2000)warn('clock','IL TAKT SUONA MA NON MANDA IL CLOCK: SETTINGS › MIDI CONFIG › SYNC › CLOCK SEND ON (e controlla PORT CONFIG › OUTPUT TO = USB)');
+  checkApp();
+  if(playing&&inP&&now-W.clock>2000)warn('clock','IL TAKT SUONA MA NON MANDA IL CLOCK. Sul Takt: SETTINGS › MIDI CONFIG › SYNC › CLOCK SEND = ON e TRANSPORT SEND = ON; PORT CONFIG › OUTPUT TO = USB. Poi PROJECT › SAVE');
   else if(now-W.clock<1000)unwarn('clock');
-  if(now-W.clock<500&&!CK.run&&now-W.start>3000)warn('tr','ARRIVA IL CLOCK MA NON IL PLAY: se hai appena aperto l\'app premi STOP e PLAY sul Takt, altrimenti SYNC › TRANSPORT SEND ON');
+  if(now-W.clock<500&&!CK.run&&now-W.start>3000)warn('tr','ARRIVA IL CLOCK MA NON IL PLAY. Se hai appena aperto l\'app premi STOP e PLAY sul Takt; se resta: SETTINGS › MIDI CONFIG › SYNC › TRANSPORT SEND = ON, poi PROJECT › SAVE');
   else if(CK.run||now-W.clock>2000)unwarn('tr');
 },1000);
 
@@ -578,7 +592,7 @@ function initMaps(){
 /* stato vivo di ogni collegamento: valore di partenza salvato all'inizio del gesto */
 const ACT=new Map(); // M -> {base,last,latched}
 function mapSend(M,v){v=Math.max(0,Math.min(127,Math.round(v)));const a=ACT.get(M);if(a&&a.last===v)return;if(a)a.last=v;setV(M.dst.ch,M.dst.cc,v);sendCC(M.dst.ch,M.dst.cc,v);activeUI()}
-function startMap(M){if(!ACT.has(M)){const b=getV(M.dst.ch,M.dst.cc);ACT.set(M,{base:b??(M.src.k==='ax'?64:0),last:-1,latched:false});activeUI()}return ACT.get(M)}
+function startMap(M){if(!ACT.has(M)){const b=M.src.k==='tr'?(BIP.has(M.dst.cc)?64:0):getV(M.dst.ch,M.dst.cc);ACT.set(M,{base:b??(M.src.k==='ax'?64:0),last:-1,latched:false});activeUI()}return ACT.get(M)}
 function releaseMap(M){const a=M&&ACT.get(M);if(!a)return;mapSend(M,a.base);ACT.delete(M);activeUI()}
 let actT=0;
 function activeUI(){clearTimeout(actT);actT=setTimeout(()=>{
@@ -642,19 +656,19 @@ function icon(c){const a=ICO[c]||[];let r='';a.forEach((row,y)=>{for(let x=0;x<9
 /* k: bt = tasto (premuto/rilasciato), tr = grilletto graduale, st = stutter dell'app. sh = con L1 tenuto.
    p: [dove, CC, valore a effetto pieno]  dove: t = canale della traccia, f = canale FX */
 const EFX=[
- {c:'SCN',n:'SCENA FILTRO',k:'tr',b:7,sh:0,all:1,p:[['t',74,25]]},
+ {c:'SCN',n:'SCENA FILTRO HP',k:'tr',b:7,sh:0,all:1,p:[['t',26,110,0]]},
  {c:'SLM',n:'SLAM',k:'bt',b:1,sh:0,p:[['t',57,90],['t',85,110],['t',26,50]]},
  {c:'THR',n:'DELAY THROW',k:'bt',b:3,sh:0,p:[['t',84,127]]},
  {c:'FRZ',n:'DELAY FREEZE',k:'bt',b:10,sh:0,p:[['f',24,120]]},
  {c:'RND',n:'SLICE CASUALI',k:'bt',b:11,sh:0,p:[['t',109,110]],need:'LFO1 → START'},
- {c:'STP',n:'TAPE STOP',k:'tr',b:6,sh:0,p:[['t',16,40],['t',74,45]]},
+ {c:'LOF',n:'LO-FI',k:'tr',b:6,sh:0,p:[['t',54,80,0],['t',55,80,0]]},
  {c:'RPT',n:'BEAT REPEAT',k:'st',b:2,sh:0,p:[]},
  {c:'CMB',n:'COMB',k:'bt',b:17,sh:0,p:[['t',74,100],['t',75,110]],need:'FILTRO COMB'},
  {c:'PNG',n:'PING-PONG',k:'bt',b:8,sh:0,p:[['t',84,110],['f',22,127],['f',23,127]]},
  {c:'WSH',n:'WASH',k:'bt',b:3,sh:1,p:[['t',85,127],['t',89,0]]},
  {c:'REV',n:'REVERSE',k:'bt',b:1,sh:1,p:[['t',17,1],['t',85,100]]},
- {c:'GAT',n:'GATE',k:'tr',b:7,sh:1,p:[['t',119,127]],need:'LFO2 → VOL'},
- {c:'LOF',n:'LO-FI',k:'tr',b:6,sh:1,p:[['t',54,60],['t',55,70],['t',26,60]]},
+ {c:'GAT',n:'GATE',k:'tr',b:7,sh:1,p:[['t',119,127,64]],need:'LFO2 → VOL'},
+ {c:'STP',n:'TAPE STOP',k:'tr',b:6,sh:1,p:[['t',16,40,64]]},
  {c:'WRP',n:'WERP SHUFFLE',k:'bt',b:10,sh:1,p:[['t',21,2],['t',20,0]]},
  {c:'WOB',n:'NASTRO',k:'bt',b:11,sh:1,p:[['t',86,80]],need:'LFO3 → TUNE'}];
 /* valore a cui tornare se l'app non conosce ancora quello vero (gira la manopola sul Takt una volta e lo impara) */
@@ -669,9 +683,9 @@ function fxStart(e,lat,src){
   const a={dst:[],amt:0,lat:!!lat,src,tg:[]};FXA.set(e.c,a);
   if(e.k==='st'){stutter(true);updateRack();return a}
   a.tg=fxTargets(e);
-  e.p.forEach(([w,cc,v])=>{
+  e.p.forEach(([w,cc,v,rest])=>{
     const chs=w==='f'?[S.fxCh]:a.tg.map(t=>S.ch[t]);
-    chs.forEach(ch=>{const b=getV(ch,cc);a.dst.push([ch,cc,v,b??(w==='f'?DEFF[cc]:DEFT[cc])??0,-1])});
+    chs.forEach(ch=>{const b=rest!=null?rest:getV(ch,cc);a.dst.push([ch,cc,v,b??(w==='f'?DEFF[cc]:DEFT[cc])??0,-1])});
   });
   activeUI();return a;
 }
