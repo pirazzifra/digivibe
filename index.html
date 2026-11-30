@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=VT323&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0b0b0b;--fg:#f2f2f2;--dim:#7a7a7a;--line:#2b2b2b;--green:#3fbf4a;--mag:#ff2fd0;--acc:#ff8a1f;--off:#1f1f1f}
+:root{--bg:#0b0b0b;--fg:#f2f2f2;--dim:#7a7a7a;--line:#2b2b2b;--green:#3fbf4a;--mag:#ff2fd0;--acc:#ff8a1f;--off:#1f1f1f;--red:#ff2a2a;--cyan:#2ad4ff}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#000;color:var(--fg);font-family:'Silkscreen',monospace}
 button,select,input{font-family:inherit;color:var(--fg)}
@@ -48,7 +48,7 @@ button{cursor:pointer;background:#141414;border:2px solid var(--line)}
 #pages button.on{background:var(--fg);color:#000;border-color:var(--fg)}
 #scr{flex:1;background:#000;border:2px solid var(--line);border-radius:6px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-width:0}
 #scrHd{display:flex;align-items:center;gap:10px;font-size:14px}
-#hTag{background:var(--fg);color:#000;padding:2px 8px}
+#hTag{background:var(--red);color:#fff;padding:2px 8px}
 #hName{font-family:'VT323';font-size:32px;line-height:1}
 .row{display:flex;gap:4px;flex:1;color:#6a6a6a}
 .row.on{color:var(--fg)}
@@ -95,19 +95,47 @@ input[type=range]{width:100%;accent-color:var(--fg)}
 #leg{display:flex;gap:16px;font-size:12px;color:var(--dim);align-items:center;flex-wrap:wrap}
 #leg span{display:flex;gap:5px;align-items:center}
 #leg i{width:10px;height:4px;display:inline-block}
-#keys{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:6px;height:138px}
+#keys{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:6px;height:156px}
 .key{display:flex;flex-direction:column;align-items:center;gap:2px;padding:0 0 5px;background:#111;border:2px solid #262626;border-radius:4px;min-width:0;cursor:pointer;user-select:none;position:relative}
-.key.hand{background:#1c1c1c;border-color:var(--fg)}
+.key.hand{background:#1a0f0f;border-color:var(--red);box-shadow:0 0 12px 2px rgba(255,42,42,.5),0 0 28px rgba(255,42,42,.22)}
 .led{width:100%;height:9px;background:var(--off);border-radius:2px 2px 0 0;transition:background .08s}
 .led.g{background:var(--green);box-shadow:0 0 6px rgba(63,191,74,.45)}
 .led.m{background:var(--mag);box-shadow:0 0 6px rgba(255,47,208,.45)}
-.key .n{font-family:'VT323';font-size:34px;line-height:.9;margin-top:2px}
+.key .n{font-family:'VT323';font-size:32px;line-height:.85;margin-top:2px}
 .key.mut .n,.key.mut .nm{color:#4a4a4a}
-.key .nm{font-size:13px;color:#bdbdbd;text-align:center;line-height:1.2;max-width:100%;overflow:hidden;white-space:nowrap}
+.key .nm{font-family:'VT323';font-size:27px;color:#ececec;text-align:center;line-height:.85;max-width:100%;padding:0 3px;overflow:hidden;white-space:nowrap}
 .key .st{font-size:12px;height:13px}
-.key .lv{position:absolute;left:4px;right:4px;bottom:3px;height:2px;background:#1a1a1a}
+.key .lv{position:absolute;left:4px;right:4px;bottom:1px;height:2px;background:#1a1a1a}
 .key .lv i{display:block;height:100%;width:0;background:#6a6a6a}
-.key .mb{font-size:8px;padding:1px 4px;border:1px solid #333;background:#000;color:var(--dim);margin-top:auto}
+.key .bt{display:flex;gap:4px;margin-top:auto;width:100%;padding:0 5px 3px}
+.key .bt span{flex:1;text-align:center;font-size:11px;line-height:17px;border:1px solid #3a3a3a;background:#000;color:#9a9a9a}
+.key .bt .mb.on{background:#3a3a3a;border-color:#5a5a5a;color:var(--fg)}
+.key .bt .sb.on{background:var(--cyan);border-color:var(--cyan);color:#002a33;box-shadow:0 0 8px rgba(42,212,255,.5)}
+/* rack effetti */
+#rack{padding:6px 20px 4px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.fx{background:#111;border:2px solid #262626;border-radius:4px;padding:5px 8px 6px;display:flex;flex-direction:column;gap:4px;cursor:pointer;user-select:none;min-width:0;touch-action:none}
+.fx .fh{display:flex;align-items:center;gap:8px}
+.fx .fc{font-family:'VT323';font-size:32px;line-height:.8}
+.fx svg{width:27px;height:27px;color:#bdbdbd;flex:none}
+.fx .fk{margin-left:auto;font-size:13px;color:var(--acc);white-space:nowrap}
+.fx .fn{font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx .fb{height:4px;background:#222}.fx .fb i{display:block;height:100%;width:0;background:var(--acc)}
+.fx .fd{display:grid;grid-template-columns:repeat(16,1fr);gap:2px}.fx .fd i{height:4px;background:#262626}.fx .fd i.y{background:#cfcfcf}.fx .fd i.h{background:var(--red)}
+.fx.on{border-color:var(--acc);background:#22150a;box-shadow:0 0 10px rgba(255,138,31,.35)}
+.fx.on .fc,.fx.on svg{color:var(--acc)}
+.fx.lat .fk::after{content:' ●'}
+#mx{display:none;padding:6px 20px 4px}
+body.lrn #rack{display:none}body.lrn #mx{display:block}
+.mxr{display:grid;grid-template-columns:190px 74px repeat(16,minmax(0,1fr)) 70px;gap:3px;align-items:center;margin-bottom:3px;font-size:12px}
+.mxr .fc{font-family:'VT323';font-size:24px;line-height:.8;display:flex;align-items:center;gap:6px}
+.mxr svg{width:18px;height:18px;color:#bdbdbd}
+.mxr .k2{color:var(--acc)}
+.mxr .c{height:20px;background:#1a1a1a;border:1px solid #2a2a2a;cursor:pointer}
+.mxr .c.y{background:var(--acc);border-color:var(--acc)}
+.mxr .c.h{border-color:var(--red)}
+.mxr .fl{color:var(--dim);font-size:11px;font-family:'Silkscreen',monospace;white-space:nowrap;overflow:hidden}
+.mxr .fc .fl{font-size:10px}
+.mxr.hd span{font-family:'VT323';font-size:18px;color:var(--dim);text-align:center;overflow:hidden;white-space:nowrap}
 /* footer */
 #ft{height:34px;font-size:12px!important;border-top:1px solid var(--line);font-size:9px;color:var(--dim);display:flex;gap:18px;align-items:center;padding:0 20px;background:#000;white-space:nowrap;overflow:hidden}
 #ft .vt{font-size:15px;color:#9a9a9a}
@@ -152,8 +180,10 @@ input[type=range]{width:100%;accent-color:var(--fg)}
    <div id="grid" style="flex:1;display:flex;flex-direction:column;gap:6px"></div>
   </div>
  </div>
+ <div id="rack"></div>
+ <div id="mx"></div>
  <div id="fxs">
-  <span class="lb">STUTTER</span>
+  <span class="lb">RPT · STUTTER</span>
   <div class="seg" id="divs"></div>
   <button id="stBtn">TIENI · STUTTER</button>
   <div style="display:flex;gap:10px;align-items:center"><span class="lb">NOTA</span><input id="stNote" type="number" min="0" max="127" value="60" style="width:52px;background:#000;border:1px solid #555"><span class="lb">VEL</span><input id="stVel" type="number" min="1" max="127" value="100" style="width:52px;background:#000;border:1px solid #555"><span class="lb">GATE</span><input id="stGate" type="number" min="10" max="100" value="50" style="width:48px;background:#000;border:1px solid #555">%</div>
@@ -161,11 +191,12 @@ input[type=range]{width:100%;accent-color:var(--fg)}
  </div>
  <div id="keysWrap">
   <div id="leg"><span>TRACCE</span>
-   <span><i style="background:var(--fg)"></i>IN MANO</span>
+   <span><i style="background:var(--red);box-shadow:0 0 5px var(--red)"></i>TRACCIA ATTIVA</span>
    <span><i style="background:var(--green)"></i>ATTIVA</span>
    <span><i style="background:var(--off);outline:1px solid #444"></i>MUTE</span>
    <span><i style="background:var(--mag)"></i>MUTE DI PATTERN</span>
-   <span style="margin-left:auto">CLIC = IN MANO · CLIC SUL LED o M = MUTE · MAIUSC+CLIC = MUTE DI PATTERN · DOPPIO CLIC SUL NOME = RINOMINA</span></div>
+   <span><i style="background:var(--cyan)"></i>SOLO</span>
+   <span style="margin-left:auto">CLIC = TRACCIA ATTIVA · LED o M = MUTE · S = SOLO · MAIUSC+CLIC = MUTE DI PATTERN · DOPPIO CLIC SUL NOME = RINOMINA</span></div>
   <div id="keys"></div>
  </div>
  <div id="ft"><button id="padB" title="Controller e collegamenti"><span id="padI">🎮</span><i class="dot" id="pDot"></i></button><span id="lrnS"></span><span>IN</span><span class="vt" id="mIn">—</span><span>OUT</span><span class="vt" id="mOut">—</span></div>
@@ -212,7 +243,9 @@ const S={
   thr:store.get('thr',30),
   sendOnConn:store.get('sendOnConn',true),
   bars:store.get('bars',4),
-  div:store.get('div',6) // tick di clock (24 ppqn)
+  div:store.get('div',6), // tick di clock (24 ppqn)
+  solo:store.get('solo',-1),soloPrev:store.get('soloPrev',null),
+  fxTg:store.get('fxTg',{}) // effetto -> tracce collegate (vuoto = segue la traccia attiva)
 };
 const PAGES={
   TRIG:[['NOTE',3],['VEL',4],['LEN',5],['F.TRG',13],['L.TRG',14],['—',-1],['—',-2],['—',-3]],
@@ -261,11 +294,12 @@ function buildKeys(){
   const k=$('keys');k.innerHTML='';
   for(let i=0;i<16;i++){
     const d=document.createElement('div');d.className='key';d.dataset.t=i;
-    d.innerHTML=`<div class="led"></div><span class="n">${i+1}</span><span class="nm"></span><span class="st"></span><span class="mb">M</span><span class="lv"><i></i></span>`;
+    d.innerHTML=`<div class="led"></div><span class="n">${i+1}</span><span class="nm"></span><span class="st"></span><span class="bt"><span class="mb">M</span><span class="sb">S</span></span><span class="lv"><i></i></span>`;
     k.appendChild(d);keyEls.push(d);
   }
   k.onclick=e=>{
     const d=e.target.closest('.key');if(!d)return;const t=+d.dataset.t;
+    if(e.target.closest('.sb')){setSolo(t);return}
     if(e.shiftKey){setPM(t,!S.pm[t],true);return}
     if(e.target.closest('.led,.mb')){setGM(t,!S.gm[t],true);return}
     setHand(t);
@@ -284,12 +318,15 @@ function renderKeys(){
     const mut=S.gm[t]||S.pm[t];d.classList.toggle('mut',mut);
     d.querySelector('.led').className='led '+ledClass(t);
     d.querySelector('.nm').textContent=S.names[t];
+    d.querySelector('.mb').classList.toggle('on',S.gm[t]);
+    d.querySelector('.sb').classList.toggle('on',S.solo===t);
     renderKeyState(t);
   });
+  updateRack();
 }
 function renderKeyState(t){const st=keyEls[t].querySelector('.st');
-    st.textContent=S.gm[t]?'MUTE':S.pm[t]?'P.MUTE':t===S.hand?'IN MANO':(S.ch[t]?'':'NO CH');
-    st.style.color=S.gm[t]?'#7a7a7a':S.pm[t]?'var(--mag)':'var(--fg)';}
+    st.textContent=S.gm[t]?'MUTE':S.pm[t]?'P.MUTE':S.solo===t?'SOLO':(S.ch[t]?'':'NO CH');
+    st.style.color=S.gm[t]?'#7a7a7a':S.pm[t]?'var(--mag)':S.solo===t?'var(--cyan)':'var(--fg)';}
 /* lampo con bloom */
 function flash(t){
   const led=keyEls[t]&&keyEls[t].querySelector('.led');if(!led)return;
@@ -298,7 +335,7 @@ function flash(t){
   const glow=cls==='g'?'rgba(80,255,100,.9)':cls==='m'?'rgba(255,60,220,.9)':'rgba(200,200,200,.35)';
   led.animate([{background:col,boxShadow:`0 0 14px 4px ${glow}`},{boxShadow:`0 0 4px 0 ${glow}`}],{duration:160,easing:'ease-out'});
 }
-function setHand(t){S.hand=(t+16)%16;renderKeys();renderGrid()}
+function setHand(t){S.hand=(t+16)%16;renderKeys();renderGrid();if(LRN.on)renderMx()}
 
 /* ---------- MIDI ---------- */
 let midi=null,inP=null,outP=null;
@@ -309,6 +346,20 @@ function noteOn(ch,n,v){if(ch)sendRaw([0x90|(ch-1),n,v],`CH${ch} NOTE ${n}`)}
 function noteOff(ch,n){if(ch)sendRaw([0x80|(ch-1),n,0],`CH${ch} OFF ${n}`)}
 function setGM(t,on,send){S.gm[t]=on;if(send)sendCC(S.ch[t],94,on?1:0);renderKeys()}
 function setPM(t,on,send){S.pm[t]=on;if(send)sendCC(S.ch[t],110,on?1:0);renderKeys()}
+/* solo: il Takt non ce l'ha, l'app muta tutte le altre tracce e al ritorno rimette i mute di prima */
+function setSolo(t){
+  if(S.solo===t){
+    const p=S.soloPrev||Array(16).fill(false);S.solo=-1;
+    for(let u=0;u<16;u++){S.gm[u]=!!p[u];if(S.ch[u])sendCC(S.ch[u],94,S.gm[u]?1:0)}
+    ok('solo tolto');
+  }else{
+    if(!S.ch[t]){ok('T'+(t+1)+' senza canale: niente solo');return}
+    if(S.solo<0)S.soloPrev=S.gm.slice();S.solo=t;
+    for(let u=0;u<16;u++){if(!S.ch[u])continue;S.gm[u]=u!==t;sendCC(S.ch[u],94,S.gm[u]?1:0)}
+    ok('solo T'+(t+1));
+  }
+  store.set('solo',S.solo);store.set('soloPrev',S.soloPrev);renderKeys();
+}
 function sendMutes(){for(let t=0;t<16;t++){if(!S.ch[t])continue;sendCC(S.ch[t],94,S.gm[t]?1:0);sendCC(S.ch[t],110,S.pm[t]?1:0)}ok('stato mute inviato')}
 function tracksOfCh(ch){const r=[];S.ch.forEach((c,t)=>{if(c===ch)r.push(t)});return r}
 
@@ -456,14 +507,14 @@ function setV(ch,cc,v){(S.vc[ch]||(S.vc[ch]={}))[cc]=v}
 /* ---------- controller (DualSense) + IMPARA ---------- */
 /* tasti dell'app che Impara non usa: ✕ mute, □ stutter, croce ←→ traccia, L1 shift, R1 latch, OPTIONS punto di partenza */
 const BUILTIN=[0,2,4,5,9,14,15];
-const BTN=['✕','○','□','△','L1','R1','L2','R2','CREATE','OPT','L3','R3','↑','↓','←','→','PS','PLACCA'];
+const BTN=['✕','○','□','△','L1','R1','L2','R2','CREATE','OPT','L3','R3','↑','↓','←','→','PS','PAD'];
 const AXN=['L↔','L↕','R↔','R↕'];
 function srcName(s){return s.k==='ax'?AXN[s.i]:BTN[s.i]||('B'+s.i)}
 const FXN={17:'M.OVR',21:'DLY TIME',22:'PINGPONG',23:'DLY WIDTH',24:'FEEDBACK',25:'DLY HPF',26:'DLY LPF',27:'DLY>REV',28:'DLY VOL'};
 function dstName(d){const ts=tracksOfCh(d.ch);if(!ts.length&&d.ch===S.fxCh)return 'FX '+(FXN[d.cc]||'CC'+d.cc);const pc=CC2CELL[d.cc];const pn=pc?PAGES[pc[0]][pc[1]][0]:'CC'+d.cc;return (ts.length?'T'+(ts[0]+1):d.ch===S.fxCh?'FX':'CH'+d.ch)+' '+pn}
 const sameSrc=(a,b)=>a.k===b.k&&a.i===b.i,sameDst=(a,b)=>a.ch===b.ch&&a.cc===b.cc;
 const LRN={on:false,src:null,dst:null,t0:0};
-function learnToggle(){LRN.on=!LRN.on;LRN.src=LRN.dst=null;LRN.t0=performance.now();document.body.classList.toggle('lrn',LRN.on);learnUI()}
+function learnToggle(){LRN.on=!LRN.on;LRN.src=LRN.dst=null;LRN.t0=performance.now();document.body.classList.toggle('lrn',LRN.on);if(LRN.on){FXA.forEach((a,c)=>fxStop(EFX.find(e=>e.c===c)));renderMx()}learnUI()}
 function learnSrc(src){if(!LRN.on||performance.now()-LRN.t0<300)return;if(LRN.src&&sameSrc(LRN.src,src))return;LRN.src=src;learnTry()}
 function learnDst(d){if(!LRN.on||!d.ch)return;LRN.dst=d;learnTry()}
 /* tieni lo stesso comando e gira più parametri: si collegano tutti (es. un effetto su più tracce) */
@@ -499,9 +550,10 @@ function startMap(M){if(!ACT.has(M)){const b=getV(M.dst.ch,M.dst.cc);ACT.set(M,{
 function releaseMap(M){const a=M&&ACT.get(M);if(!a)return;mapSend(M,a.base);ACT.delete(M);activeUI()}
 let actT=0;
 function activeUI(){clearTimeout(actT);actT=setTimeout(()=>{
-  const on=new Set([...ACT.keys()].map(M=>M.dst.ch));
+  const fxd=[];FXA.forEach(a=>a.dst.forEach(d=>fxd.push(d)));
+  const on=new Set([...ACT.keys()].map(M=>M.dst.ch).concat(fxd.map(d=>d[0])));
   keyEls.forEach((d,t)=>{const st=d.querySelector('.st');if(on.has(S.ch[t])&&S.ch[t]&&!S.gm[t]&&!S.pm[t]){st.textContent='FX';st.style.color='var(--acc)'}else renderKeyState(t)});
-  document.querySelectorAll('.cell').forEach(c=>{const cc=PAGES[c.dataset.p][+c.dataset.i][1];c.classList.toggle('act',[...ACT.keys()].some(M=>M.dst.ch===S.ch[S.hand]&&M.dst.cc===cc))});
+  document.querySelectorAll('.cell').forEach(c=>{const cc=PAGES[c.dataset.p][+c.dataset.i][1];c.classList.toggle('act',[...ACT.keys()].some(M=>M.dst.ch===S.ch[S.hand]&&M.dst.cc===cc)||fxd.some(d=>d[0]===S.ch[S.hand]&&d[1]===cc))});
   renderGrid();
 },16)}
 const GP={prev:[],ax:[0,0,0,0],on:null};
@@ -510,8 +562,8 @@ function pollPad(){
   if(p){
     const b=p.buttons.map(x=>x.value),pr=GP.prev,pressed=i=>(b[i]||0)>0.5;
     const down=i=>pressed(i)&&!((pr[i]||0)>0.5),up=i=>!pressed(i)&&(pr[i]||0)>0.5;
-    if(!LRN.on){if(down(14))setHand(S.hand-1);if(down(15))setHand(S.hand+1);if(down(0))setGM(S.hand,!S.gm[S.hand],true);if(pressed(2)!==((pr[2]||0)>0.5))stutter(pressed(2))}
-    const latch=pressed(5);
+    const latch=pressed(5),shift=pressed(4);
+    if(!LRN.on){if(down(14))setHand(S.hand-1);if(down(15))setHand(S.hand+1);if(down(0)){if(shift)setSolo(S.hand);else setGM(S.hand,!S.gm[S.hand],true)}fxPad(b,pr,shift,latch)}
     const ax=[0,1,2,3].map(i=>{const v=p.axes[i]||0;return Math.abs(v)<0.12?0:v});
     if(LRN.on){
       for(let i=0;i<b.length;i++)if(!BUILTIN.includes(i)&&down(i))learnSrc({k:(i===6||i===7)?'tr':'bt',i});
@@ -535,6 +587,115 @@ function pollPad(){
   requestAnimationFrame(pollPad);
 }
 
+
+/* ---------- effetti (rack) ---------- */
+/* icone 9x9, una riga = 9 pixel ('#' acceso) */
+const ICO={
+SCN:['.........','#####....','.....#...','......#..','......#..','.......#.','.......#.','........#','........#'],
+SLM:['#...#...#','.#..#..#.','..#...#..','...###...','####.####','...###...','..#...#..','.#..#..#.','#...#...#'],
+THR:['#........','#........','#.#......','#.#......','#.#.#....','#.#.#....','#.#.#.#..','#.#.#.#.#','#.#.#.#.#'],
+FRZ:['....#....','.#..#..#.','..#.#.#..','...###...','#########','...###...','..#.#.#..','.#..#..#.','....#....'],
+RND:['#########','#.......#','#.#...#.#','#.......#','#...#...#','#.......#','#.#...#.#','#.......#','#########'],
+STP:['#........','##.......','#.#......','#..#.....','#...#....','#....#...','#.....##.','#.......#','#########'],
+RPT:['.........','#.#.#.#.#','#.#.#.#.#','#.#.#.#.#','#.#.#.#.#','#.#.#.#.#','#.#.#.#.#','#.#.#.#.#','.........'],
+CMB:['#########','#########','#.#.#.#.#','#.#.#.#.#','#.#.#.#.#','#.#.#.#.#','#.#.#.#.#','.........','.........'],
+PNG:['..#......','.##......','#########','.##......','..#......','......#..','......##.','#########','......#..'],
+WSH:['.........','..##.....','.#..#.##.','#....#..#','#.......#','.#######.','.........','#.#.#.#.#','.#.#.#.#.'],
+REV:['.........','...#.....','..##.....','.########','#########','.########','..##.....','...#.....','.........'],
+GAT:['.........','.###.###.','.#.#.#.#.','.#.#.#.#.','.#.#.#.#.','.#.#.#.#.','##.###.##','.........','.........'],
+LOF:['......###','......#..','....###..','....#....','..###....','..#......','###......','#........','.........'],
+WRP:['###.##...','###.##...','.........','..##.####','..##.####','.........','####.##..','####.##..','.........'],
+WOB:['.........','.##......','#..#.....','....#....','....#....','.....#..#','......##.','.........','.........']};
+function icon(c){const a=ICO[c]||[];let r='';a.forEach((row,y)=>{for(let x=0;x<9;x++)if(row[x]==='#')r+=`<rect x="${x}" y="${y}" width="1" height="1"/>`});return `<svg viewBox="0 0 9 9" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">${r}</svg>`}
+/* k: bt = tasto (premuto/rilasciato), tr = grilletto graduale, st = stutter dell'app. sh = con L1 tenuto.
+   p: [dove, CC, valore a effetto pieno]  dove: t = canale della traccia, f = canale FX */
+const EFX=[
+ {c:'SCN',n:'SCENA FILTRO',k:'tr',b:7,sh:0,all:1,p:[['t',74,25]]},
+ {c:'SLM',n:'SLAM',k:'bt',b:1,sh:0,p:[['t',57,90],['t',85,110],['t',26,50]]},
+ {c:'THR',n:'DELAY THROW',k:'bt',b:3,sh:0,p:[['t',84,127]]},
+ {c:'FRZ',n:'DELAY FREEZE',k:'bt',b:10,sh:0,p:[['f',24,120]]},
+ {c:'RND',n:'SLICE CASUALI',k:'bt',b:11,sh:0,p:[['t',109,110]],need:'LFO1 → START'},
+ {c:'STP',n:'TAPE STOP',k:'tr',b:6,sh:0,p:[['t',16,40],['t',74,45]]},
+ {c:'RPT',n:'BEAT REPEAT',k:'st',b:2,sh:0,p:[]},
+ {c:'CMB',n:'COMB',k:'bt',b:17,sh:0,p:[['t',74,100],['t',75,110]],need:'FILTRO COMB'},
+ {c:'PNG',n:'PING-PONG',k:'bt',b:8,sh:0,p:[['t',84,110],['f',22,127],['f',23,127]]},
+ {c:'WSH',n:'WASH',k:'bt',b:3,sh:1,p:[['t',85,127],['t',89,0]]},
+ {c:'REV',n:'REVERSE',k:'bt',b:1,sh:1,p:[['t',17,1],['t',85,100]]},
+ {c:'GAT',n:'GATE',k:'tr',b:7,sh:1,p:[['t',119,127]],need:'LFO2 → VOL'},
+ {c:'LOF',n:'LO-FI',k:'tr',b:6,sh:1,p:[['t',54,60],['t',55,70],['t',26,60]]},
+ {c:'WRP',n:'WERP SHUFFLE',k:'bt',b:10,sh:1,p:[['t',21,2],['t',20,0]]},
+ {c:'WOB',n:'NASTRO',k:'bt',b:11,sh:1,p:[['t',86,80]],need:'LFO3 → TUNE'}];
+/* valore a cui tornare se l'app non conosce ancora quello vero (gira la manopola sul Takt una volta e lo impara) */
+const DEFT={74:127,75:0,57:0,85:0,84:0,26:0,16:64,89:100,54:0,55:0,109:64,119:64,86:64,17:0,20:0,21:0},DEFF={24:64,22:0,23:64};
+function ctlName(e){return(e.sh?'L1+':'')+BTN[e.b]}
+function chTracks(){const r=[];S.ch.forEach((c,t)=>{if(c)r.push(t)});return r}
+function fxList(e){const a=S.fxTg[e.c];return a?a:(e.all?chTracks():[])} // elenco scelto (vuoto = traccia attiva)
+function fxTargets(e){const a=fxList(e);return(a.length?a:[S.hand]).filter(t=>S.ch[t])}
+const FXA=new Map(); // codice -> {dst:[[ch,cc,pieno,base,ultimo]],amt,lat,src}
+function fxStart(e,lat,src){
+  if(FXA.has(e.c))return FXA.get(e.c);
+  const a={dst:[],amt:0,lat:!!lat,src,tg:[]};FXA.set(e.c,a);
+  if(e.k==='st'){stutter(true);updateRack();return a}
+  a.tg=fxTargets(e);
+  e.p.forEach(([w,cc,v])=>{
+    const chs=w==='f'?[S.fxCh]:a.tg.map(t=>S.ch[t]);
+    chs.forEach(ch=>{const b=getV(ch,cc);a.dst.push([ch,cc,v,b??(w==='f'?DEFF[cc]:DEFT[cc])??0,-1])});
+  });
+  activeUI();return a;
+}
+function fxAmt(e,x){
+  const a=FXA.get(e.c);if(!a)return;a.amt=Math.max(0,Math.min(1,x));
+  a.dst.forEach(d=>{const v=Math.round(d[3]+(d[2]-d[3])*a.amt);if(v!==d[4]){d[4]=v;setV(d[0],d[1],v);sendCC(d[0],d[1],v)}});
+  updateRack();
+}
+function fxStop(e){
+  const a=FXA.get(e.c);if(!a)return;FXA.delete(e.c);
+  if(e.k==='st')stutter(false);
+  a.dst.forEach(d=>{setV(d[0],d[1],d[3]);sendCC(d[0],d[1],d[3])});
+  activeUI();updateRack();
+}
+/* tasto del controller: k=bt tasto, tr grilletto. Stesso tasto con e senza L1 = due effetti diversi */
+function fxPad(b,pr,shift,latch){
+  const P=i=>(b[i]||0)>0.5,W=i=>(pr[i]||0)>0.5;
+  for(const e of EFX){
+    const a=FXA.get(e.c);
+    if(e.k==='tr'){
+      const v=b[e.b]||0;
+      if(!a){if(v>0.03&&!!e.sh===shift){fxStart(e,false,'pad');fxAmt(e,v)}}
+      else if(a.src==='pad'){if(v>0.03)fxAmt(e,v);else fxStop(e)}
+    }else{
+      if(P(e.b)&&!W(e.b)){if(a&&a.lat)fxStop(e);else if(!a&&!!e.sh===shift){fxStart(e,latch,'pad');fxAmt(e,1)}}
+      else if(!P(e.b)&&W(e.b)&&a&&!a.lat&&a.src==='pad')fxStop(e);
+    }
+  }
+}
+function buildRack(){
+  $('rack').innerHTML=EFX.map((e,i)=>`<div class="fx" data-e="${i}" title="${e.need?'Sul Takt serve: '+e.need+'. ':''}Clic tenuto = effetto · Maiusc+clic = resta acceso"><div class="fh"><span class="fc">${e.c}</span>${icon(e.c)}<span class="fk">${ctlName(e)}</span></div><div class="fn">${e.n}${e.need?' · '+e.need:''}</div><div class="fb"><i></i></div><div class="fd">${'<i></i>'.repeat(16)}</div></div>`).join('');
+  const r=$('rack');
+  r.addEventListener('pointerdown',ev=>{const d=ev.target.closest('.fx');if(!d)return;const e=EFX[+d.dataset.e],a=FXA.get(e.c);
+    if(a){if(a.lat||a.src!=='mouse')fxStop(e);return}
+    d.setPointerCapture(ev.pointerId);fxStart(e,ev.shiftKey,'mouse');fxAmt(e,1)});
+  const up=ev=>{const d=ev.target.closest('.fx');if(!d)return;const e=EFX[+d.dataset.e],a=FXA.get(e.c);if(a&&!a.lat&&a.src==='mouse')fxStop(e)};
+  r.addEventListener('pointerup',up);r.addEventListener('pointercancel',up);
+  $('mx').addEventListener('click',ev=>{const c=ev.target.closest('.c');if(!c)return;const e=EFX[+c.dataset.e],t=+c.dataset.t;
+    const l=fxList(e).slice(),i=l.indexOf(t);if(i>=0)l.splice(i,1);else l.push(t);S.fxTg[e.c]=l.sort((x,y)=>x-y);store.set('fxTg',S.fxTg);renderMx();updateRack()});
+  updateRack();
+}
+function updateRack(){
+  const ds=document.querySelectorAll('#rack .fx');if(!ds.length)return;
+  EFX.forEach((e,i)=>{const d=ds[i],a=FXA.get(e.c);
+    d.classList.toggle('on',!!a);d.classList.toggle('lat',!!(a&&a.lat));
+    d.querySelector('.fb i').style.width=(a?(e.k==='st'?100:a.amt*100):0)+'%';
+    const l=fxList(e),tg=a&&a.tg.length?a.tg:fxTargets(e);
+    d.querySelectorAll('.fd i').forEach((x,t)=>{x.className=tg.includes(t)?(l.length?'y':'h'):''});
+  });
+}
+function renderMx(){
+  const hd=`<div class="mxr hd"><span style="text-align:left">EFFETTO</span><span>PAD</span>${S.names.map((n,t)=>`<span title="${n}">${t+1}</span>`).join('')}<span></span></div>`;
+  $('mx').innerHTML='<div class="hint" style="margin-bottom:6px">COLLEGA GLI EFFETTI ALLE TRACCE: clic sulle caselle. Riga vuota = l\'effetto va sulla traccia attiva (rossa).</div>'+hd+EFX.map((e,i)=>{const l=fxList(e);
+    return `<div class="mxr"><span class="fc">${icon(e.c)}${e.c}<span class="fl">${e.n}</span></span><span class="k2">${ctlName(e)}</span>${S.names.map((_,t)=>e.k==='st'?`<span></span>`:`<span class="c${l.includes(t)?' y':''}${!l.length&&t===S.hand?' h':''}" data-e="${i}" data-t="${t}" title="T${t+1} ${S.names[t]}"></span>`).join('')}<span class="fl">${e.k==='st'?'TRACCIA ATTIVA':l.length?l.length+' TRACCE':'→ ROSSA'}</span></div>`}).join('');
+}
+
 /* ---------- tastiera ---------- */
 addEventListener('keydown',e=>{
   if(e.target.closest('input,select'))return;
@@ -542,6 +703,7 @@ addEventListener('keydown',e=>{
   else if(e.key==='ArrowLeft')setHand(S.hand-1);
   else if(e.key==='ArrowRight')setHand(S.hand+1);
   else if(e.key==='m'||e.key==='M')setGM(S.hand,!S.gm[S.hand],true);
+  else if(e.key==='s'||e.key==='S')setSolo(S.hand);
   else if(e.key==='Escape'){$('set').classList.remove('on');if(LRN.on)learnToggle()}
 });
 addEventListener('keyup',e=>{if(e.code==='Space')stutter(false)});
@@ -564,7 +726,7 @@ function buildSettings(){
   $('syncB').onclick=sendMutes;
 }
 
-buildPages();buildKeys();buildDivs();buildSettings();initMaps();buildPat();renderKeys();renderGrid();
+buildPages();buildKeys();buildRack();buildDivs();buildSettings();initMaps();buildPat();renderKeys();renderGrid();
 initMidi();bridgeConnect();requestAnimationFrame(pollPad);
 </script>
 </body>
