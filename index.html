@@ -173,7 +173,7 @@ body.lrn #rack{display:none}body.lrn #mx{display:block}
   <span><span class="lb">MIDI</span><i class="dot" id="mDot"></i><span id="mName">—</span></span>
   <span><span class="lb">PONTE</span><i class="dot" id="bDot"></i><span id="bName">spento</span></span>
   <span><span class="lb">BPM</span><span class="big" id="bpm">---.-</span><span class="big" id="pos" style="font-size:20px;color:var(--dim)">000:0</span><span id="run" style="color:var(--dim)">■</span></span>
-  <span class="r"><button id="lrnB">● IMPARA</button><button id="syncB" title="Manda al Takt lo stato dei mute che vedi qui (l'app li ricorda tra un avvio e l'altro)">INVIA MUTE</button><button id="setB">⚙ IMPOSTAZIONI</button></span>
+  <span class="r"><button id="verB" title="Controlla che tutte le impostazioni del Takt e dell'app siano giuste">✓ VERIFICA</button><button id="lrnB">● IMPARA</button><button id="syncB" title="Manda al Takt lo stato dei mute che vedi qui (l'app li ricorda tra un avvio e l'altro)">INVIA MUTE</button><button id="setB">⚙ IMPOSTAZIONI</button></span>
  </div>
 
  <div id="warn"></div>
@@ -207,6 +207,12 @@ body.lrn #rack{display:none}body.lrn #mx{display:block}
  <div id="ft"><button id="padB" title="Controller e collegamenti"><span id="padI">🎮</span><i class="dot" id="pDot"></i></button><span id="lrnS"></span><span>IN</span><span class="vt" id="mIn">—</span><span>OUT</span><span class="vt" id="mOut">—</span></div>
 </div>
 
+<div id="verP" class="pop"><div class="popIn">
+ <div style="display:flex;align-items:center;gap:10px"><b style="font-weight:normal;font-size:16px">✓ VERIFICA COLLEGAMENTO</b><button id="verGo" style="margin-left:auto;font-size:12px;padding:3px 10px">AVVIA</button><button id="verX" style="font-size:12px;padding:3px 10px">CHIUDI</button></div>
+ <span class="hint">Con il Takt in PLAY e il ponte acceso: per ogni traccia che suona l'app la muta per un attimo e guarda se si ferma (così controlla canali e ricezione). Poi ti chiede di girare una manopola e di mutare una traccia sul Takt.</span>
+ <div id="verS" class="vt" style="font-size:30px;color:var(--acc);min-height:30px"></div>
+ <div id="verL" style="display:flex;flex-direction:column;gap:6px;font-size:12px;line-height:1.5"></div>
+</div></div>
 <div id="mapP" class="pop"><div class="popIn">
  <div style="display:flex;align-items:center;gap:10px"><b style="font-weight:normal;font-size:16px">🎮 COLLEGAMENTI CONTROLLER</b><span id="padName" class="hint"></span><button id="mapX" style="margin-left:auto;font-size:12px;padding:3px 10px">CHIUDI</button></div>
  <div id="maps"></div>
@@ -338,7 +344,9 @@ function renderKeyState(t){const st=keyEls[t].querySelector('.st');
     st.textContent=S.gm[t]?'MUTE':S.pm[t]?'P.MUTE':S.solo===t?'SOLO':(S.ch[t]?'':'NO CH');
     st.style.color=S.gm[t]?'#7a7a7a':S.pm[t]?'var(--mag)':S.solo===t?'var(--cyan)':'var(--fg)';}
 /* lampo con bloom */
-function flash(t){
+const HT=Array(16).fill(0),HI=Array.from({length:16},()=>[]); // ultimo colpo e intervalli di ogni traccia (dal ponte)
+function hitRec(t){if(t<0||t>15)return;const n=performance.now();if(HT[t]&&n-HT[t]<8000){HI[t].push(n-HT[t]);if(HI[t].length>8)HI[t].shift()}HT[t]=n}
+function flash(t){hitRec(t);
   const led=keyEls[t]&&keyEls[t].querySelector('.led');if(!led)return;
   const cls=ledClass(t);
   const col=cls==='g'?'#9dff9f':cls==='m'?'#ff9cf0':'#6a6a6a';
@@ -399,7 +407,7 @@ const CK={run:false,tick:0,last:0,iv:[],bpm:0};
 function onMidi(e){
   const d=e.data,st=d[0];
   if(st===0xF8){W.clock=performance.now();clockTick();return}
-  if(st===0xFA){W.start=performance.now();CK.run=true;CK.tick=-1;CK.iv=[];$('run').textContent='▶';$('run').style.color='var(--green)';return}
+  if(st===0xFA){W.start=performance.now();setTimeout(quickCheck,0);CK.run=true;CK.tick=-1;CK.iv=[];$('run').textContent='▶';$('run').style.color='var(--green)';return}
   if(st===0xFB){W.start=performance.now();CK.run=true;$('run').textContent='▶';$('run').style.color='var(--green)';return}
   if(st===0xFC){CK.run=false;$('run').textContent='■';$('run').style.color='var(--dim)';stutterStopNote();return}
   if(st>=0xF0)return;
@@ -407,6 +415,8 @@ function onMidi(e){
   $('mIn').textContent=`CH${ch} ${ty===0xB0?'CC'+d[1]+'='+d[2]:ty===0x90?'NOTE '+d[1]:ty.toString(16)}`;
   if(ty!==0xB0)return;
   const cc=d[1],v=d[2],ts=tracksOfCh(ch);
+  if(VR.wait==='knob'&&cc!==94&&cc!==110&&!VR.knob)VR.knob=(cc===98||cc===99||cc===6||cc===38)?{nrpn:true,ch}:{ch,cc};
+  if(VR.wait==='mute'&&(cc===94||cc===110))VR.mute=true;
   if(cc===98||cc===99){warn('nrpn','LE MANOPOLE MANDANO NRPN INVECE DEI CC. Sul Takt: SETTINGS › MIDI CONFIG › PORT CONFIG › PARAM OUTPUT = CC, poi PROJECT › SAVE');return}
   if(!ts.length){if(ch===S.fxCh){setV(ch,cc,v);if(LRN.on)learnDst({ch,cc})}else warn('ch',`LE MANOPOLE MANDANO SUL CANALE ${ch}, CHE L'APP NON ASSEGNA A NESSUNA TRACCIA. Sul Takt: SETTINGS › MIDI CONFIG › PORT CONFIG › OUTPUT CH = TRACK; CHANNELS › tracce 1–13 = CH 1–13, traccia 16 = CH 16, 14 e 15 = OFF, AUTO CHANNEL = 14, FX CONTROL CH = ${S.fxCh}. Poi PROJECT › SAVE (oppure correggi i canali in ⚙)`);return}
   if(cc!==6&&cc!==38){unwarn('ch');unwarn('nrpn')}
@@ -436,7 +446,7 @@ function warn(k,msg){if(WARN[k]===msg)return;WARN[k]=msg;renderWarn()}
 function unwarn(k){delete WD[k];if(WARN[k]!=null){delete WARN[k];renderWarn()}}
 const MIDICONF=`<b>SUL TAKT</b> SETTINGS › MIDI CONFIG<br>
 · SYNC › CLOCK SEND = ON · TRANSPORT SEND = ON · CLOCK RECEIVE = OFF · TRANSPORT RECEIVE = OFF<br>
-· PORT CONFIG › INPUT FROM = USB · OUTPUT TO = USB · OUTPUT CH = TRACK · PARAM OUTPUT = CC · ENCODER DEST = INT+EXT · MUTE DEST = INT+EXT · RECEIVE NOTES = ON · RECEIVE CC/NRPN = ON<br>
+· PORT CONFIG › INPUT FROM = USB · OUTPUT TO = USB (MIDI+USB se il Digitone prende il clock dal Takt) · OUTPUT CH = TRACK · PARAM OUTPUT = CC · ENCODER DEST = INT+EXT · MUTE DEST = INT+EXT · RECEIVE NOTES = ON · RECEIVE CC/NRPN = ON<br>
 · CHANNELS › TRACCE 1–13 = CH 1–13 · TRACCIA 14 = OFF · TRACCIA 15 = OFF · TRACCIA 16 = CH 16 · AUTO CHANNEL = 14 · FX CONTROL CH = 15<br>
 poi SETTINGS › PROJECT › SAVE (le impostazioni MIDI restano in questo progetto)`;
 let warnAll=false;
@@ -461,6 +471,108 @@ setInterval(()=>{
   if(now-W.clock<500&&!CK.run&&now-W.start>3000)warn('tr','ARRIVA IL CLOCK MA NON IL PLAY. Se hai appena aperto l\'app premi STOP e PLAY sul Takt; se resta: SETTINGS › MIDI CONFIG › SYNC › TRANSPORT SEND = ON, poi PROJECT › SAVE');
   else if(CK.run||now-W.clock>2000)unwarn('tr');
 },1000);
+
+
+/* ---------- VERIFICA: tutto quello che serve perché app e Takt si parlino ---------- */
+const VR={on:false,wait:null,knob:null,mute:false,res:[]};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const FIX={
+ port:'Collega il Takt al Mac via USB e in ⚙ scegli ingresso e uscita "Digitakt". Sul Takt: SETTINGS › MIDI CONFIG › PORT CONFIG › INPUT FROM = USB, OUTPUT TO = USB',
+ clock:'Sul Takt: SETTINGS › MIDI CONFIG › SYNC › CLOCK SEND = ON, TRANSPORT SEND = ON; PORT CONFIG › OUTPUT TO = USB',
+ transport:'Sul Takt: SETTINGS › MIDI CONFIG › SYNC › TRANSPORT SEND = ON (oppure premi STOP e PLAY se hai aperto l\'app a pattern già partito)',
+ bridge:'Avvia il ponte (Terminale: bash ~/Downloads/digivibe-ponte/avvia.command) con Overbridge aperto: senza ponte l\'app non sente quali tracce suonano e non può controllare canali e mute',
+ hear:'Il ponte non sente nessuna traccia: Overbridge aperto e collegato? Terminale ha il permesso Microfono (Impostazioni di Sistema › Privacy › Microfono)?',
+ recv:ch=>`Sul Takt: SETTINGS › MIDI CONFIG › PORT CONFIG › INPUT FROM = USB, RECEIVE CC/NRPN = ON; CHANNELS › la traccia deve essere sul CH ${ch} (oppure correggi il canale in ⚙)`,
+ knob:'Sul Takt: SETTINGS › MIDI CONFIG › PORT CONFIG › ENCODER DEST = INT+EXT, PARAM OUTPUT = CC, OUTPUT TO = USB, OUTPUT CH = TRACK',
+ nrpn:'Sul Takt: SETTINGS › MIDI CONFIG › PORT CONFIG › PARAM OUTPUT = CC',
+ mute:'Sul Takt: SETTINGS › MIDI CONFIG › PORT CONFIG › MUTE DEST = INT+EXT',
+ save:'Dopo aver cambiato le impostazioni: SETTINGS › PROJECT › SAVE (restano salvate in questo progetto)'};
+function vAdd(ok,msg,fix){VR.res.push([ok,msg,fix]);vUI()}
+function vUI(st){
+  if(st!=null)$('verS').textContent=st;
+  $('verL').innerHTML=VR.res.map(([ok,m,f])=>`<div style="border-left:3px solid ${ok===1?'var(--green)':ok===2?'#666':'var(--red)'};padding-left:8px"><span style="color:${ok===1?'var(--green)':ok===2?'var(--dim)':'var(--red)'}">${ok===1?'✓':ok===2?'·':'⚠'}</span> ${m}${f?`<br><span class="hint" style="color:#ffb0b0">${f}</span>`:''}</div>`).join('');
+}
+async function waitFor(fn,ms){const t0=performance.now();while(performance.now()-t0<ms){if(fn())return true;await sleep(100)}return false}
+async function verify(){
+  if(VR.on)return;VR.on=true;VR.res=[];$('verGo').textContent='…';vUI('');
+  try{
+  /* 1. cavo e porte */
+  if(!inP||!outP){vAdd(0,'IL TAKT NON È COLLEGATO ALL\'APP',FIX.port);return}
+  vAdd(1,'TAKT COLLEGATO ('+outP.name+')');
+  /* 2. canali impostati nell'app */
+  const fxT=S.ch.findIndex(c=>c===S.fxCh);
+  if(fxT>=0)vAdd(0,`IL CANALE FX ${S.fxCh} È ANCHE QUELLO DELLA TRACCIA ${fxT+1}`,`In ⚙ metti T${fxT+1} = 0 e sul Takt CHANNELS › TRACCIA ${fxT+1} = OFF, FX CONTROL CH = ${S.fxCh}`);
+  const seen={};S.ch.forEach((c,t)=>{if(!c)return;if(seen[c]!=null)vAdd(0,`T${seen[c]+1} E T${t+1} SONO SULLO STESSO CANALE ${c}`,'In ⚙ e sul Takt (CHANNELS) ogni traccia deve avere il suo canale');else seen[c]=t});
+  /* 3. play e clock */
+  if(!CK.run){vUI('PREMI PLAY SUL TAKT');await waitFor(()=>CK.run||performance.now()-HT.reduce((a,b)=>Math.max(a,b),0)<500,20000)}
+  const ck=performance.now()-W.clock<1500;
+  vAdd(ck?1:0,ck?'CLOCK OK ('+$('bpm').textContent+' BPM)':'IL CLOCK NON ARRIVA',ck?'':FIX.clock);
+  if(ck)vAdd(CK.run?1:0,CK.run?'PLAY/STOP OK':'ARRIVA IL CLOCK MA NON IL PLAY',CK.run?'':FIX.transport);
+  /* 4. tracce che suonano (ponte) e prova dei mute dall'app */
+  const br=ws&&ws.readyState===1;
+  if(!br)vAdd(0,'PONTE SPENTO: NON POSSO PROVARE CANALI E MUTE',FIX.bridge);
+  else{
+    vUI('ASCOLTO LE TRACCE…');const t0=performance.now();await sleep(4500);
+    const pl=[];for(let t=0;t<16;t++)if(HT[t]>t0)pl.push(t);
+    if(!pl.length)vAdd(0,'IL PONTE NON SENTE NESSUNA TRACCIA',FIX.hear);
+    else{
+      vAdd(1,'SUONANO: '+pl.map(t=>'T'+(t+1)).join(' '));
+      let okN=0,tried=0;
+      for(const t of pl){
+        const ch=S.ch[t];
+        if(!ch){vAdd(t===13||t===14?2:0,`T${t+1} SUONA MA NELL'APP NON HA CANALE: niente mute, solo ed effetti per lei`,t===13||t===14?'Normale se usi i canali 14 e 15 per AUTO e FX':'In ⚙ dai a T'+(t+1)+' il suo canale e sul Takt CHANNELS › TRACCIA '+(t+1)+' = lo stesso canale');continue}
+        if(S.gm[t]||S.pm[t])continue;
+        vUI('PROVO T'+(t+1)+' (CH '+ch+')…');tried++;
+        const iv=HI[t].length?HI[t].reduce((a,b)=>a+b,0)/HI[t].length:1000;
+        const win=Math.min(4000,Math.max(700,iv*1.7));
+        sendCC(ch,94,1);await sleep(120);const ts=performance.now();await sleep(win);
+        const stop=pl.filter(u=>HT[u]<ts&&(HI[u].length?HI[u].reduce((a,b)=>a+b,0)/HI[u].length:1000)<win);
+        sendCC(ch,94,0);await sleep(250);
+        if(stop.includes(t)){okN++;vAdd(1,`T${t+1} RISPONDE SUL CANALE ${ch}`)}
+        else if(stop.length)vAdd(0,`IL CANALE ${ch} HA MUTATO ${stop.map(u=>'T'+(u+1)).join(' ')} INVECE DI T${t+1}`,`Sul Takt: SETTINGS › MIDI CONFIG › CHANNELS › TRACCIA ${t+1} = CH ${ch}, e controlla che nessun'altra traccia sia sul CH ${ch}`);
+        else vAdd(0,`T${t+1} NON SI È MUTATA DAL CANALE ${ch}`,FIX.recv(ch));
+      }
+      if(tried>1&&!okN)vAdd(0,'NESSUNA TRACCIA SI È MUTATA DALL\'APP','Il Takt non riceve dall\'app (PORT CONFIG › INPUT FROM = USB, RECEIVE CC/NRPN = ON), oppure Overbridge manda l\'audio anche delle tracce mutate: in quel caso prova a mutare a mano dall\'app e ascolta.');
+    }
+  }
+  /* 5. manopole: arrivano come CC, sul canale giusto? */
+  VR.knob=null;VR.wait='knob';vUI('GIRA UNA MANOPOLA SUL TAKT (10 s)');
+  await waitFor(()=>VR.knob,10000);VR.wait=null;
+  if(!VR.knob)vAdd(0,'NESSUNA MANOPOLA ARRIVATA ALL\'APP',FIX.knob);
+  else if(VR.knob.nrpn)vAdd(0,'LE MANOPOLE ARRIVANO COME NRPN',FIX.nrpn);
+  else{const ts=tracksOfCh(VR.knob.ch);
+    if(ts.length)vAdd(1,`MANOPOLE OK (CH ${VR.knob.ch} = T${ts[0]+1})`);
+    else if(VR.knob.ch===S.fxCh)vAdd(1,'MANOPOLE OK (canale FX)');
+    else vAdd(0,`LA MANOPOLA È ARRIVATA SUL CANALE ${VR.knob.ch}, CHE NELL'APP NON È DI NESSUNA TRACCIA`,'Sul Takt: PORT CONFIG › OUTPUT CH = TRACK e CHANNELS come in ⚙ (oppure correggi ⚙)')}
+  /* 6. mute dal Takt all'app */
+  VR.mute=false;VR.wait='mute';vUI('MUTA E SMUTA UNA TRACCIA SUL TAKT (10 s)');
+  await waitFor(()=>VR.mute,10000);VR.wait=null;
+  vAdd(VR.mute?1:0,VR.mute?'I MUTE DEL TAKT ARRIVANO ALL\'APP':'I MUTE DEL TAKT NON ARRIVANO',VR.mute?'':FIX.mute);
+  /* 7. stato dei mute allineato */
+  sendMutes();vAdd(1,'STATO DEI MUTE DELL\'APP MANDATO AL TAKT');
+  }finally{
+    VR.on=false;VR.wait=null;$('verGo').textContent='RIPETI';
+    const bad=VR.res.filter(r=>r[0]===0).length;
+    vUI(bad?bad+' COSE DA SISTEMARE':'TUTTO OK');if(bad)vAdd(2,'',FIX.save);
+  }
+}
+$('verB').onclick=()=>{$('verP').classList.add('on')};
+$('verX').onclick=()=>$('verP').classList.remove('on');
+$('verP').onclick=e=>{if(e.target.id==='verP')$('verP').classList.remove('on')};
+$('verGo').onclick=()=>verify();
+/* a ogni PLAY: controlli silenziosi */
+async function quickCheck(){
+  const t0=performance.now();await sleep(4500);if(!CK.run||VR.on)return;
+  if(!(ws&&ws.readyState===1)){warn('bridge','PONTE SPENTO: senza ponte non posso controllare canali e mute delle tracce. '+FIX.bridge);return}
+  unwarn('bridge');
+  const pl=[];for(let t=0;t<16;t++)if(HT[t]>t0)pl.push(t);
+  if(!pl.length){warn('hear','IL TAKT È IN PLAY MA IL PONTE NON SENTE NESSUNA TRACCIA. '+FIX.hear);return}
+  unwarn('hear');
+  const noch=pl.filter(t=>!S.ch[t]&&t!==13&&t!==14);
+  if(noch.length)warn('noch',`${noch.map(t=>'T'+(t+1)).join(' ')} SUONA MA NELL'APP NON HA CANALE: in ⚙ dalle il suo canale e sul Takt CHANNELS › stessa traccia = stesso canale`);else unwarn('noch');
+  const mutedPlaying=pl.filter(t=>S.gm[t]);
+  if(mutedPlaying.length)warn('mutes',`${mutedPlaying.map(t=>'T'+(t+1)).join(' ')} SUONA MA NELL'APP È MUTA: i mute non sono allineati. Premi INVIA MUTE, poi ✓ VERIFICA per controllare MUTE DEST e canali`);else unwarn('mutes');
+}
 
 /* ---------- barra del pattern ---------- */
 let patStep=-2;
