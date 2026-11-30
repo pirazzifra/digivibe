@@ -78,7 +78,11 @@ body.lrn .cell{cursor:crosshair}
 body.lrn #scr{border-color:var(--acc)}
 #lrnB.on{background:var(--acc);color:#000;border-color:var(--acc)}
 #globB{font-size:13px!important;padding:4px 12px!important}
-#globB.on{background:var(--fg);color:#000;border-color:var(--fg);box-shadow:0 0 10px rgba(255,255,255,.45)}
+#globB.on{background:var(--fg);color:#000;border-color:var(--fg);box-shadow:0 0 14px 2px rgba(255,255,255,.6)}
+body.glob #scr{border-color:#fff;box-shadow:0 0 22px rgba(255,255,255,.3)}
+body.glob .key{border-color:#8a8a8a}
+body.glob .key.hand{border-color:var(--red)}
+body.glob #hTag::after{content:' + TUTTE'}
 .fx.gh{display:none}
 #maps{max-height:150px;overflow:auto;display:flex;flex-direction:column;gap:3px}
 .mrow{display:flex;gap:6px;align-items:center;font-size:11px}
@@ -122,12 +126,12 @@ input[type=range]{width:100%;accent-color:var(--fg)}
 .key .bt .mb.on{background:#3a3a3a;border-color:#5a5a5a;color:var(--fg)}
 .key .bt .sb.on{background:var(--cyan);border-color:var(--cyan);color:#002a33;box-shadow:0 0 8px rgba(42,212,255,.5)}
 /* rack effetti */
-#rack{padding:6px 20px 4px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-.fx{background:#111;border:2px solid #262626;border-radius:4px;padding:4px 8px 5px;display:flex;flex-direction:column;gap:4px;cursor:pointer;user-select:none;min-width:0;touch-action:none}
-.fx .fh{display:flex;align-items:center;gap:8px}
+#rack{padding:6px 20px 4px;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+.fx{background:#111;border:2px solid #262626;border-radius:4px;padding:6px 8px;display:flex;flex-direction:column;gap:4px;cursor:pointer;user-select:none;min-width:0;touch-action:none}
+.fx .fh{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .fx .fc{font-family:'VT323';font-size:28px;line-height:.8}
 .fx svg{width:22px;height:22px;color:#bdbdbd;flex:none}
-.fx .fk{margin-left:auto;font-size:13px;color:var(--acc);white-space:nowrap}
+.fx .fk{font-size:11px;color:var(--acc);white-space:nowrap;overflow:hidden}
 .fx .fn{font-size:10px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fx .fb{height:4px;background:#222}.fx .fb i{display:block;height:100%;width:0;background:var(--acc)}
 .fx .fd{display:grid;grid-template-columns:repeat(16,1fr);gap:2px}.fx .fd i{height:4px;background:#262626}.fx .fd i.y{background:#cfcfcf}.fx .fd i.h{background:var(--red)}
@@ -179,8 +183,8 @@ body.lrn #rack{display:none}body.lrn #mx{display:block}
   <span><span class="lb">MIDI</span><i class="dot" id="mDot"></i><span id="mName">—</span></span>
   <span><span class="lb">PONTE</span><i class="dot" id="bDot"></i><span id="bName">spento</span></span>
   <span><span class="lb">BPM</span><span class="big" id="bpm">---.-</span><span class="big" id="pos" style="font-size:20px;color:var(--dim)">000:0</span><span id="run" style="color:var(--dim)">■</span></span>
-   <span><button id="globB" title="Modalità globale: L2 = passa basso, R2 = passa alto su tutte le tracce (tasto OPTIONS del controller)">☰ GLOBALE</button></span>
-  <span class="r"><button id="ptB" title="Clic (o clic sulla placca) = torna al punto di partenza · Maiusc+clic (o placca tenuta premuta) = salva il punto di partenza">⟲ PARTENZA</button><button id="verB" title="Controlla che tutte le impostazioni del Takt e dell'app siano giuste">✓ VERIFICA</button><button id="lrnB">● IMPARA</button><button id="syncB" title="Manda al Takt lo stato dei mute che vedi qui (l'app li ricorda tra un avvio e l'altro)">INVIA MUTE</button><button id="setB" title="Impostazioni" style="font-size:15px">⚙</button></span>
+   <span><button id="globB" title="Modalità globale (clic sulla placca del controller): tutto va su tutte le tracce, L2 = passa basso, R2 = passa alto; spegnendola torna tutto com'era">☰ GLOBALE</button></span>
+  <span class="r"><button id="verB" title="Controlla che tutte le impostazioni del Takt e dell'app siano giuste">✓ VERIFICA</button><button id="lrnB">● IMPARA</button><button id="syncB" title="Manda al Takt lo stato dei mute che vedi qui (l'app li ricorda tra un avvio e l'altro)">INVIA MUTE</button><button id="setB" title="Impostazioni" style="font-size:15px">⚙</button></span>
  </div>
 
  <div id="warn"></div>
@@ -267,7 +271,7 @@ const S={
   sendOnConn:store.get('sendOnConn',true),
   bars:store.get('bars',4),
   div:store.get('div',6), // tick di clock (24 ppqn)
-  solo:store.get('solo',-1),glob:store.get('glob',false),soloPrev:store.get('soloPrev',null),
+  solo:store.get('solo',-1),glob:false,soloPrev:store.get('soloPrev',null),
   fxTg:store.get('fxTg',{}) // effetto -> tracce collegate (vuoto = segue la traccia attiva)
 };
 const PAGES={
@@ -292,7 +296,7 @@ function buildPages(){
     const [k,cc]=PAGES[c.dataset.p][+c.dataset.i];if(cc<0)return;
     const t=S.hand;if(LRN.on){learnDst({ch:S.ch[t],cc});return}const cur=getV(S.ch[t],cc)??64;
     const v=Math.max(0,Math.min(127,cur+(e.deltaY<0?1:-1)*(e.shiftKey?8:1)));
-    setV(S.ch[t],cc,v);sendCC(S.ch[t],cc,v);S.page=c.dataset.p;renderGrid();flashCell(cc);
+    globMirror(S.ch[t],cc,v,getV(S.ch[t],cc));setV(S.ch[t],cc,v);sendCC(S.ch[t],cc,v);S.page=c.dataset.p;renderGrid();flashCell(cc);
   },{passive:false});
 }
 const BIP=new Set([16,90,77,109]); // valori con lo zero al centro (64)
@@ -366,7 +370,7 @@ function setHand(t){S.hand=(t+16)%16;renderKeys();renderGrid();if(LRN.on)renderM
 let midi=null,inP=null,outP=null;
 const ok=s=>$('mOut').textContent=s;
 function sendRaw(bytes,label){if(!outP)return;try{outP.send(bytes);ok(label)}catch(e){ok('errore invio')}}
-function sendCC(ch,cc,v){if(!ch)return;sendRaw([0xB0|(ch-1),cc,v],`CH${ch} CC${cc}=${v}`)}
+function sendCC(ch,cc,v){if(!ch)return;if(S.glob&&GL.snap&&cc!==94&&cc!==110){const c=GL.snap[ch]||(GL.snap[ch]={});if(!(cc in c))c[cc]=getV(ch,cc)??null;GL.touched.add(ch+':'+cc)}sendRaw([0xB0|(ch-1),cc,v],`CH${ch} CC${cc}=${v}`)}
 function noteOn(ch,n,v){if(ch)sendRaw([0x90|(ch-1),n,v],`CH${ch} NOTE ${n}`)}
 function noteOff(ch,n){if(ch)sendRaw([0x80|(ch-1),n,0],`CH${ch} OFF ${n}`)}
 function setGM(t,on,send){S.gm[t]=on;if(send)sendCC(S.ch[t],94,on?1:0);renderKeys()}
@@ -430,7 +434,7 @@ function onMidi(e){
   if(cc===94){ts.forEach(t=>S.gm[t]=v>0);renderKeys();return}
   if(cc===110){ts.forEach(t=>S.pm[t]=v>0);renderKeys();return}
   if(LRN.on){learnDst({ch,cc});}
-  const t=ts[0];setV(ch,cc,v);
+  const t=ts[0];globMirror(ch,cc,v,getV(ch,cc));setV(ch,cc,v);
   if(CC2CELL[cc]){S.page=CC2CELL[cc][0];if(S.hand!==t)setHand(t);else renderGrid();flashCell(cc)}
 }
 function clockTick(){
@@ -671,7 +675,7 @@ function setV(ch,cc,v){(S.vc[ch]||(S.vc[ch]={}))[cc]=v}
 
 /* ---------- controller (DualSense) + IMPARA ---------- */
 /* tasti dell'app che Impara non usa: ✕ mute, □ stutter, croce ←→ traccia, L1 shift, R1 latch, OPTIONS punto di partenza */
-const BUILTIN=[0,2,4,5,9,14,15,17];
+const BUILTIN=[0,2,4,5,14,15,17];
 const BTN=['✕','○','□','△','L1','R1','L2','R2','CREATE','OPT','L3','R3','↑','↓','←','→','PS','PAD'];
 const AXN=['L↔','L↕','R↔','R↕'];
 function srcName(s){return s.k==='ax'?AXN[s.i]:BTN[s.i]||('B'+s.i)}
@@ -731,11 +735,11 @@ async function tpAsk(){if(!navigator.hid)return;try{const ds=await navigator.hid
 function tpReport(ev){
   const id=ev.reportId,dv=ev.data,o=id===1?32:id===0x31?33:-1; // USB: report 1, Bluetooth: report 0x31
   if(o<0||dv.byteLength<o+4)return;
-  const c=dv.getUint8(o),on=!(c&0x80);
+  const c=dv.getUint8(o),on=!(c&0x80)&&!(dv.getUint8(o+4)&0x80); // due dita sulla placca
   if(on){TP.x=Math.min(1,(dv.getUint8(o+1)|((dv.getUint8(o+2)&15)<<8))/1919);TP.y=Math.min(1,((dv.getUint8(o+2)>>4)|(dv.getUint8(o+3)<<4))/1079)}
   if(on!==TP.on||on&&performance.now()-TP.t>80){TP.t=performance.now();TP.on=on;tpUI()}else TP.on=on;
 }
-/* dito sulla placca: X = riverbero, Y (verso l'alto) = delay; dito alzato = tornano a zero */
+/* due dita sulla placca: X = riverbero, Y (verso l'alto) = delay; dita alzate = tornano a zero */
 function tpTick(click){
   const e=EFX.find(x=>x.k==='xy'),a=FXA.get(e.c);
   if(TP.on&&!click&&!LRN.on){
@@ -745,22 +749,6 @@ function tpTick(click){
     updateRack();
   }else if(a&&a.src==='tp')fxStop(e);
 }
-/* ---------- punto di partenza ---------- */
-let PT=store.get('pt',null);
-function ptUI(){$('ptB').style.borderColor=PT?'var(--fg)':''}
-function ptSave(){PT={vc:JSON.parse(JSON.stringify(S.vc)),gm:S.gm.slice(),pm:S.pm.slice(),solo:S.solo,soloPrev:S.soloPrev};store.set('pt',PT);ok('PUNTO DI PARTENZA SALVATO');ptUI();
-  $('ptB').animate([{background:'#fff',color:'#000'},{background:'#141414',color:'#f2f2f2'}],{duration:500})}
-function ptBack(){
-  [...FXA.keys()].forEach(c=>fxStop(EFX.find(e=>e.c===c)));
-  [...ACT.keys()].forEach(releaseMap);stutter(false);
-  if(PT){
-    for(const ch in PT.vc)for(const cc in PT.vc[ch]){const v=PT.vc[ch][cc];setV(+ch,+cc,v);sendCC(+ch,+cc,v)}
-    S.gm=PT.gm.slice();S.pm=PT.pm.slice();S.solo=PT.solo;S.soloPrev=PT.soloPrev;store.set('solo',S.solo);store.set('soloPrev',S.soloPrev);sendMutes();
-    ok('TORNATO AL PUNTO DI PARTENZA');
-  }else ok('EFFETTI SPENTI (nessun punto di partenza salvato: tieni premuta la placca per salvarlo)');
-  renderKeys();renderGrid();updateRack();
-  $('ptB').animate([{background:'var(--acc)',color:'#000'},{background:'#141414',color:'#f2f2f2'}],{duration:500});
-}
 const GP={prev:[],ax:[0,0,0,0],on:null,pt0:0,ptSaved:false};
 function pollPad(){
   const pads=navigator.getGamepads?navigator.getGamepads():[];const p=[...pads].find(x=>x);
@@ -768,10 +756,8 @@ function pollPad(){
     const b=p.buttons.map(x=>x.value),pr=GP.prev,pressed=i=>(b[i]||0)>0.5;
     const down=i=>pressed(i)&&!((pr[i]||0)>0.5),up=i=>!pressed(i)&&(pr[i]||0)>0.5;
     const latch=pressed(5),shift=pressed(4);
-    if(!LRN.on){if(down(14))setHand(S.hand-1);if(down(15))setHand(S.hand+1);if(down(0)){if(shift)setSolo(S.hand);else setGM(S.hand,!S.gm[S.hand],true)}if(down(9))setGlob(!S.glob);
-      if(down(17)){GP.pt0=performance.now();GP.ptSaved=false}
-      if(pressed(17)&&!GP.ptSaved&&performance.now()-GP.pt0>700){GP.ptSaved=true;ptSave()}
-      if(up(17)&&!GP.ptSaved)ptBack();fxPad(b,pr,shift,latch)}
+    if(!LRN.on){if(down(14))setHand(S.hand-1);if(down(15))setHand(S.hand+1);if(down(0)){if(shift)setSolo(S.hand);else setGM(S.hand,!S.gm[S.hand],true)}if(down(17))setGlob(!S.glob);
+fxPad(b,pr,shift,latch)}
     const ax=[0,1,2,3].map(i=>{const v=p.axes[i]||0;return Math.abs(v)<0.12?0:v});
     if(LRN.on){
       for(let i=0;i<b.length;i++)if(!BUILTIN.includes(i)&&down(i))learnSrc({k:(i===6||i===7)?'tr':'bt',i});
@@ -839,13 +825,13 @@ const EFX=[
  {c:'STP',n:'TAPE STOP',k:'tr',b:6,sh:1,p:[['t',16,40,64]]},
  {c:'WRP',n:'WERP SHUFFLE',k:'bt',b:10,sh:1,p:[['t',21,2],['t',20,0]]},
  {c:'WOB',n:'NASTRO',k:'bt',b:11,sh:1,p:[['t',86,80]],need:'LFO3 → TUNE'},
- {c:'XY',n:'PLACCA · → REV ↑ DLY',k:'xy',b:17,sh:0,lab:'PLACCA',p:[['t',85,127,0],['t',84,127,0]]}];
+ {c:'XY',n:'DUE DITA SULLA PLACCA · → REV ↑ DLY',k:'xy',b:17,sh:0,lab:'2 DITA',p:[['t',85,127,0],['t',84,127,0]]}];
 /* valore a cui tornare se l'app non conosce ancora quello vero (gira la manopola sul Takt una volta e lo impara) */
 const DEFT={74:127,75:0,57:0,85:0,84:0,26:0,16:64,89:100,54:0,55:0,109:64,119:64,86:64,17:0,20:0,21:0},DEFF={24:64,22:0,23:64};
 function ctlName(e){return e.lab||(e.sh?'L1+':'')+BTN[e.b]}
 function chTracks(){const r=[];S.ch.forEach((c,t)=>{if(c)r.push(t)});return r}
 function fxList(e){const a=S.fxTg[e.c];return a?a:(e.all?chTracks():[])} // elenco scelto (vuoto = traccia attiva)
-function fxTargets(e){const a=fxList(e);return(a.length?a:[S.hand]).filter(t=>S.ch[t])}
+function fxTargets(e){if(S.glob)return chTracks();const a=fxList(e);return(a.length?a:[S.hand]).filter(t=>S.ch[t])}
 const FXA=new Map(); // codice -> {dst:[[ch,cc,pieno,base,ultimo]],amt,lat,src}
 function fxStart(e,lat,src){
   if(FXA.has(e.c))return FXA.get(e.c);
@@ -854,7 +840,7 @@ function fxStart(e,lat,src){
   a.tg=fxTargets(e);
   e.p.forEach(([w,cc,v,rest])=>{
     const chs=w==='f'?[S.fxCh]:a.tg.map(t=>S.ch[t]);
-    chs.forEach(ch=>{const b=rest!=null?rest:getV(ch,cc);a.dst.push([ch,cc,v,b??(w==='f'?DEFF[cc]:DEFT[cc])??0,-1])});
+    chs.forEach(ch=>{const k=getV(ch,cc),b=rest!=null?(e.g&&k!=null?k:rest):k;a.dst.push([ch,cc,v,b??(w==='f'?DEFF[cc]:DEFT[cc])??0,-1])});
   });
   activeUI();return a;
 }
@@ -871,9 +857,28 @@ function fxStop(e){
 }
 /* tasto del controller: k=bt tasto, tr grilletto. Stesso tasto con e senza L1 = due effetti diversi */
 function fxOk(e,shift){return!!e.sh===shift&&!(e.g&&!S.glob)&&!(e.ng&&S.glob)}
+const GL={snap:null,touched:new Set()};
+/* manopola girata (sul Takt o con la rotella) in globale: lo stesso spostamento va su tutte le tracce */
+function globMirror(ch,cc,v,prev){
+  if(!S.glob||!GL.snap||cc===94||cc===110)return;
+  const keep=(c,val)=>{(GL.snap[c]||(GL.snap[c]={}));if(!(cc in GL.snap[c]))GL.snap[c][cc]=val??null;GL.touched.add(c+':'+cc)};
+  keep(ch,prev??v);
+  const d=prev!=null?v-prev:null;
+  chTracks().forEach(u=>{const cu=S.ch[u];if(cu===ch)return;const k=getV(cu,cc);keep(cu,k);
+    const nv=d!=null&&k!=null?Math.max(0,Math.min(127,k+d)):v;setV(cu,cc,nv);sendCC(cu,cc,nv)});
+}
 function setGlob(on){
+  if(on===S.glob&&(on?GL.snap:!GL.snap))return;
+  FXA.forEach((a,c)=>fxStop(EFX.find(x=>x.c===c)));[...ACT.keys()].forEach(releaseMap);
+  if(on){GL.snap={};GL.touched=new Set();ok('MODALITÀ GLOBALE: tutto va su tutte le tracce')}
+  else if(GL.snap){
+    let back=0;const unk=[];
+    GL.touched.forEach(k=>{const[ch,cc]=k.split(':').map(Number),v=GL.snap[ch]&&GL.snap[ch][cc];if(v!=null){setV(ch,cc,v);sendCC(ch,cc,v);back++}else unk.push(k)});
+    GL.snap=null;GL.touched=new Set();
+    ok('GLOBALE SPENTA: rimessi '+back+' parametri come prima');
+    if(unk.length)warn('glob',`USCITO DALLA MODALITÀ GLOBALE: ${unk.length} parametri non li conoscevo prima e non posso rimetterli (${unk.slice(0,6).map(k=>{const[c,cc]=k.split(':');const ts=tracksOfCh(+c);return(ts.length?'T'+(ts[0]+1):'CH'+c)+' '+(CC2CELL[cc]?PAGES[CC2CELL[cc][0]][CC2CELL[cc][1]][0]:'CC'+cc)}).join(', ')}${unk.length>6?'…':''}). Sul Takt FUNC+NO ricarica lo stato salvato con FUNC+YES. Per non averne: prima di entrare gira una volta quelle manopole, così l'app le conosce`);else unwarn('glob');
+  }
   S.glob=on;store.set('glob',on);
-  FXA.forEach((a,c)=>{const e=EFX.find(x=>x.c===c);if(e&&(e.g||e.ng))fxStop(e)});
   $('globB').classList.toggle('on',on);document.body.classList.toggle('glob',on);
   document.querySelectorAll('#rack .fx').forEach((d,i)=>{const e=EFX[i];d.classList.toggle('gh',!!(on?e.ng:e.g))});
 }
@@ -893,7 +898,7 @@ function fxPad(b,pr,shift,latch){
   }
 }
 function buildRack(){
-  $('rack').innerHTML=EFX.map((e,i)=>`<div class="fx" data-e="${i}" title="${e.need?'Sul Takt serve: '+e.need+'. ':''}Clic tenuto = effetto · Maiusc+clic = resta acceso"><div class="fh"><span class="fc">${e.c}</span>${icon(e.c)}<span class="fk">${ctlName(e)}</span></div><div class="fn">${e.n}${e.need?' · '+e.need:''}</div><div class="fb"><i></i></div><div class="fd">${'<i></i>'.repeat(16)}</div></div>`).join('');
+  $('rack').innerHTML=EFX.map((e,i)=>`<div class="fx" data-e="${i}" title="${e.n}${e.need?' · sul Takt serve: '+e.need:''} · clic tenuto = effetto · Maiusc+clic = resta acceso"><div class="fh"><span class="fc">${e.c}</span>${icon(e.c)}</div><span class="fk">${ctlName(e)}</span></div>`).join('');
   const r=$('rack');
   r.addEventListener('pointerdown',ev=>{const d=ev.target.closest('.fx');if(!d)return;const e=EFX[+d.dataset.e],a=FXA.get(e.c);
     if(a){if(a.lat||a.src!=='mouse')fxStop(e);return}
@@ -908,9 +913,7 @@ function updateRack(){
   const ds=document.querySelectorAll('#rack .fx');if(!ds.length)return;
   EFX.forEach((e,i)=>{const d=ds[i],a=FXA.get(e.c);
     d.classList.toggle('on',!!a);d.classList.toggle('lat',!!(a&&a.lat));
-    d.querySelector('.fb i').style.width=(a?(e.k==='st'?100:a.amt*100):0)+'%';
-    const l=fxList(e),tg=a&&a.tg.length?a.tg:fxTargets(e);
-    d.querySelectorAll('.fd i').forEach((x,t)=>{x.className=tg.includes(t)?(l.length?'y':'h'):''});
+
   });
 }
 function renderMx(){
@@ -949,7 +952,7 @@ function buildSettings(){
   $('syncB').onclick=sendMutes;
 }
 
-buildPages();buildKeys();buildRack();$('globB').onclick=()=>setGlob(!S.glob);$('ptB').onclick=e=>{if(e.shiftKey)ptSave();else ptBack()};ptUI();$('tpB').onclick=()=>{if(!TP.dev)tpAsk()};tpInit();setGlob(S.glob);buildDivs();buildSettings();initMaps();buildPat();renderKeys();renderGrid();
+buildPages();buildKeys();buildRack();$('globB').onclick=()=>setGlob(!S.glob);$('tpB').onclick=()=>{if(!TP.dev)tpAsk()};tpInit();setGlob(false);buildDivs();buildSettings();initMaps();buildPat();renderKeys();renderGrid();
 initMidi();bridgeConnect();requestAnimationFrame(pollPad);
 </script>
 </body>
