@@ -80,8 +80,6 @@ body.glob #scr{border-color:#fff;box-shadow:0 0 22px rgba(255,255,255,.3)}
 body.glob .key{border-color:#8a8a8a}
 body.glob .key.hand{border-color:var(--red)}
 body.glob #hTag::after{content:' + TUTTE'}
-#soloB{font-size:13px!important;padding:4px 12px!important;color:var(--dim)}
-#soloB.on{background:var(--cyan);color:#002a33;border-color:var(--cyan);box-shadow:0 0 14px 2px rgba(42,212,255,.6)}
 body.solo #scr{border-color:var(--cyan);box-shadow:0 0 22px rgba(42,212,255,.3)}
 .key .bt .mb{cursor:default}
 .fx.gh{display:none}
@@ -184,7 +182,7 @@ body.lrn #rack{display:none}body.lrn #mx{display:block}
   <span><span class="lb">MIDI</span><i class="dot" id="mDot"></i><span id="mName">—</span></span>
   <span><span class="lb">PONTE</span><i class="dot" id="bDot"></i><span id="bName">spento</span></span>
   <span><span class="lb">BPM</span><span class="big" id="bpm">---.-</span><span class="big" id="pos" style="font-size:20px;color:var(--dim)">000:0</span><span id="run" style="color:var(--dim)">■</span></span>
-   <span><button id="globB" title="Modalità globale (clic sulla placca del controller): tutto va su tutte le tracce, L2 = passa basso, R2 = passa alto; spegnendola torna tutto com'era">☰ GLOBALE</button><button id="soloB" title="Solo (tasto microfono del controller): suona solo la traccia attiva, le altre mutate; ripremi = tornano i mute di prima">◉ SOLO</button></span>
+   <span><button id="globB" title="Modalità globale (clic sulla placca del controller): tutto va su tutte le tracce, L2 = passa basso, R2 = passa alto; spegnendola torna tutto com'era">☰ GLOBALE</button></span>
   <span class="r"><button id="verB" title="Controlla che tutte le impostazioni del Takt e dell'app siano giuste">✓ VERIFICA</button><button id="lrnB">● IMPARA</button><button id="syncB" title="Manda al Takt lo stato dei mute che vedi qui (l'app li ricorda tra un avvio e l'altro)">INVIA MUTE</button><button id="setB" title="Impostazioni" style="font-size:15px">⚙</button></span>
  </div>
 
@@ -300,13 +298,25 @@ function buildPages(){
     const [k,cc]=PAGES[c.dataset.p][+c.dataset.i];if(cc<0)return;
     const t=S.hand;if(LRN.on){learnDst({ch:S.ch[t],cc});return}
     /* due dita sul trackpad del Mac: verso l'alto = più, verso il basso = meno; i parametri a scelta vanno a scatti */
-    if(e.deltaY===0)return;const now=performance.now();if(ENUM[cc]&&now-(WH[cc]||0)<180)return;WH[cc]=now;
+    if(e.deltaY===0)return;
     const mx=ENUM[cc]?ENUM[cc].length-1:127,cur=getV(S.ch[t],cc)??(ENUM[cc]?0:64);
-    const v=Math.max(0,Math.min(mx,cur+(e.deltaY>0?1:-1)*(e.shiftKey&&!ENUM[cc]?8:1)));if(v===cur)return;
+    let st;
+    if(e.deltaMode!==0){st=(e.deltaY>0?1:-1)*(e.shiftKey&&!ENUM[cc]?8:1)} // rotella del mouse: uno scatto alla volta
+    else{
+      /* trackpad: il valore va alla velocità delle dita; quando si staccano il Mac continua a mandare
+         movimenti sempre più piccoli (inerzia): appena li riconosco li ignoro, così il valore si ferma */
+      const now=performance.now(),a=Math.abs(e.deltaY);
+      if(now-WH.last>120||WH.cc!==cc){WH.inert=false;WH.dec=0;WH.prev=0;WH.acc=0;WH.cc=cc}
+      else if(a>WH.prev*1.1+1){WH.inert=false;WH.dec=0}
+      else if(a<WH.prev){if(++WH.dec>=3)WH.inert=true}
+      WH.prev=a;WH.last=now;if(WH.inert)return;
+      WH.acc+=e.deltaY*(ENUM[cc]?1/40:e.shiftKey?1:0.25);st=Math.trunc(WH.acc);WH.acc-=st;if(!st)return;
+    }
+    const v=Math.max(0,Math.min(mx,cur+st));if(v===cur)return;
     globMirror(S.ch[t],cc,v,getV(S.ch[t],cc));setV(S.ch[t],cc,v);sendCC(S.ch[t],cc,v);S.page=c.dataset.p;renderGrid();flashCell(cc);
   },{passive:false});
 }
-const WH={};
+const WH={last:0,prev:0,dec:0,inert:false,acc:0,cc:-1};
 const BIP=new Set([16,90,77,109]); // valori con lo zero al centro (64)
 /* parametri a scelta: si scrive il valore come sul Takt */
 const ENUM={56:['PRE','POST'],25:['PRE','POST'],13:['OFF','ON'],14:['OFF','ON'],17:['REV','R.LP','F.LP','FWD']};
@@ -398,7 +408,7 @@ function setSolo(t){
   }
   store.set('solo',S.solo);store.set('soloPrev',S.soloPrev);renderKeys();soloUI();
 }
-function soloUI(){const on=S.solo>=0;$('soloB').classList.toggle('on',on);$('soloB').textContent=on?'◉ SOLO T'+(S.solo+1)+(S.names[S.solo]!=='T'+(S.solo+1)?' · '+S.names[S.solo]:''):'◉ SOLO';document.body.classList.toggle('solo',on);micLed(on)}
+function soloUI(){const on=S.solo>=0;document.body.classList.toggle('solo',on);micLed(on)}
 function sendMutes(){for(let t=0;t<16;t++){if(!S.ch[t])continue;sendCC(S.ch[t],94,S.gm[t]?1:0);sendCC(S.ch[t],110,S.pm[t]?1:0)}ok('stato mute inviato')}
 function tracksOfCh(ch){const r=[];S.ch.forEach((c,t)=>{if(c===ch)r.push(t)});return r}
 
@@ -989,7 +999,7 @@ function buildSettings(){
   $('syncB').onclick=sendMutes;
 }
 
-buildPages();buildKeys();buildRack();$('globB').onclick=()=>setGlob(!S.glob);$('soloB').onclick=()=>setSolo(S.solo>=0?S.solo:S.hand);$('tpB').onclick=()=>{if(!TP.dev)tpAsk()};tpInit();setGlob(false);buildDivs();buildSettings();initMaps();buildPat();renderKeys();renderGrid();
+buildPages();buildKeys();buildRack();$('globB').onclick=()=>setGlob(!S.glob);$('tpB').onclick=()=>{if(!TP.dev)tpAsk()};tpInit();setGlob(false);buildDivs();buildSettings();initMaps();buildPat();renderKeys();renderGrid();
 soloUI();
 /* vecchi collegamenti delle levette (senza direzione) tolti: ora ogni direzione si impara a parte */
 if(!store.get('mig4dir',false)){S.maps=S.maps.filter(M=>!(M.src.k==='ax'&&!M.src.d));store.set('maps',S.maps);store.set('mig4dir',true)}
