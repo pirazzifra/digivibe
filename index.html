@@ -66,7 +66,23 @@ button{cursor:pointer;background:#141414;border:2px solid var(--line)}
 .cell .ax{position:absolute;top:0;bottom:0;left:50%;width:1px;background:#444;display:none}
 .cell.bip .ax{display:block}
 .cell i{font-style:normal;font-size:12px;line-height:1}
-.cell span{font-family:'VT323';font-size:28px;line-height:.85}
+.cell span{font-family:'Silkscreen',monospace;font-size:clamp(14px,1.5vw,22px);line-height:1}
+/* valore sconosciuto: icona grande grigia; conosciuto: numero e icona piccola in alto a destra */
+.cell .pi{position:absolute;pointer-events:none;color:#5a5a5a;display:flex}
+.cell .pi svg{width:100%;height:100%}
+.cell.unk .pi{left:50%;width:24px;height:24px}
+.cell.unk .l span{visibility:hidden}
+.cell.unk .l{justify-content:flex-start;padding-top:4px}
+.cell.unk .pi{top:auto;bottom:6px;transform:translateX(-50%)}
+.cell:not(.unk) .pi{right:5px;top:4px;width:11px;height:11px;color:#8a8a8a;z-index:2}
+.cell.unk .l em{display:none}
+/* caselle disegnate: curva del filtro e inviluppi */
+.cell .cv{position:absolute;left:0;right:0;bottom:0;top:16px;width:100%;height:calc(100% - 16px);display:none;pointer-events:none}
+.cell.draw:not(.unk) .cv{display:block}
+.cell.draw:not(.unk) .k{display:none}
+.cell.draw:not(.unk) .l{justify-content:flex-start;padding-top:3px}
+.cell.draw:not(.unk) .l span{position:absolute;right:5px;bottom:3px;font-size:11px;color:#bdbdbd}
+.cell.draw:not(.unk) .ax,.cell.unk .ax{display:none}
 .cell em{font-style:normal;font-size:10px;height:11px;line-height:1}
 .cell .w em{color:var(--acc)}
 .cell.mp{outline:1px dashed #6a6a6a;outline-offset:-3px}
@@ -121,8 +137,14 @@ input[type=range]{width:100%;accent-color:var(--fg)}
 .key .mc{font-family:'VT323';font-size:25px;line-height:.9;color:var(--acc);display:flex;align-items:center;gap:4px;margin-top:2px}
 .key .mc i{font-style:normal;cursor:pointer;padding:0 4px;color:var(--acc)}.key .mc i:hover{color:var(--fg)}
 .key .mc b{font-weight:normal;min-width:34px;text-align:center}.key .mc.no b,.key .mc.no i{color:#4a4a4a}.key.mut .mc b{color:#7a4a1f}
-.key .lv{position:absolute;left:4px;right:4px;bottom:1px;height:2px;background:#1a1a1a}
-.key .lv i{display:block;height:100%;width:0;background:#6a6a6a}
+.key>*:not(.vu){position:relative;z-index:1}
+/* VU meter dietro le scritte: verde, arancione vicino al massimo, rosso se clippa; lineetta del picco */
+.key .vu{position:absolute;left:0;right:0;top:9px;bottom:0;z-index:0;pointer-events:none;overflow:hidden;border-radius:0 0 2px 2px}
+.key .vu i{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(63,191,74,.32)}
+.key .vu i.o{background:rgba(255,138,31,.42)}.key .vu i.r{background:rgba(255,42,42,.55)}
+.key .vu b{position:absolute;left:0;right:0;height:2px;bottom:0;background:var(--green);opacity:0}
+.key .vu b.o{background:var(--acc)}.key .vu b.r{background:var(--red)}
+.key.mut .vu{opacity:.45}
 .key .bt{display:flex;gap:4px;margin-top:auto;width:100%;padding:0 5px 3px}
 .key .bt span{flex:1;text-align:center;font-size:11px;line-height:17px;border:1px solid #3a3a3a;background:#000;color:#9a9a9a}
 .key .bt .mb.on{background:#3a3a3a;border-color:#5a5a5a;color:var(--fg)}
@@ -311,7 +333,7 @@ const DIVS=[['1/4',24],['1/8',12],['1/8T',8],['1/16',6],['1/16T',4],['1/32',3]];
 
 /* ---------- interfaccia ---------- */
 function buildPages(){
-  $('grid').innerHTML=Object.entries(PAGES).map(([p,a])=>`<div class="row" data-r="${p}"><b>${p}</b>${a.map(([k,cc],i)=>`<div class="cell${BIP.has(cc)?' bip':''}" data-p="${p}" data-i="${i}" title="CC ${cc}"><i class="ax"></i><div class="l w"><i>${k}</i><span>--</span><em></em></div><div class="l k"><i>${k}</i><span>--</span><em></em></div></div>`).join('')}</div>`).join('');
+  $('grid').innerHTML=Object.entries(PAGES).map(([p,a])=>`<div class="row" data-r="${p}"><b>${p}</b>${a.map(([k,cc],i)=>`<div class="cell${BIP.has(cc)?' bip':''}${DRAW[cc]?' draw':''}" data-p="${p}" data-i="${i}" title="CC ${cc}"><i class="ax"></i>${cc>=0?`<i class="pi">${picon(cc)}</i>`:''}${DRAW[cc]?'<svg class="cv" preserveAspectRatio="none"></svg>':''}<div class="l w"><i>${k}</i><span>--</span><em></em></div><div class="l k"><i>${k}</i><span>--</span><em></em></div></div>`).join('')}</div>`).join('');
   $('grid').addEventListener('click',e=>{const c=e.target.closest('.cell');if(!c||!LRN.on||PAGES[c.dataset.p][+c.dataset.i][1]<0)return;learnDst({ch:S.ch[S.hand],cc:PAGES[c.dataset.p][+c.dataset.i][1]})});
   $('grid').addEventListener('wheel',e=>{
     const c=e.target.closest('.cell');if(!c)return;e.preventDefault();
@@ -357,8 +379,92 @@ function renderGrid(){
   document.querySelectorAll('#pages button').forEach(b=>b.classList.toggle('on',b.dataset.p===S.page));
   document.querySelectorAll('.row').forEach(r=>r.classList.toggle('on',r.dataset.r===S.page));
   const t=S.hand;
-  document.querySelectorAll('.cell').forEach(c=>{const cc=PAGES[c.dataset.p][+c.dataset.i][1];const v=getV(S.ch[t],cc),tx=fmt(cc,v);const ms=S.maps.filter(M=>M.dst.ch===S.ch[t]&&M.dst.cc===cc),ml=ms.map(M=>srcName(M.src)).join(' ');c.classList.toggle('mp',ms.length>0);c.querySelectorAll('span').forEach(e=>e.textContent=tx);c.querySelectorAll('em').forEach(e=>e.textContent=ml);c.querySelector('.k').style.clipPath=fillClip(cc,v);const nm=cellName(c.dataset.p,+c.dataset.i);c.querySelectorAll('.l>i').forEach(e=>e.textContent=nm)});
+  document.querySelectorAll('.cell').forEach(c=>{const cc=PAGES[c.dataset.p][+c.dataset.i][1];const v=getV(S.ch[t],cc),tx=fmt(cc,v);const ms=S.maps.filter(M=>M.dst.ch===S.ch[t]&&M.dst.cc===cc),ml=ms.map(M=>srcName(M.src)).join(' ');c.classList.toggle('mp',ms.length>0);c.querySelectorAll('span').forEach(e=>e.textContent=tx);c.querySelectorAll('em').forEach(e=>e.textContent=ml);c.querySelector('.k').style.clipPath=fillClip(cc,v);c.classList.toggle('unk',cc>=0&&v==null);if(DRAW[cc]&&v!=null)drawCell(c,cc,t);const nm=cellName(c.dataset.p,+c.dataset.i);c.querySelectorAll('.l>i').forEach(e=>e.textContent=nm)});
   $('hTag').textContent='T'+(t+1);$('hName').textContent=S.names[t];$('hCh').textContent=S.ch[t]?'CH '+S.ch[t]:'NESSUN CANALE';
+}
+/* ---------- icone 9x9 dei parametri (valore sconosciuto = grande al centro, poi piccola in alto a destra) ---------- */
+const PI={
+note:['....##...','....#.#..','....#..#.','....#....','....#....','.###.....','#####....','#####....','.###.....'],
+vel:['........#','.......##','......###','.....####','....#####','...######','..#######','.########','#########'],
+len:['.........','#.......#','#.......#','#.......#','#########','#.......#','#.......#','#.......#','.........'],
+trg:['.........','.#######.','.#.....#.','.#.###.#.','.#.###.#.','.#.###.#.','.#.....#.','.#######.','.........'],
+tune:['....#....','...###...','..#.#.#..','....#....','....#....','....#....','..#.#.#..','...###...','....#....'],
+play:['.........','.#.......','.##......','.###.....','.####....','.###.....','.##......','.#.......','.........'],
+slot:['.........','.#######.','.#.....#.','.#.#.#.#.','.#.#####.','.#.#.#.#.','.#.....#.','.#######.','.........'],
+bank:['.........','#########','#.......#','#########','#.......#','#########','#.......#','#########','.........'],
+start:['#........','#........','#..#.....','#.###....','####.#...','#.....#..','#......#.','#.......#','#........'],
+loop:['.........','..#####..','.#.....#.','#.......#','#.......#','#.......#','.#.....##','..#####.#','.......##'],
+lev:['.........','.......##','.......##','....##.##','....##.##','.##.##.##','.##.##.##','.##.##.##','.........'],
+freq:['.........','####.....','....#....','.....#...','......#..','.......#.','.......#.','........#','........#'],
+reso:['.........','.....#...','....#.#..','....#.#..','####...#.','........#','.........','.........','.........'],
+type:['.........','###...###','...#.#...','....#....','...#.#...','###...###','.........','.........','.........'],
+env:['....#....','...#.#...','..#...#..','.#.....#.','#.......#','.........','..#.#.#..','.........','.........'],
+atk:['.........','........#','.......#.','......#..','.....#...','....#....','...#.....','..#......','##.......'],
+hold:['.........','.........','#########','#........','#........','#........','#........','#........','#........'],
+dec:['#........','.#.......','..#......','...#.....','....##...','......###','.........','.........','.........'],
+sus:['.........','..#......','.#.#.....','#...#####','.........','.........','.........','.........','.........'],
+rel:['#####....','.....#...','......#..','.......#.','........#','.........','.........','.........','.........'],
+pan:['.........','....#....','....#....','#...#...#','##..#..##','#...#...#','....#....','....#....','.........'],
+vol:['.........','...#.....','..##.....','####..#..','####...#.','####..#..','..##.....','...#.....','.........'],
+br:['.........','##.......','##.......','####.....','####.....','######...','######...','########.','.........'],
+over:['.........','..#####..','.#.....#.','#..###..#','#.#...#.#','#..###..#','.#.....#.','..#####..','.........'],
+srr:['.........','#.#.#.#.#','.........','#.#.#.#.#','.........','#.#.#.#.#','.........','#.#.#.#.#','.........'],
+rout:['.........','###......','..#......','..#####..','..#...#..','..#...#..','......###','.........','.........'],
+del:['#........','#........','#...#....','#...#....','#...#...#','#...#...#','#...#...#','#...#...#','#########'],
+rev:['#........','#.#......','#.#.#....','#.#.#.#..','#.#.#.#.#','#.#.#.#.#','#.#.#.#.#','#.#.#.#.#','#########'],
+chr:['.........','.##...##.','#..#.#..#','....#....','.........','.##...##.','#..#.#..#','....#....','.........'],
+spd:['.........','..####...','.#....#..','#..#...#.','#...#..#.','#...#..#.','.#....#..','..####...','.........'],
+mult:['.........','#.....#..','.#...#...','..#.#....','...#.....','..#.#.##.','.#...#..#','#.....#..','.....####'],
+fade:['.........','........#','......###','....#####','..#######','#########','.........','.........','.........'],
+dest:['.........','....#....','....##...','#######..','....##...','....#.###','......#.#','......###','.........'],
+wave:['.........','.##......','#..#.....','....#....','....#....','.....#..#','......##.','.........','.........'],
+mode:['.........','#.......#','##.....##','#.#...#.#','#..#.#..#','#...#...#','#.......#','#.......#','.........'],
+dep:['....#....','...###...','....#....','....#....','#########','....#....','....#....','...###...','....#....']};
+const PIC={3:'note',4:'vel',5:'len',13:'trg',14:'trg',16:'tune',17:'play',19:'slot',24:'bank',20:'start',21:'len',22:'loop',23:'lev',
+ 74:'freq',75:'reso',76:'type',77:'env',70:'atk',71:'dec',72:'sus',73:'rel',79:'atk',80:'hold',81:'dec',82:'sus',83:'rel',90:'pan',89:'vol',95:'lev',
+ 54:'br',57:'over',55:'srr',56:'rout',84:'del',85:'rev',12:'chr',25:'rout',102:'spd',103:'mult',104:'fade',105:'dest',106:'wave',107:'start',108:'mode',109:'dep'};
+function picon(cc){const a=PI[PIC[cc]]||PI.lev;let r='';a.forEach((row,y)=>{for(let x=0;x<9;x++)if(row[x]==='#')r+=`<rect x="${x}" y="${y}" width="1" height="1"/>`});return `<svg viewBox="0 0 9 9" shape-rendering="crispEdges" fill="currentColor">${r}</svg>`}
+/* caselle disegnate come sullo schermo del Takt: il filtro (FREQ, RESO, TYPE) e gli inviluppi */
+const FENV=[70,71,72,73],AENV=[79,80,81,82,83];
+const DRAW={74:'f',75:'f',76:'f',70:'fe',71:'fe',72:'fe',73:'fe',79:'ae',80:'ae',81:'ae',82:'ae',83:'ae'};
+function filterPath(ch,W,H){
+  const fc=getV(ch,74)??127,rs=getV(ch,75)??0,ty=getV(ch,76)??0;
+  const Q=0.6+rs/127*7,t=ty/127,N=60;let d='';
+  for(let k=0;k<=N;k++){
+    const x=k/N,w=Math.pow(2,(x-fc/127)*9); /* asse delle frequenze logaritmico, 9 ottave */
+    const re=1-w*w,im=w/Q,den=Math.hypot(re,im);
+    const lp=1/den,bp=(w/Q)/den,hp=w*w/den,mag=t<.5?lp*(1-2*t)+bp*2*t:bp*(2-2*t)+hp*(2*t-1);
+    const db=Math.max(-36,Math.min(18,20*Math.log10(mag+1e-6)));
+    d+=(k?'L':'M')+(x*W).toFixed(1)+' '+(H-((db+36)/54)*H*0.92-2).toFixed(1);
+  }
+  return d;
+}
+function envPts(ch,ccs,W,H){
+  /* segmenti in proporzione ai valori; il sustain è un tratto fisso */
+  const v=cc=>getV(ch,cc)??(cc===72||cc===82?100:20);
+  const amp=ccs.length===5,sus=v(amp?82:72)/127,seg=[];
+  const A=v(ccs[0])+2,Hd=amp?v(80)+2:0,D=v(amp?81:71)+2,Rl=v(amp?83:73)+2,S=40;
+  const tot=A+Hd+D+S+Rl,sx=W/tot,top=3,bot=H-2,y=l=>bot-(bot-top)*l;
+  let x=0;const p=[[0,y(0)]];
+  x+=A*sx;p.push([x,y(1)]);seg.push([ccs[0],0,1]);
+  if(amp){x+=Hd*sx;p.push([x,y(1)]);seg.push([80,1,2])}
+  x+=D*sx;p.push([x,y(sus)]);seg.push([amp?81:71,p.length-2,p.length-1]);
+  x+=S*sx;p.push([x,y(sus)]);seg.push([amp?82:72,p.length-2,p.length-1]);
+  x+=Rl*sx;p.push([x,y(0)]);seg.push([amp?83:73,p.length-2,p.length-1]);
+  return{p,seg};
+}
+function drawCell(c,cc,t){
+  const sv=c.querySelector('.cv');if(!sv)return;const ch=S.ch[t];
+  const W=Math.max(40,c.clientWidth),H=Math.max(20,c.clientHeight-16);sv.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  if(DRAW[cc]==='f'){
+    const d=filterPath(ch,W,H),fx=((getV(ch,74)??127)/127)*W;
+    sv.innerHTML=`<path d="${d} L${W} ${H} L0 ${H}Z" fill="rgba(242,242,242,.12)"/><path d="${d}" fill="none" stroke="#f2f2f2" stroke-width="1.5"/>`+(cc===74?`<line x1="${fx}" x2="${fx}" y1="0" y2="${H}" stroke="#7a7a7a" stroke-dasharray="2 2"/>`:'');
+  }else{
+    const {p,seg}=envPts(ch,DRAW[cc]==='ae'?AENV:FENV,W,H);
+    const line=(a,b,col,w)=>`<polyline points="${p.slice(a,b+1).map(q=>q.map(z=>z.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="${w}"/>`;
+    const me=seg.find(s=>s[0]===cc)||seg[0];
+    sv.innerHTML=`<polygon points="${p.map(q=>q.map(z=>z.toFixed(1)).join(',')).join(' ')} ${W},${H} 0,${H}" fill="rgba(242,242,242,.08)"/>`+line(0,p.length-1,'#5a5a5a',1.2)+line(me[1],me[2],'#f2f2f2',2);
+  }
 }
 function flashCell(cc){const pc=CC2CELL[cc];if(!pc)return;const c=document.querySelector(`.cell[data-p="${pc[0]}"][data-i="${pc[1]}"]`);c.classList.remove('fl');void c.offsetWidth;c.classList.add('fl')}
 
@@ -367,7 +473,7 @@ function buildKeys(){
   const k=$('keys');k.innerHTML='';
   for(let i=0;i<16;i++){
     const d=document.createElement('div');d.className='key';d.dataset.t=i;
-    d.innerHTML=`<div class="led"></div><span class="n">${i+1}</span><span class="nm"></span><span class="st"></span><span class="mc" title="Machine della traccia sul Takt: le frecce la cambiano (ONE WRP STR RPI SLC GRD). Rack, controller e griglia seguono le sue regole"><i data-d="-1">‹</i><b>—</b><i data-d="1">›</i></span><span class="bt"><span class="mb">M</span><span class="sb">S</span></span><span class="lv"><i></i></span>`;
+    d.innerHTML=`<div class="led"></div><span class="n">${i+1}</span><span class="nm"></span><span class="st"></span><span class="mc" title="Machine della traccia sul Takt: le frecce la cambiano (ONE WRP STR RPI SLC GRD). Rack, controller e griglia seguono le sue regole"><i data-d="-1">‹</i><b>—</b><i data-d="1">›</i></span><span class="bt"><span class="mb">M</span><span class="sb">S</span></span>`;d.insertAdjacentHTML('afterbegin','<div class="vu"><i></i><b></b></div>');
     k.appendChild(d);keyEls.push(d);
   }
   k.onclick=e=>{
@@ -483,7 +589,7 @@ function onMidi(e){
   if(cc===94){ts.forEach(t=>S.gm[t]=v>0);renderKeys();return}
   if(cc===110){ts.forEach(t=>S.pm[t]=v>0);renderKeys();return}
   if(LRN.on){learnDst({ch,cc});}
-  const t=ts[0];globMirror(ch,cc,v,getV(ch,cc));setV(ch,cc,v);machLearn(t,cc,v);
+  const t=ts[0];globMirror(ch,cc,v,getV(ch,cc));setV(ch,cc,v);machLearn(t,cc,v);if(WARN.unk)unwarn('unk');
   /* il Takt non manda nulla quando premi TRK+numero: la traccia attiva la capisce dalla prima manopola che giri */
   if(CC2CELL[cc])S.page=CC2CELL[cc][0];
   if(S.hand!==t&&cc!==6&&cc!==38){setHand(t);ok('TRACCIA DAL TAKT: T'+(t+1))}else renderGrid();
@@ -792,11 +898,26 @@ function onBridge(raw){
     if(a.length===21)a=a.slice(1,17);else if(a.length>16&&a.length%2===0&&a.length>=34)a=a.slice(2,34).filter((_,i)=>i%2===0);
     BV.lv=a;BV.t=now;
     const mx=Math.max(1,...a.map(Number).filter(x=>isFinite(x)));const sc=mx>1.5?(mx>2?127:1):1;
-    for(let i=0;i<16;i++){const v=+a[i]||0;const p=Math.min(100,(sc===127?v/127:v)*100);keyEls[i].querySelector('.lv i').style.width=p+'%'}
+    for(let i=0;i<16;i++){const v=+a[i]||0;VU.t[i]=Math.min(1,sc===127?v/127:v);if(VU.t[i]>VU.lv[i])VU.lv[i]=VU.t[i]}
   }
 }
 const BV={lv:null,t:0,s0:0,s1:0,n:0}; /* indovina se il ponte conta le tracce da 0 o da 1 confrontando colpi e livelli */
 function setBaseSeen(b){if(S.baseSeen!==b){S.baseSeen=b;store.set('baseSeen',b)}}
+/* VU: sale subito, scende morbido; picco tenuto 1 s poi cade. Scala in dB da -48 a 0 */
+const VU={t:Array(16).fill(0),lv:Array(16).fill(0),pk:Array(16).fill(0),pt:Array(16).fill(0),el:null};
+const vdb=x=>x<=0.004?0:Math.min(1,(20*Math.log10(x)+48)/48);
+const vcol=x=>x>=0.995?'r':x>=0.5?'o':''; // -6 dB = arancione, 0 dB = rosso
+(function vuLoop(){
+  if(!VU.el&&keyEls.length===16)VU.el=keyEls.map(k=>[k.querySelector('.vu i'),k.querySelector('.vu b')]);
+  if(VU.el){const n=performance.now();for(let i=0;i<16;i++){
+    VU.lv[i]=Math.max(VU.t[i],VU.lv[i]*0.86);const l=VU.lv[i];
+    if(l>=VU.pk[i]){VU.pk[i]=l;VU.pt[i]=n}else if(n-VU.pt[i]>1000)VU.pk[i]=Math.max(0,VU.pk[i]-0.012);
+    const [f,p]=VU.el[i],h=vdb(l),ph=vdb(VU.pk[i]);
+    f.style.height=(h*100).toFixed(1)+'%';f.className=vcol(l);
+    p.style.bottom='calc('+(ph*100).toFixed(1)+'% - 2px)';p.style.opacity=ph>0?1:0;p.className=vcol(VU.pk[i]);
+  }}
+  requestAnimationFrame(vuLoop);
+})();
 function showBase(){$('bBaseNow').textContent=S.bBase==='auto'?(S.baseSeen==null?'(per ora da 0)':'(visto: da '+S.baseSeen+')'):''}
 
 /* ---------- valori conosciuti ---------- */
@@ -879,11 +1000,11 @@ function micLed(on){const d=TP.dev;if(!d||!d.opened)return;try{const r=new Uint8
 function tpTick(click){
   const e=EFX.find(x=>x.k==='xy'),a=FXA.get(e.c);
   if(TP.on&&!click&&!LRN.on){
-    let b=a;if(!b){b=fxStart(e,false,'tp');b.x0=TP.x;b.y0=TP.y}if(b.src!=='tp')return;
+    let b=a;if(!b){if(e.blk)return;if(blockUnknown(e)){e.blk=1;return}b=fxStart(e,false,'tp');b.x0=TP.x;b.y0=TP.y}if(b.src!=='tp')return;
     const dx=TP.x-b.x0,dy=b.y0-TP.y;b.amt=Math.min(1,Math.max(Math.abs(dx),Math.abs(dy))*2);
     b.dst.forEach(d=>{const k=d[1]===84?dx:dy*1.8;const v=Math.max(0,Math.min(127,Math.round(d[3]+k*127)));if(v!==d[4]){d[4]=v;setV(d[0],d[1],v);sendCC(d[0],d[1],v)}});
     updateRack();
-  }else if(a&&a.src==='tp')fxStop(e);
+  }else{e.blk=0;if(a&&a.src==='tp')fxStop(e)}
 }
 const GP={prev:[],ax:[0,0,0,0],on:null,pt0:0,ptSaved:false,rep:{}};
 /* freccia tenuta: un passo subito, poi dopo 350 ms ripete, sempre più veloce (da 160 a 45 ms) */
@@ -1047,11 +1168,19 @@ function setGlob(on){
   updateRack();if($('mcN'))mcUI();
 }
 /* levette: sempre attive (con o senza L1), dalla posizione di partenza e tornano al rilascio */
+/* levette e placca tornano al valore di prima: se l'app non lo conosce, non parto (altrimenti al rilascio
+   rimanderei un valore inventato, es. filtro tutto aperto). Basta girare quella manopola sul Takt una volta */
+function unknownBase(e){if(S.glob)return null;const t=S.hand,ch=S.ch[t];if(!ch)return null;
+  for(const [w,cc] of e.p){if(w==='t'&&getV(ch,cc)==null)return cc}return null}
+function blockUnknown(e){const cc=unknownBase(e);if(cc==null){unwarn('unk');return false}
+  const pc=CC2CELL[cc],nm=pc?PAGES[pc[0]][pc[1]][0]:'CC'+cc;
+  warn('unk',`${e.lab||e.c}: NON CONOSCO ${nm} DI T${S.hand+1}, QUINDI NON SAPREI DOVE FARLO TORNARE. GIRA ${nm} SUL TAKT UNA VOLTA (O LA ROTELLA SULLA CASELLA) E RIPROVA`);
+  if(pc){S.page=pc[0];renderGrid();flashCell(cc)}return true}
 function stickFx(ax){
   for(const e of EFX){if(e.k!=='ax')continue;
     let v=ax[e.a]*(e.a%2?-1:1);if(!e.bi)v=Math.max(0,v);
     const a=FXA.get(e.c);
-    if(!a){if(v!==0){fxStart(e,false,'pad');fxAmt(e,v)}}
+    if(!a){if(v!==0&&!e.blk){if(blockUnknown(e)){e.blk=1;continue}fxStart(e,false,'pad');fxAmt(e,v)}else if(v===0)e.blk=0}
     else if(a.src==='pad'){if(v!==0)fxAmt(e,v);else fxStop(e)}
   }
 }
