@@ -23,7 +23,10 @@ button,select,input{font:inherit;color:inherit}
 .dot{width:8px;height:8px;border-radius:50%;background:#333;flex:none}
 .dot.ok{background:var(--mc);box-shadow:0 0 6px var(--mc)}
 .dot.wait{background:transparent;border:1px solid var(--mc)}
-#pg{flex:1;text-align:center;color:var(--dim);font-size:11px;padding:6px 0}
+#scn{flex:1;display:flex;gap:5px;justify-content:center}
+#scn button{width:38px;height:30px;border-radius:6px;border:1px solid var(--line);background:var(--off);font-size:13px;padding:0;position:relative}
+#scn button.on{background:#fff;color:#000;border-color:#fff}
+#scn button.fx::after{content:'';position:absolute;right:3px;top:3px;width:5px;height:5px;border-radius:50%;background:var(--tk)}
 #bpm{font-family:VT323,monospace;font-size:20px;line-height:1;color:var(--dim);min-width:40px;text-align:right}
 #bpm.run{color:var(--green)}
 #panic{position:relative;overflow:hidden}
@@ -39,11 +42,13 @@ button,select,input{font:inherit;color:inherit}
 /* pad */
 #pads{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,1fr);gap:6px;padding:0 8px 8px;min-height:0;transition:transform .22s ease,opacity .22s ease}
 #pads.zoom{transform:scale(.82);opacity:0}
-@media (orientation:landscape){#pads{grid-template-columns:repeat(6,1fr);grid-template-rows:1fr 1fr}#trk{grid-template-columns:repeat(16,1fr)}}
+#pads.many{grid-template-columns:repeat(3,1fr)}
+#pads.many .pad .sg{font-size:clamp(24px,9vw,50px)}
+@media (orientation:landscape){#pads{grid-template-columns:repeat(4,1fr);grid-template-rows:1fr 1fr}#pads.many{grid-template-columns:repeat(6,1fr)}#trk{grid-template-columns:repeat(16,1fr)}}
 .pad{position:relative;border:1px solid color-mix(in srgb,var(--c) 70%,#000);border-radius:10px;background:color-mix(in srgb,var(--c) 22%,#0b0b0b);overflow:hidden;touch-action:none;min-height:0}
 .pad.empty{border-style:dashed;background:transparent;border-color:var(--line)}
 .pad .sg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(34px,14vw,66px);letter-spacing:-2px;color:var(--c);pointer-events:none}
-@media (orientation:landscape){.pad .sg{font-size:clamp(26px,5.2vw,52px)}}
+@media (orientation:landscape){.pad .sg,#pads.many .pad .sg{font-size:clamp(26px,5.2vw,58px)}}
 .pad .nm{position:absolute;left:10px;bottom:7px;font-size:11px;color:color-mix(in srgb,var(--c) 60%,#aaa);pointer-events:none}
 .pad canvas{position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:none}
 .pad .lk{position:absolute;left:50%;top:7px;transform:translateX(-50%);font-size:9px;color:var(--bg);background:#fff;padding:1px 4px;border-radius:3px;display:none;z-index:1}
@@ -61,7 +66,9 @@ button,select,input{font:inherit;color:inherit}
 #edB.on{background:#fff;color:#000;border-color:#fff}
 #mBody{flex:1;overflow-y:auto;padding:0 8px 16px;touch-action:pan-y}
 .pcs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-@media (orientation:landscape){.pcs{grid-template-columns:repeat(2,1fr)}.pc .mini{grid-template-columns:repeat(6,1fr)}.pc .mini b{height:44px}}
+.pcs{grid-template-columns:1fr}.pc .mini.m12{grid-template-columns:repeat(3,1fr)}
+.ets.sc{border:1px solid var(--line);border-radius:10px;padding:6px;margin-bottom:8px}.ets.sc.tg{border-color:#fff}.ph.sh{cursor:pointer;margin-top:0}
+@media (orientation:landscape){.pcs{grid-template-columns:repeat(3,1fr)}.pc .mini{grid-template-columns:repeat(4,1fr)}.pc .mini.m12{grid-template-columns:repeat(6,1fr)}}
 .pc{border:1px solid var(--line);border-radius:10px;padding:8px;background:#111}
 .pc.cur{border-color:#fff}
 .pc .pn{font-size:10px;color:var(--dim);margin-bottom:6px;display:flex;justify-content:space-between}
@@ -90,11 +97,11 @@ button,select,input{font:inherit;color:inherit}
 </head>
 <body>
 <div id="top">
-  <button class="tb" id="mB" title="Tutte le pagine (o pizzica un pad con due dita)">⊞</button>
+  <button class="tb" id="mB" title="Scene e modifica">⊞</button>
   <button class="tb" id="mTab" title="Tracce di quale macchina">TAKT</button>
   <span class="dot" id="dtk" style="--mc:var(--tk)" title="Takt"></span>
   <span class="dot" id="dtn" style="--mc:var(--tn)" title="Tone"></span>
-  <span id="pg">1/1</span>
+  <span id="scn"><button data-s="0">1</button><button data-s="1">2</button><button data-s="2">3</button></span>
   <span id="bpm">---</span>
   <button class="tb" id="panic" title="Tieni premuto: riporta tutto ai valori di partenza"><i></i>↺</button>
   <button class="tb" id="fs" title="Schermo intero">⛶</button>
@@ -108,7 +115,7 @@ button,select,input{font:inherit;color:inherit}
 </div>
 <script>
 'use strict';
-const VER='v7';
+const VER='v8';
 /* ---------- memoria (stesse chiavi dell'app grande, così sul Mac si condividono) ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('dv.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dv.'+k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
@@ -271,33 +278,37 @@ KN.forEach(([id,m,c,fx,sg,name,px,bi])=>{const pb=c<0,span=pb?16383:127,stay=STA
  move(p){let v=clamp(Math.round(p.v0+(p.y-p.sy)*span*1.4),0,span);if(c===16)v=clamp(v,4,124);p.cur=v;if(pb)bend(p.m,p.ch,v);else cc(p.m,p.tc,c,v);this.show(p)},
  show(p){const v=p.cur;p.kn=v/span;const pv=Math.round((v-8192)/128);p.vx=pb?(pv>0?'+':'')+pv:bi?((v-64>0?'+':'')+(v-64)):String(v)},
  stop(p){if(pb){bend(p.m,p.ch,8192);return}if(stay){const k=p.m+':'+p.tc+':'+c;if(OWN[k])OWN[k].base=p.cur;(K[p.m][p.tc]||(K[p.m][p.tc]={}))[c]=p.cur;saveK()}}}});
-const DEFORDER=['rpt','rol','cru','was','gat','tap','flt','del','nflt','ndel','nwas','ncru','ngat','ntap','nmod','ndrv'];
-let ORDER=store.get('padOrder',DEFORDER).filter(id=>LIB[id]);
-let page=clamp(store.get('padPage',0),0,9);
-const LAND=matchMedia('(orientation:landscape)');const PP=()=>LAND.matches?12:8;// riquadri per pagina
-const pagesN=()=>Math.max(1,Math.ceil(ORDER.length/PP()));
+const DEFSCN=[['rpt','rol','cru','was','gat','tap','flt','del'],['nflt','ndel','nwas','ncru','ngat','ntap','nmod','ndrv'],['kbit','krev','kdel','kfrq','tvol','tpan','tmw','tpb']];
+const MAXS=12;// riquadri al massimo per scena
+let SCN=(()=>{const v=store.get('padScenes',null);if(Array.isArray(v)&&v.length===3)return v.map(a=>(a||[]).filter(id=>LIB[id]).slice(0,MAXS));
+  const o=store.get('padOrder',null);if(Array.isArray(o)){const l=o.filter(id=>LIB[id]);return [0,1,2].map(i=>{const a=l.slice(i*12,i*12+12);return a.length?a:DEFSCN[i].slice()})}
+  return DEFSCN.map(a=>a.slice())})();
+let scene=clamp(store.get('padScene',0),0,2);
+const LAND=matchMedia('(orientation:landscape)');
 const PST={};for(const id in LIB)PST[id]={id,d:LIB[id],m:LIB[id].m,on:false,lat:false,pid:null,x:.5,y:.5,txt:'',keys:new Set()};
 
 /* ---------- interfaccia ---------- */
 function say(t,w){const e=$('msg');e.textContent=t;e.className=w?'warn':''}
 function stateMsg(){const on=Object.values(PST).filter(p=>p.on);
-  if(!on.length){say(MC.tk.out||MC.tn.out?VER+' · tieni un pad · doppio tocco = resta acceso · pizzica = pagine':VER+' · PROVA: nessuna macchina collegata, i pad si vedono ma non mandano niente',!(MC.tk.out||MC.tn.out));return}
+  if(!on.length){say(MC.tk.out||MC.tn.out?VER+' · tieni un pad · doppio tocco = resta acceso · 1 2 3 = scene':VER+' · PROVA: nessuna macchina collegata, i pad si vedono ma non mandano niente',!(MC.tk.out||MC.tn.out));return}
   if(on.some(p=>!MC[p.m].out)){say('PROVA: '+[...new Set(on.filter(p=>!MC[p.m].out).map(p=>MC[p.m].name))].join(' e ')+' non collegato, solo a schermo');return}
   const g=[...new Set(on.flatMap(p=>guesses(p).map(c=>MC[p.m].name+' CC'+c)))];
   if(g.length)say(g.join(', ')+' presunti: gira la manopola',1);else say(on.map(p=>MC[p.m].name+' '+p.d.name+(p.lat?' (tenuto)':'')).join(' · '))}
 function tabUI(){const M=MC[tab];document.documentElement.style.setProperty('--mc',tab==='tk'?'var(--tk)':'var(--tn)');$('mTab').textContent=M.name}
-function trkUI(){const M=MC[tab];$('trk').innerHTML=M.ch.map((c,i)=>`<button data-t="${i}" class="${i===M.hand?'on':''}${c?'':' no'}${Object.values(PST).some(p=>p.on&&p.m===tab&&p.ch===c&&c)?' fx':''}">${i+1}</button>`).join('');padsOff()}
+function scnUI(){document.querySelectorAll('#scn button').forEach(b=>{const i=+b.dataset.s;b.classList.toggle('on',i===scene);b.classList.toggle('fx',i!==scene&&SCN[i].some(id=>PST[id].on))})}
+$('scn').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;scene=+b.dataset.s;renderPads()});
+function trkUI(){const M=MC[tab];$('trk').innerHTML=M.ch.map((c,i)=>`<button data-t="${i}" class="${i===M.hand?'on':''}${c?'':' no'}${Object.values(PST).some(p=>p.on&&p.m===tab&&p.ch===c&&c)?' fx':''}">${i+1}</button>`).join('');padsOff();if(typeof SCN!=='undefined')scnUI()}
 $('trk').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=+b.dataset.t,M=MC[tab];if(!M.ch[t]){say(M.name+' T'+(t+1)+' non ha un canale MIDI',1);return}
   M.hand=t;store.set(tab==='tk'?'padHand':'padHandTn',t);trkUI()});
 $('mTab').onclick=()=>{tab=tab==='tk'?'tn':'tk';store.set('padTab',tab);tabUI();trkUI()};
 
 const padsEl=$('pads');
-function pageIds(){const n=PP();return ORDER.slice(page*n,page*n+n)}
-function renderPads(){page=clamp(page,0,pagesN()-1);store.set('padPage',page);const ids=pageIds();
+function pageIds(){return SCN[scene]}
+function renderPads(){store.set('padScene',scene);const ids=pageIds();padsEl.classList.toggle('many',ids.length>8);
   padsEl.innerHTML=ids.map(id=>{const d=LIB[id];return `<div class="pad" data-id="${id}" style="--c:${MC[d.m].col}"><span class="sg">${sgOf(id)}</span><span class="nm">${d.name}</span><span class="lk">TENUTO</span><canvas></canvas></div>`}).join('')
-    +'<div class="pad empty"></div>'.repeat(PP()-ids.length);
+    +'<div class="pad empty"></div>'.repeat((ids.length>8?12:8)-ids.length);
   ids.forEach(id=>padUI(PST[id]));padsOff();
-  $('pg').textContent='PAGINA '+(page+1)+'/'+pagesN();
+  scnUI();
   // la riga delle tracce segue la macchina che domina la pagina
   const n=ids.filter(id=>LIB[id].m==='tn').length;const dom=n>ids.length/2?'tn':n<ids.length/2?'tk':tab;if(dom!==tab){tab=dom;store.set('padTab',tab);tabUI();trkUI()}}
 const elOf=p=>padsEl.querySelector(`.pad[data-id="${p.id}"]`);
@@ -393,23 +404,20 @@ function drawKnob(g,p,w,h,d,big){const L=p.d,k=p.kn,cx=w/2,cy=h*.43,R=Math.min(w
  f1(g,p.vx,cx,h-10*d,big*1.1,'center',d,null,w-20*d);f2(g,'↕',w-10*d,16*d,'right',d,.6)}
 function drawLoop(t){padsEl.querySelectorAll('.pad.on').forEach(e=>drawPad(e,PST[e.dataset.id],t));requestAnimationFrame(drawLoop)}
 let wake=null;async function keepAwake(){try{if(!wake&&navigator.wakeLock){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>wake=null)}}catch(e){}}
-/* pizzico: due dita sullo stesso pad che si avvicinano = schermata delle pagine */
-const PT=new Map();let pinch=null;
+const PT=new Map();
 padsEl.addEventListener('pointerdown',ev=>{
   const e=ev.target.closest('.pad[data-id]');ev.preventDefault();keepAwake();
   PT.set(ev.pointerId,{x:ev.clientX,y:ev.clientY,t:performance.now(),id:e&&e.dataset.id});
   if(!e)return;const p=PST[e.dataset.id];
-  if(p.pid!=null){const a0=p.pid,f=PT.get(a0);if(f&&performance.now()-f.t<350){if(!p.lat)stopPad(p);else p.pid=null;
-      pinch={a:a0,b:ev.pointerId,d0:Math.hypot(ev.clientX-f.x,ev.clientY-f.y)}}return}
+  if(p.pid!=null)return;// un dito per pad
   e.setPointerCapture(ev.pointerId);p.pid=ev.pointerId;p.downT=performance.now();p.dx=ev.clientX;p.dy=ev.clientY;p.moved=false;posOf(p,ev);
   if(p.on){if(p.d.grab)p.d.grab(p);p.d.move(p);padUI(p);return}
   p.dbl=performance.now()-(p.upT||0)<320&&p.wasTap;startPad(p);
 });
 padsEl.addEventListener('pointermove',ev=>{const f=PT.get(ev.pointerId);if(f){f.x=ev.clientX;f.y=ev.clientY}
-  if(pinch&&(ev.pointerId===pinch.a||ev.pointerId===pinch.b)){const A=PT.get(pinch.a),B=PT.get(pinch.b);if(A&&B&&Math.hypot(A.x-B.x,A.y-B.y)<pinch.d0*.65){pinch=null;mOpen()}return}
   const p=Object.values(PST).find(q=>q.pid===ev.pointerId);if(!p||!p.on)return;
   if(Math.hypot(ev.clientX-p.dx,ev.clientY-p.dy)>8)p.moved=true;posOf(p,ev);p.d.move(p);padUI(p)});
-function up(ev){PT.delete(ev.pointerId);if(pinch&&(ev.pointerId===pinch.a||ev.pointerId===pinch.b))pinch=null;
+function up(ev){PT.delete(ev.pointerId);
   const p=Object.values(PST).find(q=>q.pid===ev.pointerId);if(!p)return;p.pid=null;if(!p.on)return;
   const tap=performance.now()-p.downT<250&&!p.moved;
   if(p.lat){if(tap)stopPad(p);p.upT=0;p.wasTap=false;return}
@@ -422,49 +430,54 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
 let ED=false,DR=null;
 function mOpen(){ED=false;mRender();$('master').classList.add('open');padsEl.classList.add('zoom')}
 function mClose(){$('master').classList.remove('open');ED=false;renderPads();requestAnimationFrame(()=>padsEl.classList.remove('zoom'))}
-function goPage(i){page=i;mClose()}
+function goPage(i){scene=i;mClose()}
+let ET=0;// scena in cui si aggiunge
 const short=id=>LIB[id].k?LIB[id].sg:LIB[id].name.replace('TAPE STOP','TAPE').replace('AUTOPAN','PAN');
+function sceneCard(i){const ids=SCN[i],nt=ids.filter(x=>LIB[x].m==='tk').length,nn=ids.length-nt,n=ids.length>8?12:8;
+  return `<div class="pc${i===scene?' cur':''}" data-pg="${i}"><div class="pn"><span>SCENA ${i+1}</span><span>${nt?'<span style="color:var(--tk)">T'+nt+'</span> ':''}${nn?'<span style="color:var(--tn)">N'+nn+'</span>':''}</span></div><div class="mini${n>8?' m12':''}">`
+    +ids.map(x=>`<b style="--c:${MC[LIB[x].m].col}" class="${PST[x].lat||PST[x].on?'lat':''}">${short(x)}</b>`).join('')+'<b class="e"></b>'.repeat(n-ids.length)+'</div></div>'}
 function mRender(){
-  $('mT').textContent=(ED?'MODIFICA':'PAGINE')+' · DIGIPHONE '+VER;$('edB').classList.toggle('on',ED);$('edB').textContent=ED?'FINE':'MODIFICA';
+  $('mT').textContent=(ED?'MODIFICA':'SCENE')+' · DIGIPHONE '+VER;$('edB').classList.toggle('on',ED);$('edB').textContent=ED?'FINE':'MODIFICA';
   const B=$('mBody');
-  if(!ED){let h='<div class="pcs">';for(let i=0;i<pagesN();i++){const n=PP(),ids=ORDER.slice(i*n,i*n+n);
-      const nt=ids.filter(x=>LIB[x].m==='tk').length,nn=ids.length-nt;
-      h+=`<div class="pc${i===page?' cur':''}" data-pg="${i}"><div class="pn"><span>PAGINA ${i+1}</span><span>${nt?'<span style="color:var(--tk)">T'+nt+'</span> ':''}${nn?'<span style="color:var(--tn)">N'+nn+'</span>':''}</span></div><div class="mini">`
-        +ids.map(x=>`<b style="--c:${MC[LIB[x].m].col}" class="${PST[x].lat||PST[x].on?'lat':''}">${short(x)}</b>`).join('')+'<b class="e"></b>'.repeat(n-ids.length)+'</div></div>'}
-    B.innerHTML=h+'</div><div class="hint">Tocca una pagina per entrarci. Arancione = Takt, celeste = Tone. Gli effetti tenuti restano accesi anche cambiando pagina.</div>';return}
-  let h='<div class="sec">ORDINE · trascina per spostare, ✕ per togliere · '+(LAND.matches?'12 per pagina in orizzontale':'8 per pagina in verticale')+'</div><div class="ets" id="ets">';
-  ORDER.forEach((id,i)=>{if(i%PP()===0)h+=`<div class="ph">PAGINA ${i/PP()+1}</div>`;h+=tile(id,true)});
-  h+='</div>';const free=Object.keys(LIB).filter(id=>!ORDER.includes(id));
-  h+='<div class="sec">DA AGGIUNGERE · tocca per mettere in fondo</div>';if(!free.length)h+='<div class="hint">tutti gli effetti sono già nelle pagine</div>';
-  [['tk',0,'TAKT · EFFETTI'],['tk',1,'TAKT · MANOPOLE'],['tn',0,'TONE · EFFETTI'],['tn',1,'TONE · MANOPOLE']].forEach(([m,k,t])=>{const l=free.filter(id=>LIB[id].m===m&&!!LIB[id].k===!!k);if(l.length)h+=`<div class="ets"><div class="ph" style="color:${MC[m].col}">${t}</div>`+l.map(id=>tile(id,false)).join('')+'</div>'});
+  if(!ED){B.innerHTML='<div class="pcs">'+[0,1,2].map(sceneCard).join('')+'</div><div class="hint">Tocca una scena per entrarci, oppure usa 1 2 3 in alto. Fino a 12 riquadri per scena: oltre gli 8 diventano più piccoli. Gli effetti tenuti restano accesi anche cambiando scena.</div>';return}
+  let h='<div class="sec">SCENE · trascina per spostare (anche da una scena all\'altra), ✕ per togliere, tocca il titolo di una scena per aggiungere lì</div>';
+  [0,1,2].forEach(i=>{h+=`<div class="ets sc${i===ET?' tg':''}" data-sc="${i}"><div class="ph sh" data-sh="${i}">SCENA ${i+1} · ${SCN[i].length}/${MAXS}${i===ET?' · QUI SI AGGIUNGE':''}</div>`+SCN[i].map(id=>tile(id,i)).join('')+'</div>'});
+  const free=Object.keys(LIB).filter(id=>!SCN[ET].includes(id));
+  h+=`<div class="sec">DA AGGIUNGERE ALLA SCENA ${ET+1} · tocca per mettere in fondo</div>`;if(SCN[ET].length>=MAXS)h+='<div class="hint">La scena è piena (12): togli qualcosa o scegli un\'altra scena.</div>';
+  [['tk',0,'TAKT · EFFETTI'],['tk',1,'TAKT · MANOPOLE'],['tn',0,'TONE · EFFETTI'],['tn',1,'TONE · MANOPOLE']].forEach(([m,k,t])=>{const l=free.filter(id=>LIB[id].m===m&&!!LIB[id].k===!!k);if(l.length)h+=`<div class="ets"><div class="ph" style="color:${MC[m].col}">${t}</div>`+l.map(id=>tile(id,-1)).join('')+'</div>'});
   h+='<div class="sec">PORTE E CANALI</div><div class="io">';
   const outs=midi?[...midi.outputs.values()]:[];
   for(const m in MC){const M=MC[m];h+=`<span class="lb" style="--mc:${M.col}">${M.name}</span><select data-port="${m}"><option value="">nessuna</option>${outs.map(o=>`<option value="${o.id}"${M.out&&M.out.id===o.id?' selected':''}>${o.name.replace(/</g,'')}</option>`).join('')}</select>`
     +`<span>canali</span><input data-chs="${m}" value="${M.ch.join(',')}" inputmode="numeric"><span>canale FX</span><input data-fx="${m}" value="${M.fx}" inputmode="numeric">`}
-  h+='</div><div class="hint">Canali: uno per traccia, da 1 a 16, 0 = traccia non comandata. Sul Tone i CC sono presi dalla tabella di midi.guide: da verificare.</div><div class="sec"><button class="tb" id="rst">ORDINE INIZIALE</button></div>';
+  h+='</div><div class="hint">Canali: uno per traccia, da 1 a 16, 0 = traccia non comandata. Sul Tone i CC sono presi dalla tabella di midi.guide: da verificare.</div><div class="sec"><button class="tb" id="rst">SCENE INIZIALI</button></div>';
   B.innerHTML=h}
-function tile(id,inOrder){const d=LIB[id];return `<div class="et${inOrder?'':' add'}" data-id="${id}" style="--c:${MC[d.m].col}">${d.k?'◔ ':''}${d.name}<small>${MC[d.m].name}${d.k?(d.stay?' · resta':' · manopola'):''}</small>${inOrder?'<button class="rm" data-rm="'+id+'">✕</button>':''}</div>`}
-function saveOrder(){store.set('padOrder',ORDER)}
-$('mB').onclick=mOpen;$('mX').onclick=mClose;$('pg').onclick=()=>{page=(page+1)%pagesN();renderPads()};
-$('edB').onclick=()=>{ED=!ED;mRender()};
+function tile(id,sc){const d=LIB[id],inS=sc>=0;return `<div class="et${inS?'':' add'}" data-id="${id}"${inS?' data-in="'+sc+'"':''} style="--c:${MC[d.m].col}">${d.k?'◔ ':''}${d.name}<small>${MC[d.m].name}${d.k?(d.stay?' · resta':' · manopola'):''}</small>${inS?'<button class="rm" data-rm="'+id+'" data-rs="'+sc+'">✕</button>':''}</div>`}
+const inAny=id=>SCN.some(a=>a.includes(id));
+function saveScn(){store.set('padScenes',SCN);scnUI()}
+$('mB').onclick=mOpen;$('mX').onclick=mClose;
+$('edB').onclick=()=>{ED=!ED;ET=scene;mRender()};
 $('mBody').addEventListener('click',e=>{
   const pc=e.target.closest('.pc');if(pc&&!ED){goPage(+pc.dataset.pg);return}
-  const rm=e.target.closest('[data-rm]');if(rm){const id=rm.dataset.rm;stopPad(PST[id]);ORDER=ORDER.filter(x=>x!==id);saveOrder();mRender();return}
-  const ad=e.target.closest('.et.add');if(ad){ORDER.push(ad.dataset.id);saveOrder();mRender();return}
-  if(e.target.id==='rst'){ORDER.filter(x=>!DEFORDER.includes(x)).forEach(x=>stopPad(PST[x]));ORDER=DEFORDER.slice();saveOrder();mRender()}});
+  const sh=e.target.closest('[data-sh]');if(sh){ET=+sh.dataset.sh;mRender();return}
+  const rm=e.target.closest('[data-rm]');if(rm){const id=rm.dataset.rm,i=+rm.dataset.rs;SCN[i]=SCN[i].filter(x=>x!==id);if(!inAny(id))stopPad(PST[id]);saveScn();mRender();return}
+  const ad=e.target.closest('.et.add');if(ad){if(SCN[ET].length<MAXS){SCN[ET].push(ad.dataset.id);saveScn()}mRender();return}
+  if(e.target.id==='rst'){SCN=DEFSCN.map(a=>a.slice());Object.keys(PST).forEach(id=>{if(!inAny(id))stopPad(PST[id])});saveScn();mRender()}});
 $('mBody').addEventListener('change',e=>{const t=e.target;
   if(t.dataset.port){store.set('padOut_'+t.dataset.port,t.value||'none');pickPorts();return}
   if(t.dataset.chs){const m=t.dataset.chs,a=t.value.split(/[ ,;]+/).map(Number).filter(n=>Number.isFinite(n)).map(n=>clamp(Math.round(n),0,16)).slice(0,16);while(a.length<16)a.push(0);
     MC[m].ch=a;store.set(m==='tk'?'ch':'padChTn',a);t.value=a.join(',');trkUI();return}
   if(t.dataset.fx){const m=t.dataset.fx,v=clamp(Math.round(+t.value)||0,0,16);MC[m].fx=v;store.set(m==='tk'?'fxCh':'padFxTn',v);t.value=v}});
-/* trascinare per cambiare l'ordine */
-$('mBody').addEventListener('pointerdown',e=>{if(!ED)return;const t=e.target.closest('#ets .et');if(!t||e.target.closest('.rm'))return;e.preventDefault();
+/* trascinare per spostare, anche da una scena all'altra */
+$('mBody').addEventListener('pointerdown',e=>{if(!ED)return;const t=e.target.closest('.sc .et');if(!t||e.target.closest('.rm'))return;e.preventDefault();
   const r=t.getBoundingClientRect(),g=t.cloneNode(true);g.classList.add('ghost');g.style.cssText+=`;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;document.body.appendChild(g);
-  DR={id:t.dataset.id,g,ox:e.clientX-r.left,oy:e.clientY-r.top,pid:e.pointerId};t.classList.add('drag')});
+  DR={id:t.dataset.id,sc:+t.dataset.in,g,ox:e.clientX-r.left,oy:e.clientY-r.top,pid:e.pointerId};t.classList.add('drag')});
 window.addEventListener('pointermove',e=>{if(!DR||e.pointerId!==DR.pid)return;DR.g.style.left=(e.clientX-DR.ox)+'px';DR.g.style.top=(e.clientY-DR.oy)+'px';
-  const u=document.elementFromPoint(e.clientX,e.clientY),o=u&&u.closest('#ets .et');if(!o||o.dataset.id===DR.id)return;
-  const to=ORDER.indexOf(o.dataset.id);ORDER=ORDER.filter(x=>x!==DR.id);ORDER.splice(to,0,DR.id);mRender();const n=$('mBody').querySelector(`#ets .et[data-id="${DR.id}"]`);if(n)n.classList.add('drag')});
-const drEnd=e=>{if(!DR||e.pointerId!==DR.pid)return;DR.g.remove();DR=null;saveOrder();mRender()};
+  const u=document.elementFromPoint(e.clientX,e.clientY);if(!u)return;const o=u.closest('.sc .et'),box=u.closest('.sc');if(!box)return;
+  const ts=+box.dataset.sc;if(o&&o.dataset.id===DR.id&&ts===DR.sc)return;if(!o&&ts===DR.sc)return;
+  if(ts!==DR.sc&&(SCN[ts].includes(DR.id)||SCN[ts].length>=MAXS))return;
+  SCN[DR.sc]=SCN[DR.sc].filter(x=>x!==DR.id);let to=o?SCN[ts].indexOf(o.dataset.id):SCN[ts].length;if(to<0)to=SCN[ts].length;SCN[ts].splice(to,0,DR.id);DR.sc=ts;
+  mRender();const n=$('mBody').querySelector(`.sc[data-sc="${ts}"] .et[data-id="${DR.id}"]`);if(n)n.classList.add('drag')});
+const drEnd=e=>{if(!DR||e.pointerId!==DR.pid)return;DR.g.remove();DR=null;saveScn();mRender()};
 window.addEventListener('pointerup',drEnd);window.addEventListener('pointercancel',drEnd);
 
 /* ---------- panico: tieni premuto ---------- */
@@ -477,7 +490,7 @@ pb.addEventListener('pointerup',pUp);pb.addEventListener('pointerleave',pUp);pb.
 $('fs').onclick=()=>{const d=document;if(d.fullscreenElement)d.exitFullscreen();else d.documentElement.requestFullscreen&&d.documentElement.requestFullscreen().catch(()=>{})};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)panicAll();else keepAwake()});
 
-LAND.addEventListener('change',()=>{const n0=LAND.matches?8:12,first=page*n0;page=Math.floor(Math.min(first,Math.max(0,ORDER.length-1))/PP());renderPads();if($('master').classList.contains('open'))mRender()});
+LAND.addEventListener('change',()=>{renderPads();if($('master').classList.contains('open'))mRender()});
 tabUI();renderPads();trkUI();stateMsg();initMidi();intLoop();bpmUI();requestAnimationFrame(drawLoop);
 </script>
 </body>
