@@ -108,7 +108,7 @@ button,select,input{font:inherit;color:inherit}
 </div>
 <script>
 'use strict';
-const VER='v5';
+const VER='v6';
 /* ---------- memoria (stesse chiavi dell'app grande, così sul Mac si condividono) ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('dv.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dv.'+k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
@@ -117,9 +117,9 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
 /* ---------- le due macchine ---------- */
 const MC={
   tk:{name:'TAKT',col:'var(--tk)',re:/digitakt/i,ch:store.get('ch',[1,2,3,4,5,6,7,8,9,10,11,12,13,0,0,16]),fx:store.get('fxCh',15),hand:store.get('padHand',0),out:null,inp:null,
-      def:{12:0,16:64,54:0,55:0,57:0,74:127,75:0,84:0,85:0,89:100,90:64},defFx:{24:40}},
+      def:{12:0,16:64,26:0,27:127,54:0,55:0,57:0,74:127,75:0,77:64,84:0,85:0,89:100,90:64,109:64,119:64},defFx:{17:0,21:24,24:40}},
   tn:{name:'TONE',col:'var(--tn)',re:/digitone/i,ch:store.get('padChTn',[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,0]),fx:store.get('padFxTn',16),hand:store.get('padHandTn',0),out:null,inp:null,
-      def:{1:0,2:0,16:127,17:0,29:0,30:0,31:0,78:0,79:0,81:0,89:64,90:100},defFx:{24:40}}
+      def:{1:0,2:0,16:127,17:0,24:64,29:0,30:0,31:0,78:0,79:0,81:0,89:64,90:100},defFx:{21:24,24:40}}
 };
 let tab=store.get('padTab','tk');
 /* valori conosciuti: macchina -> canale -> cc -> valore */
@@ -251,6 +251,26 @@ const LIB={
  ndrv:{m:'tn',name:'DRIVE',ax:'↔ OVERDRIVE',ay:'↕ CHORUS',...drive(81,90,29)},
  npan:{m:'tn',name:'AUTOPAN',ax:'↔ VELOCITÀ',ay:'↕ AMPIEZZA',...autopan(89)}
 };
+/* manopole a un valore: parametri nativi delle macchine (relative: trascini su o giù dal valore attuale) */
+const KN=[// id, macchina, cc, canale FX, sigla, nome, animazione, bipolare
+ ['kbit','tk',54,0,'BIT','BIT REDUCTION','BR'],['ksrr','tk',55,0,'SRR','SAMPLE RATE','SRR'],['kovr','tk',57,0,'OVR','OVERDRIVE','OD'],
+ ['kdel','tk',84,0,'DEL','MANDATA DELAY','DEL'],['krev','tk',85,0,'REV','MANDATA RIVERB.','REV'],['kchr','tk',12,0,'CHR','MANDATA CHORUS','CHR'],
+ ['kfrq','tk',74,0,'FRQ','FREQ FILTRO','F'],['kres','tk',75,0,'RES','RISONANZA','R'],['kenv','tk',77,0,'ENV','INVILUPPO FILTRO','',1],
+ ['khpf','tk',26,0,'HPF','PASSA ALTO','HP'],['klpf','tk',27,0,'LPF','PASSA BASSO','LP'],['ktun','tk',16,0,'TUN','TUNE','',2],
+ ['kpan','tk',90,0,'PAN','PAN','',1],['kvol','tk',89,0,'VOL','VOLUME',''],['klf1','tk',109,0,'LF1','LFO1 PROFONDITÀ','',1],['klf2','tk',119,0,'LF2','LFO2 PROFONDITÀ','',1],
+ ['kfbk','tk',24,1,'FBK','FEEDBACK DELAY','DEL'],['ktim','tk',21,1,'TIM','TEMPO DELAY',''],['kmov','tk',17,1,'MOV','OVERDRIVE MASTER','OD'],
+ ['tfrq','tn',16,0,'FRQ','FREQ FILTRO','F'],['tres','tn',17,0,'RES','RISONANZA','R'],['tenv','tn',24,0,'ENV','INVILUPPO FILTRO','',1],
+ ['tbit','tn',78,0,'BIT','BIT REDUCTION','BR'],['tsrr','tn',79,0,'SRR','SAMPLE RATE','SRR'],['tovr','tn',81,0,'OVR','OVERDRIVE','OD'],
+ ['tchr','tn',29,0,'CHR','MANDATA CHORUS','CHR'],['tdel','tn',30,0,'DEL','MANDATA DELAY','DEL'],['trev','tn',31,0,'REV','MANDATA RIVERB.','REV'],
+ ['tpan','tn',89,0,'PAN','PAN','',1],['tvol','tn',90,0,'VOL','VOLUME',''],['tfbk','tn',24,1,'FBK','FEEDBACK DELAY','DEL'],['ttim','tn',21,1,'TIM','TEMPO DELAY',''],
+ ['tmw','tn',1,0,'MW','MOD WHEEL',''],['tbre','tn',2,0,'BRE','BREATH',''],['tpb','tn',-1,0,'PB','PITCH BEND','',1]];
+const STAY=new Set(['kvol','kpan','tvol','tpan']);// volume e pan restano dove li lasci
+KN.forEach(([id,m,c,fx,sg,name,px,bi])=>{const pb=c<0,span=pb?16383:127,stay=STAY.has(id);LIB[id]={m,name,sg,px,bi,k:1,ax:'',ay:'',stay,
+ start(p){p.tc=fx?p.fx:p.ch;p.base=pb?8192:own(p,p.tc,c);p.cur=p.base;this.grab(p);this.show(p)},
+ grab(p){p.sy=p.y;p.v0=p.cur},
+ move(p){let v=clamp(Math.round(p.v0+(p.y-p.sy)*span*1.4),0,span);if(c===16)v=clamp(v,4,124);p.cur=v;if(pb)bend(p.m,p.ch,v);else cc(p.m,p.tc,c,v);this.show(p)},
+ show(p){const v=p.cur;p.kn=v/span;const pv=Math.round((v-8192)/128);p.vx=pb?(pv>0?'+':'')+pv:bi?((v-64>0?'+':'')+(v-64)):String(v)},
+ stop(p){if(pb){bend(p.m,p.ch,8192);return}if(stay){const k=p.m+':'+p.tc+':'+c;if(OWN[k])OWN[k].base=p.cur;(K[p.m][p.tc]||(K[p.m][p.tc]={}))[c]=p.cur;saveK()}}}});
 const DEFORDER=['rpt','rol','cru','was','gat','tap','flt','del','nflt','ndel','nwas','ncru','ngat','ntap','nmod','ndrv'];
 let ORDER=store.get('padOrder',DEFORDER).filter(id=>LIB[id]);
 let page=clamp(store.get('padPage',0),0,9);
@@ -273,7 +293,7 @@ $('mTab').onclick=()=>{tab=tab==='tk'?'tn':'tk';store.set('padTab',tab);tabUI();
 const padsEl=$('pads');
 function pageIds(){return ORDER.slice(page*8,page*8+8)}
 function renderPads(){page=clamp(page,0,pagesN()-1);store.set('padPage',page);const ids=pageIds();
-  padsEl.innerHTML=ids.map(id=>{const d=LIB[id];return `<div class="pad" data-id="${id}" style="--c:${MC[d.m].col}"><span class="sg">${VZ[tyOf(id)].sg}</span><span class="nm">${d.name}</span><span class="lk">TENUTO</span><canvas></canvas></div>`}).join('')
+  padsEl.innerHTML=ids.map(id=>{const d=LIB[id];return `<div class="pad" data-id="${id}" style="--c:${MC[d.m].col}"><span class="sg">${sgOf(id)}</span><span class="nm">${d.name}</span><span class="lk">TENUTO</span><canvas></canvas></div>`}).join('')
     +'<div class="pad empty"></div>'.repeat(8-ids.length);
   ids.forEach(id=>padUI(PST[id]));padsOff();
   $('pg').textContent='PAGINA '+(page+1)+'/'+pagesN();
@@ -324,7 +344,8 @@ const PXF={
     for(let i=0;i<32;i++){const t=i/32*Math.PI*2;P.on(PXC+Math.cos(t)*7.5,18.5+Math.sin(t)*2)}return P}};
 
 const PXK={BR:54,SRR:55,OD:57,DEL:84,REV:85,CHR:12};
-const tyOf=id=>id==='nmod'?'mod':id.replace(/^n(?=[a-z]{3}$)/,'');
+const tyOf=id=>LIB[id]&&LIB[id].k?'knob':id==='nmod'?'mod':id.replace(/^n(?=[a-z]{3}$)/,'');
+const sgOf=id=>LIB[id].sg||VZ[tyOf(id)].sg;
 const VZ={rpt:{sg:'RPT',v:'z',z:['1/4','1/8','1/16','1/32'],yl:'TONO'},rol:{sg:'ROL',v:'z',z:['1b','2b','4b','8b'],yl:'SALITA'},
  gat:{sg:'GAT',v:'z',z:['1/8','1/16','1/32'],yl:'TAGLIO'},pan:{sg:'PAN',v:'z',z:['4b','2b','1b','1/2'],yl:'AMPIEZZA'},
  cru:{sg:'CRU',v:'px2',a:'SRR',b:'BR',xl:'SRR',yl:'BIT'},drv:{sg:'DRV',v:'px2',a:'OD',b:'CHR',xl:'OVER',yl:'CHORUS'},
@@ -343,6 +364,7 @@ function drawPad(e,p,t){const c=e.querySelector('canvas');if(!c)return;const r=e
  if(c.width!==w||c.height!==h){c.width=w;c.height=h}const g=c.getContext('2d');g.clearRect(0,0,w,h);
  const ty=tyOf(p.id),V=VZ[ty],X=p.x*w,Y=(1-p.y)*h,big=Math.min(46,Math.max(30,r.height/4.2)),gs=guesses(p).length;
  f2(g,p.d.name+(gs?' ?':''),9*d,16*d,'left',d,.85);
+ if(p.d.k){drawKnob(g,p,w,h,d,big);return}
  if(V.v==='z'){const n=V.z.length,zi=Math.max(0,p.zi||0),cw=w/n;
   for(let k=0;k<n;k++){if(k===zi){g.fillStyle='rgba(255,255,255,.2)';g.fillRect(k*cw,0,cw,h)}if(k){g.fillStyle='rgba(255,255,255,.25)';g.fillRect(Math.round(k*cw),0,Math.max(1,d),h)}
    f1(g,V.z[k],(k+.5)*cw,h-10*d,k===zi?big*.8:big*.5,'center',d,k===zi?null:.5,cw-(k===n-1?20:6)*d)}
@@ -361,6 +383,13 @@ function drawPad(e,p,t){const c=e.querySelector('canvas');if(!c)return;const r=e
   g.globalAlpha=.35;g.fillRect(0,0,w*du*el,3*d);g.globalAlpha=1}
  if(V.v==='mac'){const R=Math.min(w*.17,h*.26);[[p.ax/127,w*.28],[p.ay/127,w*.72]].forEach(([v,cx])=>{g.globalAlpha=.3;g.beginPath();g.arc(cx,y0,R,Math.PI*.75,Math.PI*2.25);g.stroke();g.globalAlpha=1;g.lineWidth=6*d;g.beginPath();g.arc(cx,y0,R,Math.PI*.75,Math.PI*.75+Math.PI*1.5*v);g.stroke();g.lineWidth=2.5*d})}
  bottom(V.xl,V.yl);ring(g,X,Y,d,.5)}
+function drawKnob(g,p,w,h,d,big){const L=p.d,k=p.kn,cx=w/2,cy=h*.43,R=Math.min(w*.3,h*.3);
+ if(L.px==='F'||L.px==='R'||L.px==='HP'||L.px==='LP'){const fc=L.px==='F'?.05+k*.9:L.px==='R'?.5:L.px==='HP'?.05+k*.85:.1+k*.85,q=L.px==='R'?k:.25;g.strokeStyle=WH;g.lineWidth=2*d;g.globalAlpha=.55;g.beginPath();
+  for(let x=0;x<=w;x+=2*d){const f=x/w,b=Math.exp(-Math.pow((f-fc)/.035,2))*q*1.4;const v=L.px==='HP'?(f>fc?1+b:Math.max(0,1+b-(fc-f)*7)):(f<fc?1+b:Math.max(0,1+b-(f-fc)*7));g.lineTo(x,cy+R*.6-v*R*.9)}g.stroke();g.globalAlpha=1}
+ g.strokeStyle=WH;g.lineWidth=3*d;g.globalAlpha=.28;g.beginPath();g.arc(cx,cy,R,Math.PI*.75,Math.PI*2.25);g.stroke();g.globalAlpha=1;g.lineWidth=8*d;g.beginPath();
+ if(L.bi)g.arc(cx,cy,R,Math.PI*1.5,Math.PI*1.5+(k-.5)*Math.PI*1.5,k<.5);else g.arc(cx,cy,R,Math.PI*.75,Math.PI*.75+Math.PI*1.5*k);g.stroke();
+ if(PXK[L.px]!=null){const sz=R*1.25;pxDraw(g,PXF[PXK[L.px]](Math.round(k*127)),cx-sz/2,cy-sz/2,sz)}
+ f1(g,p.vx,cx,h-10*d,big*1.1,'center',d,null,w-20*d);f2(g,'↕',w-10*d,16*d,'right',d,.6)}
 function drawLoop(t){padsEl.querySelectorAll('.pad.on').forEach(e=>drawPad(e,PST[e.dataset.id],t));requestAnimationFrame(drawLoop)}
 let wake=null;async function keepAwake(){try{if(!wake&&navigator.wakeLock){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>wake=null)}}catch(e){}}
 /* pizzico: due dita sullo stesso pad che si avvicinano = schermata delle pagine */
@@ -372,7 +401,7 @@ padsEl.addEventListener('pointerdown',ev=>{
   if(p.pid!=null){const a0=p.pid,f=PT.get(a0);if(f&&performance.now()-f.t<350){if(!p.lat)stopPad(p);else p.pid=null;
       pinch={a:a0,b:ev.pointerId,d0:Math.hypot(ev.clientX-f.x,ev.clientY-f.y)}}return}
   e.setPointerCapture(ev.pointerId);p.pid=ev.pointerId;p.downT=performance.now();p.dx=ev.clientX;p.dy=ev.clientY;p.moved=false;posOf(p,ev);
-  if(p.on){p.d.move(p);padUI(p);return}
+  if(p.on){if(p.d.grab)p.d.grab(p);p.d.move(p);padUI(p);return}
   p.dbl=performance.now()-(p.upT||0)<320&&p.wasTap;startPad(p);
 });
 padsEl.addEventListener('pointermove',ev=>{const f=PT.get(ev.pointerId);if(f){f.x=ev.clientX;f.y=ev.clientY}
@@ -393,7 +422,7 @@ let ED=false,DR=null;
 function mOpen(){ED=false;mRender();$('master').classList.add('open');padsEl.classList.add('zoom')}
 function mClose(){$('master').classList.remove('open');ED=false;renderPads();requestAnimationFrame(()=>padsEl.classList.remove('zoom'))}
 function goPage(i){page=i;mClose()}
-const short=id=>LIB[id].name.replace('TAPE STOP','TAPE').replace('AUTOPAN','PAN');
+const short=id=>LIB[id].k?LIB[id].sg:LIB[id].name.replace('TAPE STOP','TAPE').replace('AUTOPAN','PAN');
 function mRender(){
   $('mT').textContent=(ED?'MODIFICA':'PAGINE')+' · DIGIPHONE '+VER;$('edB').classList.toggle('on',ED);$('edB').textContent=ED?'FINE':'MODIFICA';
   const B=$('mBody');
@@ -405,14 +434,15 @@ function mRender(){
   let h='<div class="sec">ORDINE · trascina per spostare, ✕ per togliere</div><div class="ets" id="ets">';
   ORDER.forEach((id,i)=>{if(i%8===0)h+=`<div class="ph">PAGINA ${i/8+1}</div>`;h+=tile(id,true)});
   h+='</div>';const free=Object.keys(LIB).filter(id=>!ORDER.includes(id));
-  h+='<div class="sec">DA AGGIUNGERE · tocca per mettere in fondo</div><div class="ets">'+(free.length?free.map(id=>tile(id,false)).join(''):'<div class="ph">tutti gli effetti sono già nelle pagine</div>')+'</div>';
+  h+='<div class="sec">DA AGGIUNGERE · tocca per mettere in fondo</div>';if(!free.length)h+='<div class="hint">tutti gli effetti sono già nelle pagine</div>';
+  [['tk',0,'TAKT · EFFETTI'],['tk',1,'TAKT · MANOPOLE'],['tn',0,'TONE · EFFETTI'],['tn',1,'TONE · MANOPOLE']].forEach(([m,k,t])=>{const l=free.filter(id=>LIB[id].m===m&&!!LIB[id].k===!!k);if(l.length)h+=`<div class="ets"><div class="ph" style="color:${MC[m].col}">${t}</div>`+l.map(id=>tile(id,false)).join('')+'</div>'});
   h+='<div class="sec">PORTE E CANALI</div><div class="io">';
   const outs=midi?[...midi.outputs.values()]:[];
   for(const m in MC){const M=MC[m];h+=`<span class="lb" style="--mc:${M.col}">${M.name}</span><select data-port="${m}"><option value="">nessuna</option>${outs.map(o=>`<option value="${o.id}"${M.out&&M.out.id===o.id?' selected':''}>${o.name.replace(/</g,'')}</option>`).join('')}</select>`
     +`<span>canali</span><input data-chs="${m}" value="${M.ch.join(',')}" inputmode="numeric"><span>canale FX</span><input data-fx="${m}" value="${M.fx}" inputmode="numeric">`}
   h+='</div><div class="hint">Canali: uno per traccia, da 1 a 16, 0 = traccia non comandata. Sul Tone i CC sono presi dalla tabella di midi.guide: da verificare.</div><div class="sec"><button class="tb" id="rst">ORDINE INIZIALE</button></div>';
   B.innerHTML=h}
-function tile(id,inOrder){const d=LIB[id];return `<div class="et${inOrder?'':' add'}" data-id="${id}" style="--c:${MC[d.m].col}">${d.name}<small>${MC[d.m].name}</small>${inOrder?'<button class="rm" data-rm="'+id+'">✕</button>':''}</div>`}
+function tile(id,inOrder){const d=LIB[id];return `<div class="et${inOrder?'':' add'}" data-id="${id}" style="--c:${MC[d.m].col}">${d.k?'◔ ':''}${d.name}<small>${MC[d.m].name}${d.k?(d.stay?' · resta':' · manopola'):''}</small>${inOrder?'<button class="rm" data-rm="'+id+'">✕</button>':''}</div>`}
 function saveOrder(){store.set('padOrder',ORDER)}
 $('mB').onclick=mOpen;$('mX').onclick=mClose;$('pg').onclick=()=>{page=(page+1)%pagesN();renderPads()};
 $('edB').onclick=()=>{ED=!ED;mRender()};
