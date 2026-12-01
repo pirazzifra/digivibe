@@ -164,6 +164,20 @@ input[type=range]{width:100%;accent-color:var(--fg)}
 .fx.on .fc,.fx.on svg{color:var(--acc)}
 .fx.lat .fk::after{content:' ●'}
 #mx{display:none;padding:6px 20px 4px}
+
+/* finestra dell'effetto: si apre quando attivi un effetto, resta finché non ne attivi un altro (o ✕) */
+#fxp{position:fixed;right:20px;z-index:8;display:none;background:#0b0b0b;border:2px solid var(--acc);border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.85);width:min(1180px,calc(100vw - 40px));padding:6px 0 6px}
+#fxp.on{display:block}
+#fxpHd{display:flex;align-items:center;gap:12px;padding:0 12px 4px 20px;font-size:12px;color:var(--dim)}
+#fxpHd .fc{font-family:'VT323';font-size:28px;line-height:.9;color:var(--acc)}
+#fxpHd .nm{color:var(--fg)}
+#fxpHd button{margin-left:auto;font-size:13px;padding:1px 9px;border-width:1px;background:#000}
+#fxp #fxs{flex-wrap:wrap}
+#fxpTg{display:flex;align-items:center;gap:4px;padding:4px 20px 4px;font-size:12px;color:var(--dim)}
+#fxpTg button{width:34px;font-size:12px;padding:3px 0;border-width:1px;background:#000;color:#9a9a9a}
+#fxpTg button.on{background:var(--fg);color:#000;border-color:var(--fg)}
+#fxpTg button.h{border-color:var(--red)}
+#fxpTg .hint{margin-left:10px}
 /* riga effetti sottile */
 #rack .fx{flex:1 1 0;padding:0 2px;border-width:1px;border-radius:2px;gap:0;background:#111}
 #rack .fx .fh{justify-content:center}
@@ -275,6 +289,7 @@ body.slm #fxs>.lb:first-child{color:var(--acc)}body.slm #mcs{border-left:3px sol
    <div id="grid"></div>
   </div>
  </div>
+ <div id="fxp"><div id="fxpHd"></div><div id="fxpSt">
  <div id="fxs">
   <span class="lb">RPT · STUTTER</span>
   <div class="seg" id="divs"></div>
@@ -289,6 +304,7 @@ body.slm #fxs>.lb:first-child{color:var(--acc)}body.slm #mcs{border-left:3px sol
   <span id="mcSt" class="mcS">—</span>
   <span class="lb mcS" style="margin-left:auto">□ STUTTER · ○ GIÙ · CREATE REVERSE · L3 SI STRINGE · △ DELAY · R2 RIVERBERO · L1 PIÙ LENTO · R1 PIÙ VELOCE</span>
  </div>
+ </div><div id="fxpTg"></div></div>
  <div id="keysWrap">
   <div id="leg"><span>TRACCE</span>
    <span><i style="background:var(--red);box-shadow:0 0 5px var(--red)"></i>TRACCIA ATTIVA</span>
@@ -643,7 +659,7 @@ function flash(t){hitRec(t);
   const glow=cls==='g'?'rgba(80,255,100,.9)':cls==='m'?'rgba(255,60,220,.9)':'rgba(200,200,200,.35)';
   led.animate([{background:col,boxShadow:`0 0 14px 4px ${glow}`},{boxShadow:`0 0 4px 0 ${glow}`}],{duration:160,easing:'ease-out'});
 }
-function setHand(t){S.hand=(t+16)%16;renderKeys();renderGrid();mcUI();if(LRN.on)renderMx()}
+function setHand(t){S.hand=(t+16)%16;renderKeys();renderGrid();mcUI();if(LRN.on)renderMx();if(FXP.c&&$('fxp').classList.contains('on'))renderFxp()}
 
 /* ---------- MIDI ---------- */
 let midi=null,inP=null,outP=null;
@@ -981,7 +997,7 @@ function stutterHold(who,on){
   if(on)ST.hold.add(who);else ST.hold.delete(who);
   const h=ST.hold.size>0;if(h===ST.held)return;ST.held=h;
   if(!h){stutterEnd();$('stBtn').className='';$('stBtn').textContent='TIENI · STUTTER';return}
-  ST.t=S.hand;ST.pt=CK.tick;ST.k=0;
+  ST.t=S.hand;ST.pt=CK.tick;ST.k=0;if(who==='ui')openFxp('RPT');
   $('stBtn').className='wait';$('stBtn').textContent=CK.run?'IN ATTESA DEL COLPO':'SERVE IL CLOCK (PLAY SUL TAKT)';
 }
 const stutter=on=>stutterHold('ui',on);
@@ -1276,6 +1292,24 @@ function chTracks(){const r=[];S.ch.forEach((c,t)=>{if(c)r.push(t)});return r}
 function fxList(e){const a=S.fxTg[e.c];return a?a:(e.all?chTracks():[])} // elenco scelto (vuoto = traccia attiva)
 function fxTargets(e){if(S.glob)return chTracks();const a=fxList(e);return(a.length?a:[S.hand]).filter(t=>S.ch[t])}
 const FXA=new Map(); // codice -> {dst:[[ch,cc,pieno,base,ultimo]],amt,lat,src}
+
+/* ---------- finestra dell'effetto attivo ---------- */
+const FXP={c:''};
+function fxpPlace(){const k=$('keysWrap').getBoundingClientRect();$('fxp').style.bottom=Math.max(10,innerHeight-k.top+8)+'px'}
+function openFxp(c){const e=EFX.find(x=>x.c===c);if(!e)return;const was=FXP.c===c&&$('fxp').classList.contains('on');FXP.c=c;$('fxp').classList.add('on');fxpPlace();if(!was)renderFxp()}
+function renderFxp(){const e=EFX.find(x=>x.c===FXP.c);if(!e)return;const st=e.k==='st';
+  $('fxpHd').innerHTML=`<span class="fc">${e.c}</span><span class="nm">${e.n}</span><span>CONTROLLER: ${ctlName(e)}</span>${e.need?`<span>SUL TAKT SERVE: ${e.need}</span>`:''}<button id="fxpX" title="Chiudi (si riapre quando attivi un effetto)">✕</button>`;
+  $('fxpSt').style.display=st?'':'none';
+  if(st){$('fxpTg').innerHTML='<span>VA SULLA TRACCIA ATTIVA</span>';return}
+  const l=fxList(e);
+  $('fxpTg').innerHTML='<span style="margin-right:6px">TRACCE</span>'+S.names.map((n,t)=>`<button data-t="${t}" class="${l.includes(t)?'on':''}${!l.length&&t===S.hand?' h':''}" title="T${t+1} ${n}">${t+1}</button>`).join('')+`<span class="hint">${l.length?'':'NESSUNA SCELTA: VA SULLA TRACCIA ATTIVA (T'+(S.hand+1)+')'}</span>`;
+}
+function initFxp(){
+  $('fxp').addEventListener('click',ev=>{if(ev.target.id==='fxpX'){$('fxp').classList.remove('on');return}
+    const b=ev.target.closest('#fxpTg button');if(!b)return;const e=EFX.find(x=>x.c===FXP.c),t=+b.dataset.t;
+    const l=fxList(e).slice(),i=l.indexOf(t);if(i>=0)l.splice(i,1);else l.push(t);S.fxTg[e.c]=l.sort((x,y)=>x-y);store.set('fxTg',S.fxTg);renderFxp();updateRack();if(LRN.on)renderMx()});
+  addEventListener('resize',()=>{if($('fxp').classList.contains('on'))fxpPlace()});
+}
 function fxStart(e,lat,src){
   if(FXA.has(e.c))return FXA.get(e.c);
   const a={dst:[],amt:0,lat:!!lat,src,tg:[]};FXA.set(e.c,a);
@@ -1285,7 +1319,7 @@ function fxStart(e,lat,src){
     const chs=w==='f'?[S.fxCh]:a.tg.map(t=>S.ch[t]);
     chs.forEach(ch=>{const k=getV(ch,cc),b=k??rest??(w==='f'?DEFF[cc]:DEFT[cc])??0;a.dst.push([ch,cc,rel?Math.max(4,Math.min(124,b+v)):v,b,-1])});
   });
-  activeUI();return a;
+  activeUI();openFxp(e.c);return a;
 }
 function fxAmt(e,x){
   const a=FXA.get(e.c);if(!a)return;a.amt=Math.max(e.bi?-1:0,Math.min(1,x));
@@ -1423,7 +1457,7 @@ function buildSettings(){
   $('pzNew').onclick=pzNew;$('pzList').onclick=pzAct;pzName();
 }
 
-buildPages();buildKeys();buildRack();$('globB').onclick=()=>setGlob(!S.glob);$('tpB').onclick=()=>{if(!TP.dev)tpAsk()};tpInit();setGlob(false);buildDivs();buildMc();buildSettings();initMaps();buildPat();renderKeys();renderGrid();
+buildPages();buildKeys();buildRack();initFxp();$('globB').onclick=()=>setGlob(!S.glob);$('tpB').onclick=()=>{if(!TP.dev)tpAsk()};tpInit();setGlob(false);buildDivs();buildMc();buildSettings();initMaps();buildPat();renderKeys();renderGrid();
 soloUI();
 /* vecchi collegamenti delle levette (senza direzione) tolti: ora ogni direzione si impara a parte */
 if(!store.get('mig4dir',false)){S.maps=S.maps.filter(M=>!(M.src.k==='ax'&&!M.src.d));store.set('maps',S.maps);store.set('mig4dir',true)}
