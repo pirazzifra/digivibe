@@ -74,7 +74,7 @@ button{cursor:pointer;background:#141414;border:2px solid var(--line)}
 .cell.unk .l span{visibility:hidden}
 .cell.unk .l{justify-content:flex-start;padding-top:4px}
 .cell.unk .pi{top:auto;bottom:6px;transform:translateX(-50%)}
-.cell:not(.unk) .pi{right:5px;top:4px;width:11px;height:11px;color:#8a8a8a;z-index:2}
+.cell:not(.unk) .pi{display:none} /* valore noto: niente iconcina in alto a destra */
 .cell.unk .l em{display:none}
 /* caselle disegnate: curva del filtro e inviluppi */
 .cell .cv{position:absolute;left:0;right:0;bottom:0;top:16px;width:100%;height:calc(100% - 16px);display:none;pointer-events:none}
@@ -193,7 +193,6 @@ body.vmx #pages{display:none}
 #grid .cell .l i{font-size:11px}
 #grid .cell span{font-size:clamp(12px,1.1vw,18px)}
 #grid.gpg .cell.unk .pi{width:20px;height:20px}
-#grid.gpg .cell:not(.unk) .pi{width:9px;height:9px;right:3px;top:3px}
 #grid .mxc{border:0;background:#141414;overflow:hidden}
 #grid .mxc .b{position:absolute;top:0;bottom:0;background:rgba(242,242,242,.55)}
 #grid .mxc.unk{background:#0d0d0d}
@@ -447,7 +446,7 @@ function fmt(cc,v,t=S.hand){if(v==null)return'--';const mm=S.mc[t].m;const EN=c=
 /* riempimento: da 0 al massimo dal basso; con zero al centro in orizzontale (sinistra negativi, destra positivi) */
 function fillClip(cc,v,t=S.hand){const EN=c=>window.EN(c,t);
   if(v==null)return'inset(100% 0 0 0)';
-  if(EN(cc))return `inset(${100-Math.min(v,EN(cc).length-1)/(EN(cc).length-1)*100}% 0 0 0)`;
+  if(EN(cc))return'inset(100% 0 0 0)'; // valori a scelta (PRE/POST, ON/OFF…): solo la scritta, senza riempimento, come sul Takt
   if(BIP.has(cc)){const d=(v-64)/64*50;return d>=0?`inset(0 ${50-d}% 0 50%)`:`inset(0 50% 0 ${50+d}%)`}
   return `inset(${100-v/127*100}% 0 0 0)`;
 }
