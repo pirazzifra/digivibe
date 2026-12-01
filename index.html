@@ -155,6 +155,10 @@ body.lrn #rack{display:none}body.lrn #mx{display:block}
 /* settings */
 #fxs{display:flex;align-items:center;gap:12px;padding:6px 20px 8px;font-size:13px}
 #fxs .lb{color:var(--dim)}
+#mcs{display:flex;align-items:center;gap:12px;padding:0 20px 8px;font-size:13px;flex-wrap:wrap}
+#mcs .lb{color:var(--dim)}#mcs input[type=number]{background:#000;border:1px solid #555;font-size:13px;width:48px}
+#mcSt{font-family:'VT323';font-size:22px;color:var(--dim)}#mcSt.on{color:var(--acc)}
+body.slm #fxs>.lb:first-child{color:var(--acc)}body.slm #mcs{border-left:3px solid var(--acc)}
 #fxs input{background:#000;border:1px solid #555;font-size:13px}
 #stBtn{height:34px;padding:0 16px;font-size:13px}
 #padB{display:flex;align-items:center;gap:6px;padding:2px 8px;border-width:1px;font-size:16px;background:#000}
@@ -203,6 +207,14 @@ body.lrn #rack{display:none}body.lrn #mx{display:block}
   <div style="display:flex;gap:10px;align-items:center"><span id="stFol" class="lb" title="Se il Takt manda le note della traccia, lo stutter ripete quella che sta suonando (anche la slice); altrimenti usa la nota fissa qui accanto">NOTA FISSA</span><span class="lb">NOTA</span><input id="stNote" type="number" min="0" max="127" value="60" style="width:52px;background:#000;border:1px solid #555"><span class="lb">VEL</span><input id="stVel" type="number" min="1" max="127" value="100" style="width:52px;background:#000;border:1px solid #555"><span class="lb">GATE</span><input id="stGate" type="number" min="10" max="100" value="50" style="width:48px;background:#000;border:1px solid #555">%</div>
   <span class="lb" style="margin-left:auto">SPAZIO o □ = TIENI</span>
  </div>
+ <div id="mcs">
+  <span class="lb" id="mcT">T1</span><span class="lb">MACHINE</span><div class="seg" id="mcM"><button data-m="">ALTRA</button><button data-m="SLICE">SLICE</button></div>
+  <span class="lb mcS">SLICE (GRID)</span><div class="seg mcS" id="mcN"></div>
+  <span class="lb mcS" title="Quante battute dura il campione tagliato in slice (le slice si contano in ordine su questa lunghezza, da quando premi PLAY)">CAMPIONE</span><input class="mcS" id="mcB" type="number" min="1" max="16"><span class="lb mcS">BATT.</span>
+  <label class="lb mcS" title="Muta la traccia sul Takt mentre tieni lo stutter, così si sente solo la ripetizione (da provare: se il mute ferma anche le note MIDI non si sente niente)"><input id="mcMu" type="checkbox"> MUTA DURANTE</label>
+  <span id="mcSt" class="mcS">—</span>
+  <span class="lb mcS" style="margin-left:auto">□ STUTTER · ○ GIÙ · CREATE REVERSE · L3 SI STRINGE · △ DELAY · R2 RIVERBERO · L1 PIÙ LENTO · R1 PIÙ VELOCE</span>
+ </div>
  <div id="keysWrap">
   <div id="leg"><span>TRACCE</span>
    <span><i style="background:var(--red);box-shadow:0 0 5px var(--red)"></i>TRACCIA ATTIVA</span>
@@ -229,6 +241,7 @@ body.lrn #rack{display:none}body.lrn #mx{display:block}
  MUTE: dai tasti del Takt, qui si vedono · MICROFONO = SOLO della traccia attiva, ripremi = tolto (serve PLACCA collegata; led del microfono acceso)<br>
  LEVETTA SX → apre il filtro, ← lo chiude · LEVETTA DX → riverbero, ↑ delay · al rilascio tornano com'erano<br>
  PLACCA premuta = GLOBALE · due dita = riverbero/delay · □ stutter · L1 shift · R1 tenuto = latch<br>
+ TRACCE SLICE (MACHINE = SLICE sotto lo stutter): □ stutter sulla slice che suona · ○ scende di tono · CREATE reverse · L3 si stringe · △ delay · R2 riverbero · L1 più lento · R1 più veloce<br>
  <b style="font-weight:normal;color:var(--fg)">LIBERI PER IMPARA</b>: ✕, OPTIONS, levetta SX ↑ e ↓, levetta DX ← e ↓ (ogni direzione è un comando a sé)</div>
  <div id="maps"></div>
 </div></div>
@@ -276,7 +289,9 @@ const S={
   bars:store.get('bars',4),
   div:store.get('div',6), // tick di clock (24 ppqn)
   solo:store.get('solo',-1),glob:false,soloPrev:store.get('soloPrev',null),
-  fxTg:store.get('fxTg',{}) // effetto -> tracce collegate (vuoto = segue la traccia attiva)
+  fxTg:store.get('fxTg',{}), // effetto -> tracce collegate (vuoto = segue la traccia attiva)
+  mc:store.get('mc',Array.from({length:16},()=>({m:'',n:16,b:1}))), // machine di ogni traccia (il Takt non la manda)
+  stMute:store.get('stMute',false)
 };
 const PAGES={
   TRIG:[['NOTE',3],['VEL',4],['LEN',5],['F.TRG',13],['L.TRG',14],['—',-1],['—',-2],['—',-3]],
@@ -383,7 +398,7 @@ function flash(t){hitRec(t);
   const glow=cls==='g'?'rgba(80,255,100,.9)':cls==='m'?'rgba(255,60,220,.9)':'rgba(200,200,200,.35)';
   led.animate([{background:col,boxShadow:`0 0 14px 4px ${glow}`},{boxShadow:`0 0 4px 0 ${glow}`}],{duration:160,easing:'ease-out'});
 }
-function setHand(t){S.hand=(t+16)%16;renderKeys();renderGrid();if(LRN.on)renderMx()}
+function setHand(t){S.hand=(t+16)%16;renderKeys();renderGrid();mcUI();if(LRN.on)renderMx()}
 
 /* ---------- MIDI ---------- */
 let midi=null,inP=null,outP=null;
@@ -628,27 +643,80 @@ function drawPat(){
 (function patLoop(){drawPat();requestAnimationFrame(patLoop)})();
 
 /* ---------- stutter ---------- */
-const ST={held:false,on:false,ch:0,note:60,timer:0};
+/* chi lo tiene: tasto ⎵/pulsante ('ui') o effetti del rack (RPT, RPD, RPR, RPS); suona finché almeno uno lo tiene */
+const ST={hold:new Set(),held:false,on:false,ch:0,note:60,timer:0,t:0,pt:0,k:0,sl:-1,sBase:undefined,tBase:null,muted:false};
 const LN={}; // canale -> ultima nota suonata dal Takt {n,v,t}
+const isSlice=t=>t>=0&&S.mc[t]&&S.mc[t].m==='SLICE';
+const sliceMode=()=>!S.glob&&isSlice(S.hand);
 function stutterStopNote(){if(ST.on){noteOff(ST.ch,ST.note);ST.on=false}clearTimeout(ST.timer)}
+/* slice che sta suonando: le slice sono in ordine sulla lunghezza del campione, contata dal PLAY (0 = prima slice) */
+function sliceAt(t,tick){const m=S.mc[t],L=96*Math.max(1,m.b),ph=((Math.max(0,tick)%L)+L)%L/L;return Math.min(m.n-1,Math.floor(ph*m.n))}
 function stutterTick(){
   if(!ST.held||CK.tick%S.div!==0)return;
   stutterStopNote();
-  ST.ch=S.ch[S.hand];const ln=LN[ST.ch],live=ln&&performance.now()-ln.t<8000;
-  ST.note=live?ln.n:(+$('stNote').value||60);
-  noteOn(ST.ch,ST.note,live?ln.v:(+$('stVel').value||100));ST.on=true;
+  const t=ST.t,ch=S.ch[t];ST.ch=ch;if(!ch)return;
   const tickMs=CK.iv.length?CK.iv.reduce((x,y)=>x+y,0)/CK.iv.length:20;
-  const gate=Math.max(5,tickMs*S.div*(+$('stGate').value||50)/100);
+  let vel=+$('stVel').value||100,gp=+$('stGate').value||50;
+  if(isSlice(t)){
+    if(ST.k===0){ /* primo colpo: fermo la slice che suonava quando hai premuto (SLICE = CC 20) */
+      ST.sl=sliceAt(t,ST.pt);ST.sBase=getV(ch,20);setV(ch,20,ST.sl);sendCC(ch,20,ST.sl);
+      if(S.stMute&&!S.gm[t]){sendCC(ch,94,1);ST.muted=true}
+      mcStUI();
+    }
+    ST.note=+$('stNote').value||60;
+    if(FXA.has('RPD')){if(ST.tBase==null)ST.tBase=getV(ch,16)??64;const v=Math.max(0,ST.tBase-ST.k);setV(ch,16,v);sendCC(ch,16,v)}
+    if(FXA.has('RPS'))gp=Math.max(5,gp*Math.pow(0.82,ST.k));
+  }else{
+    const ln=LN[ch],live=ln&&performance.now()-ln.t<8000;
+    ST.note=live?ln.n:(+$('stNote').value||60);if(live)vel=ln.v;
+  }
+  noteOn(ch,ST.note,vel);ST.on=true;ST.k++;
+  const gate=Math.max(5,tickMs*S.div*gp/100);
   ST.timer=setTimeout(()=>{if(ST.on){noteOff(ST.ch,ST.note);ST.on=false}},gate);
   $('stBtn').className='on';
 }
-function stNoteUI(){const ln=LN[S.ch[S.hand]],live=ln&&performance.now()-ln.t<8000;$('stFol').textContent=live?'SEGUE LA NOTA '+ln.n:'NOTA FISSA';$('stFol').style.color=live?'var(--green)':'var(--dim)'}
-setInterval(()=>{if($('stFol'))stNoteUI()},1000);
-function stutter(on){
-  if(on===ST.held)return;ST.held=on;
-  if(!on){stutterStopNote();$('stBtn').className='';$('stBtn').textContent='TIENI · STUTTER';return}
+/* rilascio: rimetto slice e tune com'erano (se l'app li conosceva) e smuto */
+function stutterEnd(){
+  stutterStopNote();const ch=S.ch[ST.t];
+  if(ch&&ST.sl>=0&&ST.sBase!=null){setV(ch,20,ST.sBase);sendCC(ch,20,ST.sBase)}
+  if(ch&&ST.tBase!=null){setV(ch,16,ST.tBase);sendCC(ch,16,ST.tBase)}
+  if(ch&&ST.muted)sendCC(ch,94,S.gm[ST.t]?1:0);
+  ST.sl=-1;ST.sBase=undefined;ST.tBase=null;ST.muted=false;ST.k=0;mcStUI();renderGrid();
+}
+function stutterHold(who,on){
+  if(on)ST.hold.add(who);else ST.hold.delete(who);
+  const h=ST.hold.size>0;if(h===ST.held)return;ST.held=h;
+  if(!h){stutterEnd();$('stBtn').className='';$('stBtn').textContent='TIENI · STUTTER';return}
+  ST.t=S.hand;ST.pt=CK.tick;ST.k=0;
   $('stBtn').className='wait';$('stBtn').textContent=CK.run?'IN ATTESA DEL COLPO':'SERVE IL CLOCK (PLAY SUL TAKT)';
 }
+const stutter=on=>stutterHold('ui',on);
+/* L1/R1 sulle tracce slice: più lento / più veloce (1/4 … 1/32) */
+function stepDiv(d){const L=[24,12,6,3];let i=L.reduce((b,x,j)=>Math.abs(x-S.div)<Math.abs(L[b]-S.div)?j:b,0);i=Math.max(0,Math.min(3,i+d));S.div=L[i];store.set('div',S.div);renderDivs();ok('STUTTER '+DIVS.find(x=>x[1]===S.div)[0])}
+/* machine della traccia attiva (riga sotto lo stutter) */
+function mcUI(){
+  const t=S.hand,m=S.mc[t],sl=m.m==='SLICE';
+  $('mcT').textContent='T'+(t+1)+(S.names[t]!=='T'+(t+1)?' '+S.names[t]:'');
+  document.querySelectorAll('#mcM button').forEach(b=>b.classList.toggle('on',b.dataset.m===m.m));
+  document.querySelectorAll('#mcN button').forEach(b=>b.classList.toggle('on',+b.dataset.n===m.n));
+  document.querySelectorAll('#mcs .mcS').forEach(e=>e.style.display=sl?'':'none');
+  if(document.activeElement!==$('mcB'))$('mcB').value=m.b;$('mcMu').checked=S.stMute;
+  document.body.classList.toggle('slm',sliceMode());mcStUI();
+}
+function mcStUI(){const e=$('mcSt');if(!e)return;const live=ST.held&&ST.sl>=0;e.classList.toggle('on',live);
+  e.textContent=live?'SLICE '+(ST.sl+1)+'/'+S.mc[ST.t].n:(CK.run&&isSlice(S.hand)?'ORA SLICE '+(sliceAt(S.hand,CK.tick)+1)+'/'+S.mc[S.hand].n:'—')}
+setInterval(()=>{if(!ST.held&&isSlice(S.hand))mcStUI()},120);
+function buildMc(){
+  $('mcN').innerHTML=[4,8,16,32,64].map(n=>`<button data-n="${n}">${n}</button>`).join('');
+  const save=()=>{store.set('mc',S.mc);mcUI();updateRack()};
+  $('mcM').onclick=e=>{const b=e.target.closest('button');if(b){S.mc[S.hand].m=b.dataset.m;save()}};
+  $('mcN').onclick=e=>{const b=e.target.closest('button');if(b){S.mc[S.hand].n=+b.dataset.n;save()}};
+  $('mcB').oninput=e=>{S.mc[S.hand].b=Math.max(1,Math.min(16,+e.target.value||1));store.set('mc',S.mc)};
+  $('mcMu').onchange=e=>{S.stMute=e.target.checked;store.set('stMute',S.stMute)};
+  mcUI();
+}
+function stNoteUI(){const ln=LN[S.ch[S.hand]],live=ln&&performance.now()-ln.t<8000;$('stFol').textContent=live?'SEGUE LA NOTA '+ln.n:'NOTA FISSA';$('stFol').style.color=live?'var(--green)':'var(--dim)'}
+setInterval(()=>{if($('stFol'))stNoteUI()},1000);
 function buildDivs(){
   $('divs').innerHTML=DIVS.map(([n,d])=>`<button data-d="${d}">${n}</button>`).join('');
   $('divs').onclick=e=>{const b=e.target.closest('button');if(b){S.div=+b.dataset.d;store.set('div',S.div);renderDivs()}};
@@ -788,9 +856,10 @@ function pollPad(){
   if(p){
     const b=p.buttons.map(x=>x.value),pr=GP.prev,pressed=i=>(b[i]||0)>0.5;
     const down=i=>pressed(i)&&!((pr[i]||0)>0.5),up=i=>!pressed(i)&&(pr[i]||0)>0.5;
-    const latch=pressed(5),shift=pressed(4);
+    const sm=sliceMode(),latch=!sm&&pressed(5),shift=!sm&&pressed(4);
     const ax=[0,1,2,3].map(i=>{const v=p.axes[i]||0;return Math.abs(v)<0.12?0:v});
     if(!LRN.on){if(down(14))setHand(S.hand-1);if(down(15))setHand(S.hand+1);if(down(17))setGlob(!S.glob);
+if(sm){if(down(4))stepDiv(-1);if(down(5))stepDiv(1)}
 fxPad(b,pr,shift,latch);stickFx(ax)}
     if(LRN.on){
       for(let i=0;i<b.length;i++)if(!BUILTIN.includes(i)&&down(i))learnSrc({k:(i===6||i===7)?'tr':'bt',i});
@@ -827,6 +896,10 @@ THR:['#........','#........','#.#......','#.#......','#.#.#....','#.#.#....','#.
 FRZ:['....#....','.#..#..#.','..#.#.#..','...###...','#########','...###...','..#.#.#..','.#..#..#.','....#....'],
 RND:['#########','#.......#','#.#...#.#','#.......#','#...#...#','#.......#','#.#...#.#','#.......#','#########'],
 STP:['#........','##.......','#.#......','#..#.....','#...#....','#....#...','#.....##.','#.......#','#########'],
+RPD:['#........','#.#......','#.#.#....','#.#.#.#..','#.#.#.#.#','.........','.........','.........','.........'],
+RPR:['.........','#.#.#.#.#','#.#.#.#.#','#.#.#.#.#','.........','...#.....','..##.....','.########','..##.....'],
+RPS:['.........','###.##.#.','###.##.#.','###.##.#.','###.##.#.','###.##.#.','###.##.#.','###.##.#.','.........'],
+WSR:['.........','..##.....','.#..#.##.','#....#..#','#.......#','.#######.','.........','.........','.........'],
 RPT:['.........','#.#.#.#.#','#.#.#.#.#','#.#.#.#.#','#.#.#.#.#','#.#.#.#.#','#.#.#.#.#','#.#.#.#.#','.........'],
 CMB:['#########','#########','#.#.#.#.#','#.#.#.#.#','#.#.#.#.#','#.#.#.#.#','#.#.#.#.#','.........','.........'],
 PNG:['..#......','.##......','#########','.##......','..#......','......#..','......##.','#########','......#..'],
@@ -852,7 +925,11 @@ const EFX=[
  {c:'RND',n:'SLICE CASUALI',k:'bt',b:11,sh:0,p:[['t',109,110]],need:'LFO1 → START'},
  {c:'LOF',n:'LO-FI',k:'tr',b:6,sh:0,ng:1,p:[['t',54,80,0],['t',55,80,0]]},
  {c:'DJL',n:'GLOBALE · PASSA BASSO',k:'tr',b:6,sh:0,all:1,g:1,p:[['t',27,8,127]]},
- {c:'RPT',n:'BEAT REPEAT',k:'st',b:2,sh:0,p:[]},
+ {c:'RPT',n:'BEAT REPEAT (SULLE TRACCE SLICE RIPETE LA SLICE CHE SUONA)',k:'st',b:2,sh:0,p:[]},
+ {c:'RPD',n:'SLICE · REPEAT CHE SCENDE DI TONO',k:'st',b:1,sh:0,sl:1,p:[]},
+ {c:'RPR',n:'SLICE · REPEAT AL CONTRARIO',k:'st',b:8,sh:0,sl:1,p:[['t',17,0]]},
+ {c:'RPS',n:'SLICE · REPEAT CHE SI STRINGE',k:'st',b:10,sh:0,sl:1,p:[]},
+ {c:'WSR',n:'SLICE · RIVERBERO (GRILLETTO R2)',k:'tr',b:7,sh:0,sl:1,p:[['t',85,127]]},
  {c:'CMB',n:'COMB',k:'bt',b:8,sh:1,p:[['t',74,100],['t',75,110]],need:'FILTRO COMB'},
  {c:'PNG',n:'PING-PONG',k:'bt',b:8,sh:0,p:[['t',84,110],['f',22,127],['f',23,127]]},
  {c:'WSH',n:'WASH',k:'bt',b:3,sh:1,p:[['t',85,127],['t',89,0]]},
@@ -875,7 +952,7 @@ const FXA=new Map(); // codice -> {dst:[[ch,cc,pieno,base,ultimo]],amt,lat,src}
 function fxStart(e,lat,src){
   if(FXA.has(e.c))return FXA.get(e.c);
   const a={dst:[],amt:0,lat:!!lat,src,tg:[]};FXA.set(e.c,a);
-  if(e.k==='st'){stutter(true);updateRack();return a}
+  if(e.k==='st')stutterHold(e.c,true);
   a.tg=fxTargets(e);
   e.p.forEach(([w,cc,v,rest])=>{
     const chs=w==='f'?[S.fxCh]:a.tg.map(t=>S.ch[t]);
@@ -890,12 +967,14 @@ function fxAmt(e,x){
 }
 function fxStop(e){
   const a=FXA.get(e.c);if(!a)return;FXA.delete(e.c);
-  if(e.k==='st')stutter(false);
+  if(e.k==='st')stutterHold(e.c,false);
   a.dst.forEach(d=>{setV(d[0],d[1],d[3]);sendCC(d[0],d[1],d[3])});
   activeUI();updateRack();
 }
 /* tasto del controller: k=bt tasto, tr grilletto. Stesso tasto con e senza L1 = due effetti diversi */
-function fxOk(e,shift){return!!e.sh===shift&&!(e.g&&!S.glob)&&!(e.ng&&S.glob)}
+const SLOK=new Set(['RPT','THR']); // effetti normali che restano anche sulle tracce slice
+function fxVis(e){if(e.k==='ax'||e.k==='xy')return true;if(S.glob?e.ng:e.g)return false;return sliceMode()?!!(e.sl||SLOK.has(e.c)):!e.sl}
+function fxOk(e,shift){return fxVis(e)&&(sliceMode()||!!e.sh===shift)}
 const GL={snap:null,touched:new Set()};
 /* manopola girata (sul Takt o con la rotella) in globale: lo stesso spostamento va su tutte le tracce */
 function globMirror(ch,cc,v,prev){
@@ -919,7 +998,7 @@ function setGlob(on){
   }
   S.glob=on;store.set('glob',on);
   $('globB').classList.toggle('on',on);document.body.classList.toggle('glob',on);
-  document.querySelectorAll('#rack .fx').forEach((d,i)=>{const e=EFX[i];d.classList.toggle('gh',!!(on?e.ng:e.g))});
+  updateRack();if($('mcM'))mcUI();
 }
 /* levette: sempre attive (con o senza L1), dalla posizione di partenza e tornano al rilascio */
 function stickFx(ax){
@@ -960,7 +1039,7 @@ function buildRack(){
 function updateRack(){
   const ds=document.querySelectorAll('#rack .fx');if(!ds.length)return;
   EFX.forEach((e,i)=>{const d=ds[i],a=FXA.get(e.c);
-    d.classList.toggle('on',!!a);d.classList.toggle('lat',!!(a&&a.lat));
+    d.classList.toggle('on',!!a);d.classList.toggle('lat',!!(a&&a.lat));d.classList.toggle('gh',!fxVis(e));
 
   });
 }
@@ -999,7 +1078,7 @@ function buildSettings(){
   $('syncB').onclick=sendMutes;
 }
 
-buildPages();buildKeys();buildRack();$('globB').onclick=()=>setGlob(!S.glob);$('tpB').onclick=()=>{if(!TP.dev)tpAsk()};tpInit();setGlob(false);buildDivs();buildSettings();initMaps();buildPat();renderKeys();renderGrid();
+buildPages();buildKeys();buildRack();$('globB').onclick=()=>setGlob(!S.glob);$('tpB').onclick=()=>{if(!TP.dev)tpAsk()};tpInit();setGlob(false);buildDivs();buildMc();buildSettings();initMaps();buildPat();renderKeys();renderGrid();
 soloUI();
 /* vecchi collegamenti delle levette (senza direzione) tolti: ora ogni direzione si impara a parte */
 if(!store.get('mig4dir',false)){S.maps=S.maps.filter(M=>!(M.src.k==='ax'&&!M.src.d));store.set('maps',S.maps);store.set('mig4dir',true)}
