@@ -437,7 +437,7 @@ const PIC={3:'note',4:'vel',5:'len',13:'trg',14:'trg',16:'tune',17:'play',19:'sl
 function picon(cc){const a=PI[PIC[cc]]||PI.lev;let r='';a.forEach((row,y)=>{for(let x=0;x<9;x++)if(row[x]==='#')r+=`<rect x="${x}" y="${y}" width="1" height="1"/>`});return `<svg viewBox="0 0 9 9" shape-rendering="crispEdges" fill="currentColor">${r}</svg>`}
 /* caselle disegnate come sullo schermo del Takt: il filtro (FREQ, RESO, TYPE) e gli inviluppi */
 const FENV=[70,71,72,73],AENV=[79,80,81,82,83];
-const DRAW={74:'f',75:'f',76:'f',70:'fe',71:'fe',72:'fe',73:'fe',79:'ae',80:'ae',81:'ae',82:'ae',83:'ae'};
+const DRAW={54:'px',57:'px',55:'px',84:'px',85:'px',12:'px',74:'f',75:'f',76:'f',70:'fe',71:'fe',72:'fe',73:'fe',79:'ae',80:'ae',81:'ae',82:'ae',83:'ae'};
 function filterPath(ch,W,H){
   const fc=getV(ch,74)??127,rs=getV(ch,75)??0,ty=getV(ch,76)??0;
   const Q=0.6+rs/127*7,t=ty/127,N=60;let d='';
@@ -464,8 +464,47 @@ function envPts(ch,ccs,W,H){
   x+=Rl*sx;p.push([x,y(0)]);seg.push([amp?83:73,p.length-2,p.length-1]);
   return{p,seg};
 }
+/* ---------- animazioni a quadratini della riga FX, ricalcate dallo schermo del Digitakt II (video di Francesco 1/12) ---------- */
+/* griglia N×N; ogni funzione restituisce l'elenco dei pixel accesi per il valore v (0–127) */
+const PXN=23,PXC=11;
+function pxSet(){const m=new Set();return{m,on(x,y){x=Math.round(x);y=Math.round(y);if(x>=0&&y>=0&&x<PXN&&y<PXN)m.add(x+','+y)},has(x,y){return m.has(x+','+y)}}}
+function pxCircle(P,cx,cy,r,jit){const n=Math.max(24,Math.round(r*8));for(let i=0;i<n;i++){const a=i/n*Math.PI*2,rr=r+(jit?jit*Math.sin(a*9)*(i%2?1:-1):0);P.on(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr)}}
+function pxLine(P,x0,y0,x1,y1){const n=Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0)))*2||1;for(let i=0;i<=n;i++)P.on(x0+(x1-x0)*i/n,y0+(y1-y0)*i/n)}
+const pxH=(x,y)=>{const k=Math.sin(x*127.1+y*311.7)*43758.5453;return k-Math.floor(k)};
+/* riempimento dal basso: sotto pieno, una fascia a scacchi al bordo, come il Takt */
+function pxFill(P,inside,v){const top=PXN-2-(PXN-3)*(v/127);for(let y=0;y<PXN;y++)for(let x=0;x<PXN;x++){if(!inside(x,y))continue;
+  if(y>=top+2||v>=127)P.on(x,y);else if(y>=top&&(x+y)%2===0)P.on(x,y)}}
+const PXF={
+  /* overdrive: manopola con la lancetta; più spingi più il bordo diventa seghettato */
+  57(v){const P=pxSet(),k=v/127;pxCircle(P,PXC,PXC,9,k*1.6);const a=(-225+k*270)*Math.PI/180;pxLine(P,PXC,PXC,PXC+Math.cos(a)*6,PXC+Math.sin(a)*6);return P},
+  /* sample rate reduction: rombo pieno che si sgretola in punti, al massimo restano 5 puntini */
+  55(v){const P=pxSet(),k=v/127;
+    if(k>=.94){[[PXC,3],[PXC-6,PXC],[PXC+6,PXC],[PXC,PXC+8],[PXC,PXC]].forEach(([x,y])=>P.on(x,y));return P}
+    for(let y=1;y<PXN-1;y++)for(let x=1;x<PXN-1;x++){const d=Math.abs(x-PXC)+Math.abs(y-PXC);if(d>9)continue;
+      const edge=d>=8,keep=pxH(x,y)>k*1.05;if(d<=1&&Math.abs(x-PXC)+Math.abs(y-PXC)===1)continue;if((edge||k>0.05)&&keep||(!edge&&k<=.05&&(x+y)%2===0))P.on(x,y)}
+    P.on(PXC,PXC);return P},
+  /* bit reduction: matrice di punti (i bit) che si svuota */
+  54(v){const P=pxSet(),bits=Math.max(1,Math.round(16-v/127*15));let n=0;
+    for(let r=0;r<4;r++)for(let c=0;c<4;c++){if(n++>=bits)continue;const x=3+c*5,y=17-r*5;P.on(x,y);P.on(x+1,y);P.on(x,y-1);P.on(x+1,y-1)}return P},
+  /* delay: cerchio con il punto; più mandata più cerchi concentrici */
+  84(v){const P=pxSet(),k=Math.ceil(v/127*4);pxCircle(P,PXC,PXC,10,0);P.on(PXC,PXC);[7.5,5,2.5].slice(0,Math.max(0,k-1)).forEach(r=>pxCircle(P,PXC,PXC,r,0));return P},
+  /* riverbero: cubo in fil di ferro che si riempie dal basso */
+  85(v){const P=pxSet(),a=[3,6,15,20],b=[7,2,19,16];
+    const H=[[a[0],a[1]],[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[a[2],a[3]],[a[0],a[3]]]; /* contorno del cubo */
+    const inside=(x,y)=>{let c=false;for(let i=0,j=H.length-1;i<H.length;j=i++){const [xi,yi]=H[i],[xj,yj]=H[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi+.5)c=!c}return c};
+    if(v>0)pxFill(P,inside,v);
+    [[a[0],a[1],a[2],a[1]],[a[2],a[1],a[2],a[3]],[a[2],a[3],a[0],a[3]],[a[0],a[3],a[0],a[1]],[b[0],b[1],b[2],b[1]],[b[2],b[1],b[2],b[3]],[b[2],b[3],b[0],b[3]],[b[0],b[3],b[0],b[1]],
+     [a[0],a[1],b[0],b[1]],[a[2],a[1],b[2],b[1]],[a[2],a[3],b[2],b[3]],[a[0],a[3],b[0],b[3]]].forEach(l=>pxLine(P,...l));return P},
+  /* chorus: cono che si riempie dal basso */
+  12(v){const P=pxSet(),tip=[PXC,2],bl=[4,18],br=[18,18];
+    const inside=(x,y)=>y>=2&&y<=19&&Math.abs(x-PXC)<=(y-2)/16*7+.5||((x-PXC)/7.5)**2+((y-18.5)/2)**2<=1;
+    if(v>0)pxFill(P,inside,v);pxLine(P,...tip,...bl);pxLine(P,...tip,...br);
+    for(let i=0;i<32;i++){const t=i/32*Math.PI*2;P.on(PXC+Math.cos(t)*7.5,18.5+Math.sin(t)*2)}return P}};
 function drawCell(c,cc,t){
   const sv=c.querySelector('.cv');if(!sv)return;const ch=S.ch[t];
+  if(DRAW[cc]==='px'){const v=getV(ch,cc);if(v==null)return;const P=PXF[cc](v);
+    sv.setAttribute('viewBox',`0 0 ${PXN} ${PXN}`);sv.setAttribute('preserveAspectRatio','xMidYMid meet');sv.setAttribute('shape-rendering','crispEdges');
+    let r='';P.m.forEach(k=>{const [x,y]=k.split(',');r+=`<rect x="${x}" y="${y}" width="1" height="1"/>`});sv.innerHTML=`<g fill="#f2f2f2">${r}</g>`;return}
   const W=Math.max(40,c.clientWidth),H=Math.max(20,c.clientHeight-16);sv.setAttribute('viewBox',`0 0 ${W} ${H}`);
   if(DRAW[cc]==='f'){
     const d=filterPath(ch,W,H),fx=((getV(ch,74)??127)/127)*W;
