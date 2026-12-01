@@ -1,6 +1,6 @@
 {
-  "name": "Digiphone",
-  "short_name": "Digiphone",
+  "name": "DigiPhone",
+  "short_name": "DigiPhone",
   "start_url": "digiphone.html",
   "scope": "./",
   "display": "standalone",
