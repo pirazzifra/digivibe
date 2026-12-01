@@ -90,8 +90,8 @@ body.solo #scr{border-color:var(--cyan);box-shadow:0 0 22px rgba(42,212,255,.3)}
 .mrow input{width:46px;background:#000;border:1px solid #444;font-size:9px}
 .mrow button{font-size:9px;padding:0 5px;border-width:1px}
 #lrnS{color:var(--acc)}
-.cell.fl{animation:inv 320ms steps(4) 1}
-@keyframes inv{0%{background:var(--fg);color:#000}100%{background:#0b0b0b}}
+.cell.fl::after{content:'';position:absolute;inset:0;border:1px solid var(--fg);pointer-events:none;animation:fl 140ms ease-out 1 forwards}
+@keyframes fl{0%{opacity:1}100%{opacity:0}}
 #side{width:330px;display:flex;flex-direction:column;gap:10px}
 .box{border:1px solid var(--line);padding:9px 12px;display:flex;flex-direction:column;gap:7px;font-size:12px}
 .box .lb{color:var(--dim)}
@@ -240,11 +240,11 @@ body.slm #fxs>.lb:first-child{color:var(--acc)}body.slm #mcs{border-left:3px sol
  <div style="display:flex;align-items:center;gap:10px"><b style="font-weight:normal;font-size:16px">🎮 COLLEGAMENTI CONTROLLER</b><span id="padName" class="hint"></span><button id="mapX" style="margin-left:auto;font-size:12px;padding:3px 10px">CHIUDI</button></div>
  <div class="hint" style="line-height:1.8;border:1px solid #333;padding:8px 10px"><b style="font-weight:normal;color:var(--fg)">COMANDI FISSI</b><br>
  TRACCIA ATTIVA: segue la manopola che giri sul Takt (TRK+numero da solo non manda niente) · croce ◀ ▶ = traccia precedente/successiva<br>
- MUTE: dai tasti del Takt, qui si vedono · MICROFONO = SOLO della traccia attiva, ripremi = tolto (serve PLACCA collegata; led del microfono acceso)<br>
- LEVETTA SX → apre il filtro, ← lo chiude · LEVETTA DX → riverbero, ↑ delay · al rilascio tornano com'erano<br>
- PLACCA premuta = GLOBALE · due dita = riverbero/delay · □ stutter · L1 shift · R1 tenuto = latch<br>
+ CROCE ▲ = SOLO della traccia attiva (ripremi = tolto; led del microfono acceso) · ▼ = MUTE della traccia attiva · ◀ ▶ tenute = scorrono sempre più veloci · i mute si fanno anche dal Takt e cliccando led o M del tasto (Maiusc = mute di pattern)<br>
+ LEVETTA SX → apre il filtro, ← lo chiude · al rilascio torna com'era<br>
+ PLACCA premuta = GLOBALE · due dita: ← → delay, ↑ ↓ riverbero, dal valore attuale, staccando tornano com'erano · □ stutter · L1 shift · R1 tenuto = latch<br>
  MACHINE: ‹ › sul tasto della traccia (ONE WRP STR RPI SLC GRD), rack e controller seguono la machine della traccia attiva · STR/RPI: □ riparte dal punto del loop · SLC/GRD: □ stutter sulla slice che suona · ○ scende di tono · CREATE reverse · L3 si stringe · △ delay · R2 riverbero · L1 più lento · R1 più veloce<br>
- <b style="font-weight:normal;color:var(--fg)">LIBERI PER IMPARA</b>: ✕, OPTIONS, levetta SX ↑ e ↓, levetta DX ← e ↓ (ogni direzione è un comando a sé)</div>
+ <b style="font-weight:normal;color:var(--fg)">LIBERI PER IMPARA</b>: ✕, OPTIONS, levetta SX ↑ e ↓, levetta DX in tutte le direzioni (ogni direzione è un comando a sé)</div>
  <div id="maps"></div>
 </div></div>
 <div id="set"><div id="setIn">
@@ -285,7 +285,7 @@ const S={
   vc:{}, // canale -> {cc: valore conosciuto}
   maps:store.get('maps',[]), // collegamenti Impara
   bUrl:store.get('bUrl','ws://127.0.0.1:8765'),
-  bBase:store.get('bBase','auto'),baseSeen:null,
+  bBase:store.get('bBase','auto'),baseSeen:store.get('baseSeen',null),
   thr:store.get('thr',30),
   sendOnConn:store.get('sendOnConn',true),
   bars:store.get('bars',4),
@@ -296,6 +296,8 @@ const S={
   stMute:store.get('stMute',false)
 };
 S.mc.forEach(m=>{if(m.m==='SLICE')m.m='SLC'});
+/* croce ↑↓ ora fisse (solo/mute): tolgo i vecchi collegamenti Impara su quei tasti */
+if(S.maps.some(M=>M.src.k==='bt'&&(M.src.i===12||M.src.i===13))){S.maps=S.maps.filter(M=>!(M.src.k==='bt'&&(M.src.i===12||M.src.i===13)));store.set('maps',S.maps)}
 const PAGES={
   TRIG:[['NOTE',3],['VEL',4],['LEN',5],['F.TRG',13],['L.TRG',14],['—',-1],['—',-2],['—',-3]],
   SRC:[['TUNE',16],['PLAY',17],['SLOT',19],['BANK',24],['E',20],['F',21],['G',22],['LEV',23]],
@@ -331,7 +333,7 @@ function buildPages(){
       WH.acc+=e.deltaY*(EN(cc)?1/40:e.shiftKey?1:0.25);st=Math.trunc(WH.acc);WH.acc-=st;if(!st)return;
     }
     const v=Math.max(0,Math.min(mx,cur+st));if(v===cur)return;
-    globMirror(S.ch[t],cc,v,getV(S.ch[t],cc));setV(S.ch[t],cc,v);sendCC(S.ch[t],cc,v);S.page=c.dataset.p;renderGrid();flashCell(cc);
+    globMirror(S.ch[t],cc,v,getV(S.ch[t],cc));setV(S.ch[t],cc,v);sendCC(S.ch[t],cc,v);S.page=c.dataset.p;renderGrid();
   },{passive:false});
 }
 const WH={last:0,prev:0,dec:0,inert:false,acc:0,cc:-1};
@@ -358,7 +360,7 @@ function renderGrid(){
   document.querySelectorAll('.cell').forEach(c=>{const cc=PAGES[c.dataset.p][+c.dataset.i][1];const v=getV(S.ch[t],cc),tx=fmt(cc,v);const ms=S.maps.filter(M=>M.dst.ch===S.ch[t]&&M.dst.cc===cc),ml=ms.map(M=>srcName(M.src)).join(' ');c.classList.toggle('mp',ms.length>0);c.querySelectorAll('span').forEach(e=>e.textContent=tx);c.querySelectorAll('em').forEach(e=>e.textContent=ml);c.querySelector('.k').style.clipPath=fillClip(cc,v);const nm=cellName(c.dataset.p,+c.dataset.i);c.querySelectorAll('.l>i').forEach(e=>e.textContent=nm)});
   $('hTag').textContent='T'+(t+1);$('hName').textContent=S.names[t];$('hCh').textContent=S.ch[t]?'CH '+S.ch[t]:'NESSUN CANALE';
 }
-function flashCell(cc){return;const pc=CC2CELL[cc];if(!pc)return;const c=document.querySelector(`.cell[data-p="${pc[0]}"][data-i="${pc[1]}"]`);c.classList.remove('fl');void c.offsetWidth;c.classList.add('fl')}
+function flashCell(cc){const pc=CC2CELL[cc];if(!pc)return;const c=document.querySelector(`.cell[data-p="${pc[0]}"][data-i="${pc[1]}"]`);c.classList.remove('fl');void c.offsetWidth;c.classList.add('fl')}
 
 const keyEls=[];
 function buildKeys(){
@@ -371,6 +373,7 @@ function buildKeys(){
   k.onclick=e=>{
     const d=e.target.closest('.key');if(!d)return;const t=+d.dataset.t;
     if(e.target.closest('.sb')){setSolo(t);return}
+    if(e.target.closest('.mb,.led')){if(!S.ch[t]){ok('T'+(t+1)+' senza canale');return}if(e.shiftKey)setPM(t,!S.pm[t],true);else setGM(t,!S.gm[t],true);return}
     const ar=e.target.closest('.mc i');if(ar){stepMach(t,+ar.dataset.d);return}
     setHand(t);
   };
@@ -446,7 +449,7 @@ function pickPorts(){
   const ni=find(midi.inputs,store.get('inId',null)),no=find(midi.outputs,store.get('outId',null));
   const changed=no&&(!outP||no.id!==outP.id);
   if(inP&&inP!==ni)inP.onmidimessage=null;
-  inP=ni;outP=no;if(inP)inP.onmidimessage=onMidi;
+  inP=ni;outP=no;if(inP){inP.onmidimessage=onMidi;if(inP.connection!=='open')inP.open().catch(()=>{})}
   $('mDot').className='dot'+(inP&&outP?' ok':inP||outP?' wait':'');
   $('mName').textContent=outP?outP.name:inP?inP.name:'nessuna porta';
   fillPorts();
@@ -682,7 +685,7 @@ function stutterTick(){
       mcStUI();
     }
     ST.note=+$('stNote').value||60;
-    if(FXA.has('RPD')){if(ST.tBase==null)ST.tBase=getV(ch,16)??64;const v=Math.max(0,ST.tBase-ST.k);setV(ch,16,v);sendCC(ch,16,v)}
+    if(FXA.has('RPD')){if(ST.tBase==null){const k=getV(ch,16);ST.tBase=k??64;if(k==null)ok('TUNE NON CONOSCIUTO: PARTO DA 0 (gira TUNE sul Takt una volta)')}const v=Math.max(4,Math.min(124,ST.tBase-ST.k));setV(ch,16,v);sendCC(ch,16,v)}
     if(FXA.has('RPS'))gp=Math.max(5,gp*Math.pow(0.82,ST.k));
   }else{
     if(isLoop(t)&&ST.k===0){ /* Stretch/Repitch: START (CC 20, 0–120) = punto del loop quando hai premuto */
@@ -755,9 +758,11 @@ function bridgeConnect(){
   $('bDot').className='dot wait';$('bName').textContent='collego…';
   try{ws=new WebSocket(S.bUrl)}catch(e){bridgeRetry();return}
   ws.onopen=()=>{$('bDot').className='dot ok';$('bName').textContent='collegato'};
-  ws.onmessage=e=>onBridge(e.data);
+  ws.onmessage=e=>{W.bmsg=performance.now();onBridge(e.data)};
   ws.onclose=()=>bridgeRetry();ws.onerror=()=>{};
 }
+/* ponte collegato ma zitto da più di 3 s: lo dico (di solito Overbridge o la scheda audio del Takt si sono scollegati: riavvia il ponte) */
+setInterval(()=>{if(ws&&ws.readyState===1){const q=performance.now()-(W.bmsg||0)>3000;$('bDot').className='dot '+(q?'wait':'ok');$('bName').textContent=q?'collegato · nessun audio':'collegato'}},1000);
 function bridgeRetry(){$('bDot').className='dot';$('bName').textContent='spento';ws=null;wsTimer=setTimeout(bridgeConnect,2000)}
 function bridgeSend(o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))}
 function arrOf(m){for(const k of['tracks','tr','trk','hits','h','lv','levels','l','v','t','data','d'])if(Array.isArray(m[k]))return m[k];for(const k in m)if(Array.isArray(m[k]))return m[k];return null}
@@ -774,15 +779,22 @@ function onBridge(raw){
     if(!a){const n=m.track??m.tr??m.n;if(typeof n==='number')a=[n]}
     if(!a)return;
     if(a.length===16&&a.every(x=>x===0||x===1||typeof x==='boolean')){a.forEach((x,i)=>{if(x)flash(i)});return}
-    if(S.bBase==='auto'){if(a.includes(0))S.baseSeen=0;else if(a.includes(16))S.baseSeen=1;showBase()}
+    if(S.bBase==='auto'){
+      if(a.includes(0))setBaseSeen(0);else if(a.includes(16))setBaseSeen(1);
+      else if(BV.lv&&now-BV.t<200){a.forEach(x=>{if(typeof x==='number'&&x>=1&&x<=15){BV.s0+=+BV.lv[x]||0;BV.s1+=+BV.lv[x-1]||0;BV.n++}});
+        if(BV.n>=12&&S.baseSeen==null){if(BV.s1>BV.s0*1.5)setBaseSeen(1);else if(BV.s0>BV.s1*1.5)setBaseSeen(0)}}
+      showBase()}
     const b=base();a.forEach(x=>{const t=(typeof x==='object'&&x)?(x.t??x.track??x.n):x;if(typeof t==='number')flash(t-b)});
   }else if(ty==='lv'||ty==='levels'||ty==='l'){
     let a=arrOf(m);if(!a)return;
     if(a.length===21)a=a.slice(1,17);else if(a.length>16&&a.length%2===0&&a.length>=34)a=a.slice(2,34).filter((_,i)=>i%2===0);
+    BV.lv=a;BV.t=now;
     const mx=Math.max(1,...a.map(Number).filter(x=>isFinite(x)));const sc=mx>1.5?(mx>2?127:1):1;
     for(let i=0;i<16;i++){const v=+a[i]||0;const p=Math.min(100,(sc===127?v/127:v)*100);keyEls[i].querySelector('.lv i').style.width=p+'%'}
   }
 }
+const BV={lv:null,t:0,s0:0,s1:0,n:0}; /* indovina se il ponte conta le tracce da 0 o da 1 confrontando colpi e livelli */
+function setBaseSeen(b){if(S.baseSeen!==b){S.baseSeen=b;store.set('baseSeen',b)}}
 function showBase(){$('bBaseNow').textContent=S.bBase==='auto'?(S.baseSeen==null?'(per ora da 0)':'(visto: da '+S.baseSeen+')'):''}
 
 /* ---------- valori conosciuti ---------- */
@@ -791,9 +803,9 @@ function setV(ch,cc,v){(S.vc[ch]||(S.vc[ch]={}))[cc]=v}
 
 /* ---------- controller (DualSense) + IMPARA ---------- */
 /* tasti dell'app che Impara non usa: □ stutter, croce ←→ traccia, L1 shift, R1 latch, placca globale (microfono = solo, via WebHID).
-   ✕ e OPTIONS sono liberi per Impara. Levette: L→ L← filtro, R→ riverbero, R↑ delay; libere L↑ L↓ R← R↓ */
-const BUILTIN=[2,4,5,14,15,17];
-const AXD={'0:1':1,'0:-1':1,'2:1':1,'3:1':1}; // direzioni delle levette già usate dall'app
+   ✕ e OPTIONS sono liberi per Impara. Croce ↑ solo, ↓ mute. Levette: L→ L← filtro; libere L↑ L↓ e tutta la levetta destra */
+const BUILTIN=[2,4,5,12,13,14,15,17];
+const AXD={'0:1':1,'0:-1':1}; // direzioni delle levette già usate dall'app
 const BTN=['✕','○','□','△','L1','R1','L2','R2','CREATE','OPT','L3','R3','↑','↓','←','→','PS','PAD'];
 const AXN=['L↔','L↕','R↔','R↕'],AXDIR={'0:1':'L →','0:-1':'L ←','1:1':'L ↑','1:-1':'L ↓','2:1':'R →','2:-1':'R ←','3:1':'R ↑','3:-1':'R ↓'};
 function srcName(s){return s.k==='ax'?(s.d?AXDIR[s.i+':'+s.d]:AXN[s.i]):BTN[s.i]||('B'+s.i)}
@@ -855,22 +867,29 @@ function tpReport(ev){
   const c=dv.getUint8(o),on=!(c&0x80)&&!(dv.getUint8(o+4)&0x80); // due dita sulla placca
   if(on){TP.x=Math.min(1,(dv.getUint8(o+1)|((dv.getUint8(o+2)&15)<<8))/1919);TP.y=Math.min(1,((dv.getUint8(o+2)>>4)|(dv.getUint8(o+3)<<4))/1079)}
   if(on!==TP.on||on&&performance.now()-TP.t>80){TP.t=performance.now();TP.on=on;tpUI()}else TP.on=on;
-  /* tasto microfono (Chrome non lo dà al controller): premuto = solo della traccia attiva */
-  const mo=id===1?9:10;if(dv.byteLength>mo){const m=!!(dv.getUint8(mo)&4);if(m&&!TP.mic&&!LRN.on)setSolo(S.hand);TP.mic=m}
+  /* tasto microfono: per ora libero */
+  const mo=id===1?9:10;if(dv.byteLength>mo)TP.mic=!!(dv.getUint8(mo)&4); /* microfono: libero */
 }
 /* led del microfono acceso quando c'è un solo (solo via USB) */
 function micLed(on){const d=TP.dev;if(!d||!d.opened)return;try{const r=new Uint8Array(47);r[1]=1;r[8]=on?1:0;d.sendReport(2,r).catch(()=>{})}catch(e){}}
-/* due dita sulla placca: X = riverbero, Y (verso l'alto) = delay; dita alzate = tornano a zero */
+/* due dita sulla placca: si parte dal valore attuale; → più delay, ← meno; ↑ più riverbero, ↓ meno.
+   Tutta la larghezza (o altezza) della placca = 127. Dita alzate = tornano al valore di prima */
 function tpTick(click){
   const e=EFX.find(x=>x.k==='xy'),a=FXA.get(e.c);
   if(TP.on&&!click&&!LRN.on){
-    const b=a||fxStart(e,false,'tp');if(b.src!=='tp')return;
-    const ax=TP.x,ay=1-TP.y;b.amt=Math.max(ax,ay);
-    b.dst.forEach(d=>{const k=d[1]===85?ax:ay;const v=Math.round(d[3]+(d[2]-d[3])*k);if(v!==d[4]){d[4]=v;setV(d[0],d[1],v);sendCC(d[0],d[1],v)}});
+    let b=a;if(!b){b=fxStart(e,false,'tp');b.x0=TP.x;b.y0=TP.y}if(b.src!=='tp')return;
+    const dx=TP.x-b.x0,dy=b.y0-TP.y;b.amt=Math.min(1,Math.max(Math.abs(dx),Math.abs(dy))*2);
+    b.dst.forEach(d=>{const k=d[1]===84?dx:dy*1.8;const v=Math.max(0,Math.min(127,Math.round(d[3]+k*127)));if(v!==d[4]){d[4]=v;setV(d[0],d[1],v);sendCC(d[0],d[1],v)}});
     updateRack();
   }else if(a&&a.src==='tp')fxStop(e);
 }
-const GP={prev:[],ax:[0,0,0,0],on:null,pt0:0,ptSaved:false};
+const GP={prev:[],ax:[0,0,0,0],on:null,pt0:0,ptSaved:false,rep:{}};
+/* freccia tenuta: un passo subito, poi dopo 350 ms ripete, sempre più veloce (da 160 a 45 ms) */
+function padRepeat(i,on,d){const r=GP.rep;const n=performance.now();
+  if(!on){delete r[i];return}
+  if(!r[i]){r[i]={t0:n,next:n+350};setHand(S.hand+d);return}
+  if(n>=r[i].next){setHand(S.hand+d);const k=Math.min(1,(n-r[i].t0-350)/1500);r[i].next=n+160-115*k}}
+function muteHand(){const t=S.hand;if(!S.ch[t]){ok('T'+(t+1)+' senza canale: niente mute');return}setGM(t,!S.gm[t],true);ok((S.gm[t]?'MUTE ':'TOLTO MUTE ')+'T'+(t+1))}
 function pollPad(){
   const pads=navigator.getGamepads?navigator.getGamepads():[];const p=[...pads].find(x=>x);
   if(p){
@@ -878,7 +897,7 @@ function pollPad(){
     const down=i=>pressed(i)&&!((pr[i]||0)>0.5),up=i=>!pressed(i)&&(pr[i]||0)>0.5;
     const sm=sliceMode(),latch=!sm&&pressed(5),shift=!sm&&pressed(4);
     const ax=[0,1,2,3].map(i=>{const v=p.axes[i]||0;return Math.abs(v)<0.12?0:v});
-    if(!LRN.on){if(down(14))setHand(S.hand-1);if(down(15))setHand(S.hand+1);if(down(17))setGlob(!S.glob);
+    if(!LRN.on){padRepeat(14,pressed(14),-1);padRepeat(15,pressed(15),1);if(down(12))setSolo(S.hand);if(down(13))muteHand();if(down(17))setGlob(!S.glob);
 if(sm){if(down(4))stepDiv(-1);if(down(5))stepDiv(1)}
 fxPad(b,pr,shift,latch);stickFx(ax)}
     if(LRN.on){
@@ -955,13 +974,11 @@ const EFX=[
  {c:'WSH',n:'WASH',k:'bt',b:3,sh:1,p:[['t',85,127],['t',89,0]]},
  {c:'REV',n:'REVERSE',k:'bt',b:1,sh:1,p:[['t',17,0],['t',85,100]]},
  {c:'GAT',n:'GATE',k:'tr',b:7,sh:1,p:[['t',119,127,64]],need:'LFO2 → VOL'},
- {c:'STP',n:'TAPE STOP',k:'tr',b:6,sh:1,p:[['t',16,40,64]]},
+ {c:'STP',n:'TAPE STOP',k:'tr',b:6,sh:1,p:[['t',16,-24,64,1]]},
  {c:'WRP',n:'WERP SHUFFLE',k:'bt',b:10,sh:1,p:[['t',21,2],['t',20,0]]},
  {c:'WOB',n:'NASTRO',k:'bt',b:11,sh:1,p:[['t',86,80]],need:'LFO3 → TUNE'},
  {c:'FLT',n:'FILTRO · LEVETTA SX: → APRE, ← CHIUDE',k:'ax',a:0,bi:1,lo:0,lab:'L ← →',p:[['t',74,127]]},
- {c:'RVB',n:'RIVERBERO · LEVETTA DX →',k:'ax',a:2,lab:'R →',p:[['t',85,127]]},
- {c:'DLY',n:'DELAY · LEVETTA DX ↑',k:'ax',a:3,lab:'R ↑',p:[['t',84,127]]},
- {c:'XY',n:'DUE DITA SULLA PLACCA · → REV ↑ DLY',k:'xy',b:17,sh:0,lab:'2 DITA',p:[['t',85,127,0],['t',84,127,0]]}];
+ {c:'XY',n:'DUE DITA SULLA PLACCA · ← → DELAY · ↑ ↓ RIVERBERO (DA DOVE ERI, AL RILASCIO TORNA)',k:'xy',b:17,sh:0,lab:'2 DITA',p:[['t',84,127],['t',85,127]]}];
 /* valore a cui tornare se l'app non conosce ancora quello vero (gira la manopola sul Takt una volta e lo impara) */
 const DEFT={74:127,75:0,57:0,85:0,84:0,26:0,16:64,89:100,54:0,55:0,109:64,119:64,86:64,17:3,20:0,21:0},DEFF={24:64,22:0,23:64};
 function ctlName(e){return e.lab||(e.sh?'L1+':'')+BTN[e.b]}
@@ -974,9 +991,9 @@ function fxStart(e,lat,src){
   const a={dst:[],amt:0,lat:!!lat,src,tg:[]};FXA.set(e.c,a);
   if(e.k==='st')stutterHold(e.c,true);
   a.tg=fxTargets(e);
-  e.p.forEach(([w,cc,v,rest])=>{
+  e.p.forEach(([w,cc,v,rest,rel])=>{
     const chs=w==='f'?[S.fxCh]:a.tg.map(t=>S.ch[t]);
-    chs.forEach(ch=>{const k=getV(ch,cc),b=rest!=null?(e.g&&k!=null?k:rest):k;a.dst.push([ch,cc,v,b??(w==='f'?DEFF[cc]:DEFT[cc])??0,-1])});
+    chs.forEach(ch=>{const k=getV(ch,cc),b=k??rest??(w==='f'?DEFF[cc]:DEFT[cc])??0;a.dst.push([ch,cc,rel?Math.max(4,Math.min(124,b+v)):v,b,-1])});
   });
   activeUI();return a;
 }
@@ -1095,7 +1112,7 @@ function buildSettings(){
   $('barsIn').value=S.bars;$('barsIn').oninput=e=>{S.bars=Math.max(1,Math.min(8,+e.target.value||4));store.set('bars',S.bars);buildPat()};
   $('fxCh').value=S.fxCh;$('fxCh').oninput=e=>{S.fxCh=+e.target.value||15;store.set('fxCh',S.fxCh)};
   $('bUrl').value=S.bUrl;$('bUrl').onchange=e=>{S.bUrl=e.target.value.trim();store.set('bUrl',S.bUrl);bridgeConnect()};
-  $('bBase').value=S.bBase;$('bBase').onchange=e=>{S.bBase=e.target.value;store.set('bBase',S.bBase);showBase()};
+  $('bBase').value=S.bBase;$('bBase').onchange=e=>{S.bBase=e.target.value;store.set('bBase',S.bBase);if(S.bBase==='auto'){S.baseSeen=null;store.set('baseSeen',null);Object.assign(BV,{s0:0,s1:0,n:0})}showBase()};
   $('sendOnConn').checked=S.sendOnConn;$('sendOnConn').onchange=e=>{S.sendOnConn=e.target.checked;store.set('sendOnConn',S.sendOnConn)};
   $('selIn').onchange=e=>{store.set('inId',e.target.value);pickPorts()};
   $('selOut').onchange=e=>{store.set('outId',e.target.value);pickPorts()};
