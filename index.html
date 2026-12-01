@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=VT323&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0b0b0b;--fg:#f2f2f2;--dim:#7a7a7a;--line:#2b2b2b;--green:#3fbf4a;--mag:#ff2fd0;--acc:#ff8a1f;--off:#1f1f1f;--red:#ff2a2a;--cyan:#2ad4ff}
+:root{--lab:64px;--bg:#0b0b0b;--fg:#f2f2f2;--dim:#7a7a7a;--line:#2b2b2b;--green:#3fbf4a;--mag:#ff2fd0;--acc:#ff8a1f;--off:#1f1f1f;--red:#ff2a2a;--cyan:#2ad4ff}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#000;color:var(--fg);font-family:'Silkscreen',monospace}
 button,select,input{font-family:inherit;color:var(--fg)}
@@ -120,11 +120,12 @@ body.solo #scr{border-color:var(--cyan);box-shadow:0 0 22px rgba(42,212,255,.3)}
 input[type=range]{width:100%;accent-color:var(--fg)}
 #raw{font-family:'VT323';font-size:15px;color:#9a9a9a;word-break:break-all;max-height:48px;overflow:hidden;line-height:1}
 /* keys */
-#keysWrap{border-top:2px solid var(--line);background:#000;padding:8px 20px 10px;display:flex;flex-direction:column;gap:6px}
+#keysWrap{border-top:2px solid var(--line);background:#000;padding:8px 36px 10px calc(36px + var(--lab) + 6px);display:flex;flex-direction:column;gap:6px}
 #leg{display:flex;gap:16px;font-size:12px;color:var(--dim);align-items:center;flex-wrap:wrap}
 #leg span{display:flex;gap:5px;align-items:center}
 #leg i{width:10px;height:4px;display:inline-block}
 #keys{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:6px;height:156px}
+#leg{margin-left:calc(-1 * (16px + var(--lab) + 6px))}
 .key{display:flex;flex-direction:column;align-items:center;gap:2px;padding:0 0 5px;background:#111;border:2px solid #262626;border-radius:4px;min-width:0;cursor:pointer;user-select:none;position:relative}
 .key.hand{background:#1a0f0f;border-color:var(--red);box-shadow:0 0 12px 2px rgba(255,42,42,.5),0 0 28px rgba(255,42,42,.22)}
 .led{width:100%;height:9px;background:var(--off);border-radius:2px 2px 0 0;transition:background .08s}
@@ -149,8 +150,8 @@ input[type=range]{width:100%;accent-color:var(--fg)}
 .key .bt span{flex:1;text-align:center;font-size:11px;line-height:17px;border:1px solid #3a3a3a;background:#000;color:#9a9a9a}
 .key .bt .mb.on{background:#3a3a3a;border-color:#5a5a5a;color:var(--fg)}
 .key .bt .sb.on{background:var(--cyan);border-color:var(--cyan);color:#002a33;box-shadow:0 0 8px rgba(42,212,255,.5)}
-/* rack effetti */
-#rack{padding:6px 20px 4px;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px}
+/* rack effetti: una riga sottile sotto la battuta, solo il codice; arancione = tenuto, pieno = resta acceso */
+#rack{padding:8px 20px 0;display:flex;gap:3px}
 .fx{background:#111;border:2px solid #262626;border-radius:4px;padding:6px 8px;display:flex;flex-direction:column;gap:4px;cursor:pointer;user-select:none;min-width:0;touch-action:none}
 .fx .fh{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .fx .fc{font-family:'VT323';font-size:28px;line-height:.8}
@@ -163,6 +164,44 @@ input[type=range]{width:100%;accent-color:var(--fg)}
 .fx.on .fc,.fx.on svg{color:var(--acc)}
 .fx.lat .fk::after{content:' ●'}
 #mx{display:none;padding:6px 20px 4px}
+/* riga effetti sottile */
+#rack .fx{flex:1 1 0;padding:0 2px;border-width:1px;border-radius:2px;gap:0;background:#111}
+#rack .fx .fh{justify-content:center}
+#rack .fx svg,#rack .fx .fk{display:none}
+#rack .fx .fc{font-family:'Silkscreen',monospace;font-size:11px;line-height:18px;color:#7a7a7a;white-space:nowrap;overflow:hidden}
+#rack .fx.on{box-shadow:none}#rack .fx.on .fc{color:var(--acc)}
+#rack .fx.lat{background:var(--acc);border-color:var(--acc)}#rack .fx.lat .fc{color:#2a1400}
+#rack .fx.lat .fk::after{content:none}
+/* banco: 16 colonne allineate ai tasti traccia */
+#scrHd{flex-wrap:wrap}
+#pages{display:flex;gap:4px;margin-left:12px}
+#pages button{font-size:12px;padding:2px 9px;border-width:1px;color:#7a7a7a;background:#000}
+#pages button.on{border-color:var(--fg);color:var(--fg)}
+body.vmx #pages{display:none}
+#scrHint{margin-left:auto;color:var(--dim);font-size:11px}
+#vwS button{font-size:11px;padding:3px 8px;border-width:1px;color:#9a9a9a;background:#000}
+#vwS button.on{background:var(--fg);color:#000;border-color:var(--fg)}
+#grid{flex:1;display:grid;grid-template-columns:var(--lab) repeat(16,minmax(0,1fr));gap:6px}
+#grid.gpg{grid-auto-rows:minmax(58px,1fr)}
+#grid.gmx{grid-auto-rows:9px;row-gap:2px}
+#grid .pl,#grid .pgl{font-weight:normal;font-size:13px;color:var(--dim);display:flex;align-items:center;grid-column:1}
+#grid .pgl{font-size:12px}
+#grid .gap{grid-column:1 / -1;height:4px}
+#grid.gpg .cell{border-color:#333}
+#grid .cell.hc{border-color:var(--red)}
+#grid .cell.mt{opacity:.4}
+#grid .cell .l i{font-size:11px}
+#grid .cell span{font-size:clamp(12px,1.1vw,18px)}
+#grid.gpg .cell.unk .pi{width:20px;height:20px}
+#grid.gpg .cell:not(.unk) .pi{width:9px;height:9px;right:3px;top:3px}
+#grid .mxc{border:0;background:#141414;overflow:hidden}
+#grid .mxc .b{position:absolute;top:0;bottom:0;background:rgba(242,242,242,.55)}
+#grid .mxc.unk{background:#0d0d0d}
+#grid .mxc.hc{background:#2a1010}#grid .mxc.hc .b{background:rgba(255,190,190,.75)}
+#grid .mxc.act{outline:1px solid var(--acc);outline-offset:0}
+#grid .mxc.act .b{background:var(--acc)}
+#grid .mxc.mp{outline:0}
+
 body.lrn #rack{display:none}body.lrn #mx{display:block}
 .mxr{display:grid;grid-template-columns:190px 74px repeat(16,minmax(0,1fr)) 70px;gap:3px;align-items:center;margin-bottom:3px;font-size:12px}
 .mxr .fc{font-family:'VT323';font-size:24px;line-height:.8;display:flex;align-items:center;gap:6px}
@@ -222,20 +261,21 @@ body.slm #fxs>.lb:first-child{color:var(--acc)}body.slm #mcs{border-left:3px sol
   <span><span class="lb">PONTE</span><i class="dot" id="bDot"></i><span id="bName">spento</span></span>
   <span><span class="lb">BPM</span><span class="big" id="bpm">---.-</span><span class="big" id="pos" style="font-size:20px;color:var(--dim)">000:0</span><span id="run" style="color:var(--dim)">■</span></span>
    <span><button id="pzB" title="Pezzi: salva e carica i valori del Takt">PEZZO <b id="pzN" style="font-weight:normal">—</b> ▾</button></span>
+   <span id="vwS"><span class="lb">VISTA</span><button id="vwP" title="Una pagina alla volta, tutte le 16 tracce (la pagina segue la manopola che giri sul Takt)">PAGINA</button><button id="vwM" title="Tutti i parametri di tutte le tracce, a barrette (passa col mouse per leggere il valore)">MATRICE</button></span>
    <span><button id="globB" title="Modalità globale (clic sulla placca del controller): tutto va su tutte le tracce, L2 = passa basso, R2 = passa alto; spegnendola torna tutto com'era">☰ GLOBALE</button></span>
   <span class="r"><button id="verB" title="Controlla che tutte le impostazioni del Takt e dell'app siano giuste">✓ VERIFICA</button><button id="lrnB">● IMPARA</button><button id="syncB" title="Manda al Takt lo stato dei mute che vedi qui (l'app li ricorda tra un avvio e l'altro)">INVIA MUTE</button><button id="setB" title="Impostazioni" style="font-size:15px">⚙</button></span>
  </div>
 
  <div id="warn"></div>
  <div id="pat"><div id="patN"><span class="lb">BATTUTA</span><span id="patBar">1</span><span id="patOf">/4</span><span id="patSub">· 1 · 1</span></div><div id="pgs"></div></div>
- <div id="mid">
-  <div id="scr">
-   <div id="scrHd"><span id="hTag">T1</span><span id="hName">T1</span><span id="hCh" style="color:var(--dim)">CH 1</span><span style="margin-left:auto;color:var(--dim)">LA TRACCIA SEGUE LA MANOPOLA CHE GIRI SUL TAKT · ◀ ▶ SUL CONTROLLER · ROTELLA SU UNA CASELLA = MANDA CC</span></div>
-   <div id="grid" style="flex:1;display:flex;flex-direction:column;gap:6px"></div>
-  </div>
- </div>
  <div id="rack"></div>
  <div id="mx"></div>
+ <div id="mid">
+  <div id="scr">
+   <div id="scrHd"><span id="hTag">T1</span><span id="hName">T1</span><span id="hCh" style="color:var(--dim)">CH 1</span><div id="pages"></div><span id="scrHint">LA PAGINA SEGUE LA MANOPOLA CHE GIRI SUL TAKT · CLIC SU UNA COLONNA = TRACCIA ATTIVA · ROTELLA SU UNA CASELLA = MANDA CC</span></div>
+   <div id="grid"></div>
+  </div>
+ </div>
  <div id="fxs">
   <span class="lb">RPT · STUTTER</span>
   <div class="seg" id="divs"></div>
@@ -308,7 +348,7 @@ const store={get(k,d){try{const v=localStorage.getItem('dv.'+k);return v==null?d
 
 /* ---------- stato ---------- */
 const S={
-  hand:0,page:'FLTR',
+  hand:0,page:'FLTR',view:store.get('view','page'), // vista del banco: 'page' = una pagina per 16 tracce, 'mx' = matrice completa
   ch:store.get('ch',[1,2,3,4,5,6,7,8,9,10,11,12,13,0,0,16]),
   fxCh:store.get('fxCh',15),
   names:store.get('names',Array.from({length:16},(_,i)=>'T'+(i+1))),
@@ -343,13 +383,38 @@ const CC2CELL={};Object.entries(PAGES).forEach(([p,a])=>a.forEach(([k,cc],i)=>CC
 const DIVS=[['1/4',24],['1/8',12],['1/8T',8],['1/16',6],['1/16T',4],['1/32',3]];
 
 /* ---------- interfaccia ---------- */
+/* banco: vista PAGINA (una pagina, 16 tracce in colonna sopra i tasti) o MATRICE (tutte le pagine, barrette) */
+const GB={view:'',page:''};
+function cellHTML(p,i,t){const [k,cc]=PAGES[p][i];
+  return `<div class="cell${BIP.has(cc)?' bip':''}${DRAW[cc]?' draw':''}" data-p="${p}" data-i="${i}" data-t="${t}" style="grid-column:${t+2}" title="T${t+1} · ${k} · CC ${cc}"><i class="ax"></i>${cc>=0?`<i class="pi">${picon(cc)}</i>`:''}${DRAW[cc]?'<svg class="cv" preserveAspectRatio="none"></svg>':''}<div class="l w"><i>${k}</i><span>--</span><em></em></div><div class="l k"><i>${k}</i><span>--</span><em></em></div></div>`}
+function buildGrid(){
+  const g=$('grid');GB.view=S.view;GB.page=S.page;g.className=S.view==='mx'?'gmx':'gpg';
+  document.body.classList.toggle('vmx',S.view==='mx');
+  $('vwP').classList.toggle('on',S.view!=='mx');$('vwM').classList.toggle('on',S.view==='mx');
+  let h='';
+  if(S.view==='mx'){
+    let r=1;Object.entries(PAGES).forEach(([p,a])=>{
+      h+=`<b class="pgl" data-p="${p}" style="grid-row:${r} / span ${a.length}">${p}</b>`;
+      a.forEach(([k,cc],i)=>{for(let t=0;t<16;t++)h+=`<div class="cell mxc" data-p="${p}" data-i="${i}" data-t="${t}" style="grid-column:${t+2};grid-row:${r+i}"><i class="b"></i></div>`});
+      r+=a.length;h+=`<i class="gap" style="grid-row:${r}"></i>`;r++;});
+  }else{
+    PAGES[S.page].forEach(([k,cc],i)=>{h+=`<b class="pl" style="grid-row:${i+1}">${k}</b>`;for(let t=0;t<16;t++)h+=cellHTML(S.page,i,t).replace('style="grid-column:',`style="grid-row:${i+1};grid-column:`)});
+  }
+  g.innerHTML=h;
+}
 function buildPages(){
-  $('grid').innerHTML=Object.entries(PAGES).map(([p,a])=>`<div class="row" data-r="${p}"><b>${p}</b>${a.map(([k,cc],i)=>`<div class="cell${BIP.has(cc)?' bip':''}${DRAW[cc]?' draw':''}" data-p="${p}" data-i="${i}" title="CC ${cc}"><i class="ax"></i>${cc>=0?`<i class="pi">${picon(cc)}</i>`:''}${DRAW[cc]?'<svg class="cv" preserveAspectRatio="none"></svg>':''}<div class="l w"><i>${k}</i><span>--</span><em></em></div><div class="l k"><i>${k}</i><span>--</span><em></em></div></div>`).join('')}</div>`).join('');
-  $('grid').addEventListener('click',e=>{const c=e.target.closest('.cell');if(!c||!LRN.on||PAGES[c.dataset.p][+c.dataset.i][1]<0)return;learnDst({ch:S.ch[S.hand],cc:PAGES[c.dataset.p][+c.dataset.i][1]})});
+  $('pages').innerHTML=Object.keys(PAGES).map(p=>`<button data-p="${p}">${p}</button>`).join('');
+  $('pages').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.page=b.dataset.p;renderGrid()};
+  const vw=v=>{S.view=v;store.set('view',v);renderGrid()};
+  $('vwP').onclick=()=>vw('page');$('vwM').onclick=()=>vw('mx');
+  $('grid').addEventListener('click',e=>{const c=e.target.closest('.cell');if(!c)return;const t=+c.dataset.t;
+    if(!LRN.on){if(t!==S.hand)setHand(t);return}
+    if(PAGES[c.dataset.p][+c.dataset.i][1]<0)return;learnDst({ch:S.ch[t],cc:PAGES[c.dataset.p][+c.dataset.i][1]})});
   $('grid').addEventListener('wheel',e=>{
     const c=e.target.closest('.cell');if(!c)return;e.preventDefault();
     const [k,cc]=PAGES[c.dataset.p][+c.dataset.i];if(cc<0)return;
-    const t=S.hand;if(LRN.on){learnDst({ch:S.ch[t],cc});return}
+    const t=+c.dataset.t;if(LRN.on){learnDst({ch:S.ch[t],cc});return}
+    const EN=c=>window.EN(c,t);
     /* due dita sul trackpad del Mac: verso l'alto = più, verso il basso = meno; i parametri a scelta vanno a scatti */
     if(e.deltaY===0)return;
     const mx=EN(cc)?EN(cc).length-1:127,cur=getV(S.ch[t],cc)??(EN(cc)?0:64);
@@ -366,7 +431,7 @@ function buildPages(){
       WH.acc+=e.deltaY*(EN(cc)?1/40:e.shiftKey?1:0.25);st=Math.trunc(WH.acc);WH.acc-=st;if(!st)return;
     }
     const v=Math.max(0,Math.min(mx,cur+st));if(v===cur)return;
-    globMirror(S.ch[t],cc,v,getV(S.ch[t],cc));setV(S.ch[t],cc,v);sendCC(S.ch[t],cc,v);S.page=c.dataset.p;renderGrid();
+    globMirror(S.ch[t],cc,v,getV(S.ch[t],cc));setV(S.ch[t],cc,v);sendCC(S.ch[t],cc,v);S.page=c.dataset.p;renderGrid();flashCell(cc,t);
   },{passive:false});
 }
 const WH={last:0,prev:0,dec:0,inert:false,acc:0,cc:-1};
@@ -375,23 +440,35 @@ const BIP=new Set([16,90,77,109]); // valori con lo zero al centro (64)
 /* CC 20–22 cambiano significato con la machine (manuale Digitakt II / midi.guide) */
 const MLAB={ONE:['START','LEN','LOOP'],WRP:['SEG','S.MOD','BARS'],STR:['START','LEN','BARS'],RPI:['START','LEN','BARS'],SLC:['SLICE','S.LEN','—'],GRD:['SLICE','S.LEN','GRID']};
 const BARS=['1','2','4','8'],MENUM={WRP:{20:['1/32','1/16','1/8'],21:['REV','R.LP','F.LP','FWD'],22:BARS},STR:{22:BARS},RPI:{22:BARS},GRD:{22:['4','8','16','32','64']}};
-function EN(cc){const m=MENUM[S.mc[S.hand].m];return m&&m[cc]||ENUM[cc]}
-function cellName(p,i){const m=S.mc[S.hand].m;return p==='SRC'&&i>=4&&i<=6&&MLAB[m]?MLAB[m][i-4]:PAGES[p][i][0]}
+function EN(cc,t=S.hand){const m=MENUM[S.mc[t].m];return m&&m[cc]||ENUM[cc]}
+function cellName(p,i,t=S.hand){const m=S.mc[t].m;return p==='SRC'&&i>=4&&i<=6&&MLAB[m]?MLAB[m][i-4]:PAGES[p][i][0]}
 const ENUM={56:['PRE','POST'],25:['PRE','POST'],13:['OFF','ON'],14:['OFF','ON'],17:['REV','R.LP','F.LP','FWD']};
-function fmt(cc,v){if(v==null)return'--';const mm=S.mc[S.hand].m;if(cc===20&&(mm==='SLC'||mm==='GRD'))return v===0?'NOTE':String(v);if(cc===22&&mm==='ONE')return v===0?'OFF':String(v);if(EN(cc))return EN(cc)[Math.min(v,EN(cc).length-1)];if(BIP.has(cc))return(v-64>0?'+':'')+(v-64);return String(v)}
+function fmt(cc,v,t=S.hand){if(v==null)return'--';const mm=S.mc[t].m;const EN=c=>window.EN(c,t);if(cc===20&&(mm==='SLC'||mm==='GRD'))return v===0?'NOTE':String(v);if(cc===22&&mm==='ONE')return v===0?'OFF':String(v);if(EN(cc))return EN(cc)[Math.min(v,EN(cc).length-1)];if(BIP.has(cc))return(v-64>0?'+':'')+(v-64);return String(v)}
 /* riempimento: da 0 al massimo dal basso; con zero al centro in orizzontale (sinistra negativi, destra positivi) */
-function fillClip(cc,v){
+function fillClip(cc,v,t=S.hand){const EN=c=>window.EN(c,t);
   if(v==null)return'inset(100% 0 0 0)';
   if(EN(cc))return `inset(${100-Math.min(v,EN(cc).length-1)/(EN(cc).length-1)*100}% 0 0 0)`;
   if(BIP.has(cc)){const d=(v-64)/64*50;return d>=0?`inset(0 ${50-d}% 0 50%)`:`inset(0 50% 0 ${50+d}%)`}
   return `inset(${100-v/127*100}% 0 0 0)`;
 }
-function renderGrid(){
+let RGq=0;
+function renderGrid(){if(!RGq)RGq=requestAnimationFrame(()=>{RGq=0;renderGridNow()})} // al massimo un disegno per fotogramma
+function renderGridNow(){
+  if(GB.view!==S.view||(S.view!=='mx'&&GB.page!==S.page))buildGrid();
   document.querySelectorAll('#pages button').forEach(b=>b.classList.toggle('on',b.dataset.p===S.page));
-  document.querySelectorAll('.row').forEach(r=>r.classList.toggle('on',r.dataset.r===S.page));
-  const t=S.hand;
-  document.querySelectorAll('.cell').forEach(c=>{const cc=PAGES[c.dataset.p][+c.dataset.i][1];const v=getV(S.ch[t],cc),tx=fmt(cc,v);const ms=S.maps.filter(M=>M.dst.ch===S.ch[t]&&M.dst.cc===cc),ml=ms.map(M=>srcName(M.src)).join(' ');c.classList.toggle('mp',ms.length>0);c.querySelectorAll('span').forEach(e=>e.textContent=tx);c.querySelectorAll('em').forEach(e=>e.textContent=ml);c.querySelector('.k').style.clipPath=fillClip(cc,v);c.classList.toggle('unk',cc>=0&&v==null);if(DRAW[cc]&&v!=null)drawCell(c,cc,t);const nm=cellName(c.dataset.p,+c.dataset.i);c.querySelectorAll('.l>i').forEach(e=>e.textContent=nm)});
-  $('hTag').textContent='T'+(t+1);$('hName').textContent=S.names[t];$('hCh').textContent=S.ch[t]?'CH '+S.ch[t]:'NESSUN CANALE';
+  const H=S.hand,mx=S.view==='mx';
+  document.querySelectorAll('#grid .cell').forEach(c=>{const t=+c.dataset.t,ch=S.ch[t],p=c.dataset.p,i=+c.dataset.i,cc=PAGES[p][i][1];const v=getV(ch,cc);
+    c.classList.toggle('hc',t===H);c.classList.toggle('mt',!!(S.gm[t]||S.pm[t])||!ch);c.classList.toggle('unk',cc>=0&&v==null);
+    const ms=S.maps.filter(M=>M.dst.ch===ch&&M.dst.cc===cc);c.classList.toggle('mp',ms.length>0);
+    if(mx){const b=c.firstChild;if(cc<0||v==null){b.style.cssText='width:0';c.title='';return}
+      const e=EN(cc,t),f=e?Math.min(v,e.length-1)/(e.length-1):v/127;
+      b.style.cssText=BIP.has(cc)?(v>=64?`left:50%;width:${(v-64)/63*50}%`:`left:${v/64*50}%;width:${(64-v)/64*50}%`):`left:0;width:${f*100}%`;
+      c.title=`T${t+1} ${S.names[t]} · ${p} ${cellName(p,i,t)} = ${fmt(cc,v,t)}`;return}
+    const tx=fmt(cc,v,t),ml=ms.map(M=>srcName(M.src)).join(' ');
+    c.querySelectorAll('span').forEach(e=>e.textContent=tx);c.querySelectorAll('em').forEach(e=>e.textContent=ml);c.querySelector('.k').style.clipPath=fillClip(cc,v,t);
+    if(DRAW[cc]&&v!=null)drawCell(c,cc,t);const nm=cellName(p,i,t);c.querySelectorAll('.l>i').forEach(e=>e.textContent=nm)});
+  actMark();
+  $('hTag').textContent='T'+(H+1);$('hName').textContent=S.names[H];$('hCh').textContent=S.ch[H]?'CH '+S.ch[H]:'NESSUN CANALE';
 }
 /* ---------- icone 9x9 dei parametri (valore sconosciuto = grande al centro, poi piccola in alto a destra) ---------- */
 const PI={
@@ -516,7 +593,7 @@ function drawCell(c,cc,t){
     sv.innerHTML=`<polygon points="${p.map(q=>q.map(z=>z.toFixed(1)).join(',')).join(' ')} ${W},${H} 0,${H}" fill="rgba(242,242,242,.08)"/>`+line(0,p.length-1,'#5a5a5a',1.2)+line(me[1],me[2],'#f2f2f2',2);
   }
 }
-function flashCell(cc){const pc=CC2CELL[cc];if(!pc)return;const c=document.querySelector(`.cell[data-p="${pc[0]}"][data-i="${pc[1]}"]`);c.classList.remove('fl');void c.offsetWidth;c.classList.add('fl')}
+function flashCell(cc,t=S.hand){const pc=CC2CELL[cc];if(!pc)return;const go=()=>{const c=document.querySelector(`#grid .cell[data-p="${pc[0]}"][data-i="${pc[1]}"][data-t="${t}"]`);if(!c)return;c.classList.remove('fl');void c.offsetWidth;c.classList.add('fl')};RGq?requestAnimationFrame(go):go()}
 
 const keyEls=[];
 function buildKeys(){
@@ -680,7 +757,7 @@ function onMidi(e){
   /* il Takt non manda nulla quando premi TRK+numero: la traccia attiva la capisce dalla prima manopola che giri */
   if(CC2CELL[cc])S.page=CC2CELL[cc][0];
   if(S.hand!==t&&cc!==6&&cc!==38){setHand(t);ok('TRACCIA DAL TAKT: T'+(t+1))}else renderGrid();
-  if(CC2CELL[cc])flashCell(cc)
+  if(CC2CELL[cc])flashCell(cc,t)
 }
 function clockTick(){
   const now=performance.now();
@@ -1057,11 +1134,13 @@ function mapSend(M,v){v=Math.max(0,Math.min(127,Math.round(v)));const a=ACT.get(
 function startMap(M){if(!ACT.has(M)){const b=M.src.k==='tr'?(BIP.has(M.dst.cc)?64:0):getV(M.dst.ch,M.dst.cc);ACT.set(M,{base:b??(BIP.has(M.dst.cc)?64:0),last:-1,latched:false});activeUI()}return ACT.get(M)}
 function releaseMap(M){const a=M&&ACT.get(M);if(!a)return;mapSend(M,a.base);ACT.delete(M);activeUI()}
 let actT=0;
+/* bordo arancione sulle caselle che un effetto (o un collegamento Impara) sta muovendo, su ogni traccia */
+function actMark(){const fxd=[];FXA.forEach(a=>a.dst.forEach(d=>fxd.push(d)));const am=[...ACT.keys()];
+  document.querySelectorAll('#grid .cell').forEach(c=>{const cc=PAGES[c.dataset.p][+c.dataset.i][1],ch=S.ch[+c.dataset.t];c.classList.toggle('act',!!ch&&(am.some(M=>M.dst.ch===ch&&M.dst.cc===cc)||fxd.some(d=>d[0]===ch&&d[1]===cc)))})}
 function activeUI(){clearTimeout(actT);actT=setTimeout(()=>{
   const fxd=[];FXA.forEach(a=>a.dst.forEach(d=>fxd.push(d)));
   const on=new Set([...ACT.keys()].map(M=>M.dst.ch).concat(fxd.map(d=>d[0])));
   keyEls.forEach((d,t)=>{const st=d.querySelector('.st');if(on.has(S.ch[t])&&S.ch[t]&&!S.gm[t]&&!S.pm[t]){st.textContent='FX';st.style.color='var(--acc)'}else renderKeyState(t)});
-  document.querySelectorAll('.cell').forEach(c=>{const cc=PAGES[c.dataset.p][+c.dataset.i][1];c.classList.toggle('act',[...ACT.keys()].some(M=>M.dst.ch===S.ch[S.hand]&&M.dst.cc===cc)||fxd.some(d=>d[0]===S.ch[S.hand]&&d[1]===cc))});
   renderGrid();
 },16)}
 
