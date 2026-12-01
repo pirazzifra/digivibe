@@ -6,4 +6,4 @@ App live per il Digitakt II (Web MIDI, Chrome). Online: https://pirazzifra.githu
 - DualSense: levetta SX ↔ filtro (CC 74), levetta DX → riverbero (CC 85) e ↑ delay (CC 84), tasto microfono (WebHID) = solo con led; Impara per direzione delle levette (L↑ L↓ R← R↓ libere) e su ✕/OPTIONS.
 - 16 tasti: verde = attiva, spento = mute, magenta = mute di pattern; lampo con bloom a ogni colpo dal ponte audio.
 - Ponte audio: `ws://127.0.0.1:8765` (messaggi `hit` e `lv`).
-- Stutter a clock: nota sul canale della traccia in mano, a tempo col clock MIDI del Takt. Tracce SLICE (machine scelta sotto lo stutter): ripete la slice che suona (CC 20), varianti RPD/RPR/RPS, R2 riverbero, L1/R1 velocità.
+- Machine per traccia (‹ ONE WRP STR RPI SLC GRD › sul tasto traccia): rack, controller, nomi dei parametri E/F/G e stutter seguono la machine della traccia attiva. Stretch/Repitch: □ riparte dal punto del loop (START); Slice/Grid: □ ripete la slice (CC 20, da 1). GRID e BARS imparati dal CC 22 del Takt.

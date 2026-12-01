@@ -118,6 +118,9 @@ input[type=range]{width:100%;accent-color:var(--fg)}
 .key.mut .n,.key.mut .nm{color:#4a4a4a}
 .key .nm{font-family:'VT323';font-size:27px;color:#ececec;text-align:center;line-height:.85;max-width:100%;padding:0 3px;overflow:hidden;white-space:nowrap}
 .key .st{font-size:12px;height:13px}
+.key .mc{font-family:'VT323';font-size:25px;line-height:.9;color:var(--acc);display:flex;align-items:center;gap:4px;margin-top:2px}
+.key .mc i{font-style:normal;cursor:pointer;padding:0 4px;color:var(--acc)}.key .mc i:hover{color:var(--fg)}
+.key .mc b{font-weight:normal;min-width:34px;text-align:center}.key .mc.no b,.key .mc.no i{color:#4a4a4a}.key.mut .mc b{color:#7a4a1f}
 .key .lv{position:absolute;left:4px;right:4px;bottom:1px;height:2px;background:#1a1a1a}
 .key .lv i{display:block;height:100%;width:0;background:#6a6a6a}
 .key .bt{display:flex;gap:4px;margin-top:auto;width:100%;padding:0 5px 3px}
@@ -208,8 +211,7 @@ body.slm #fxs>.lb:first-child{color:var(--acc)}body.slm #mcs{border-left:3px sol
   <span class="lb" style="margin-left:auto">SPAZIO o □ = TIENI</span>
  </div>
  <div id="mcs">
-  <span class="lb" id="mcT">T1</span><span class="lb">MACHINE</span><div class="seg" id="mcM"><button data-m="">ALTRA</button><button data-m="SLICE">SLICE</button></div>
-  <span class="lb mcS">SLICE (GRID)</span><div class="seg mcS" id="mcN"></div>
+  <span class="lb mcS" id="mcT">T1</span><span class="lb mcS" id="mcNl">SLICE</span><div class="seg mcS" id="mcN"></div>
   <span class="lb mcS" title="Quante battute dura il campione tagliato in slice (le slice si contano in ordine su questa lunghezza, da quando premi PLAY)">CAMPIONE</span><input class="mcS" id="mcB" type="number" min="1" max="16"><span class="lb mcS">BATT.</span>
   <label class="lb mcS" title="Muta la traccia sul Takt mentre tieni lo stutter, così si sente solo la ripetizione (da provare: se il mute ferma anche le note MIDI non si sente niente)"><input id="mcMu" type="checkbox"> MUTA DURANTE</label>
   <span id="mcSt" class="mcS">—</span>
@@ -241,7 +243,7 @@ body.slm #fxs>.lb:first-child{color:var(--acc)}body.slm #mcs{border-left:3px sol
  MUTE: dai tasti del Takt, qui si vedono · MICROFONO = SOLO della traccia attiva, ripremi = tolto (serve PLACCA collegata; led del microfono acceso)<br>
  LEVETTA SX → apre il filtro, ← lo chiude · LEVETTA DX → riverbero, ↑ delay · al rilascio tornano com'erano<br>
  PLACCA premuta = GLOBALE · due dita = riverbero/delay · □ stutter · L1 shift · R1 tenuto = latch<br>
- TRACCE SLICE (MACHINE = SLICE sotto lo stutter): □ stutter sulla slice che suona · ○ scende di tono · CREATE reverse · L3 si stringe · △ delay · R2 riverbero · L1 più lento · R1 più veloce<br>
+ MACHINE: ‹ › sul tasto della traccia (ONE WRP STR RPI SLC GRD), rack e controller seguono la machine della traccia attiva · STR/RPI: □ riparte dal punto del loop · SLC/GRD: □ stutter sulla slice che suona · ○ scende di tono · CREATE reverse · L3 si stringe · △ delay · R2 riverbero · L1 più lento · R1 più veloce<br>
  <b style="font-weight:normal;color:var(--fg)">LIBERI PER IMPARA</b>: ✕, OPTIONS, levetta SX ↑ e ↓, levetta DX ← e ↓ (ogni direzione è un comando a sé)</div>
  <div id="maps"></div>
 </div></div>
@@ -293,6 +295,7 @@ const S={
   mc:store.get('mc',Array.from({length:16},()=>({m:'',n:16,b:1}))), // machine di ogni traccia (il Takt non la manda)
   stMute:store.get('stMute',false)
 };
+S.mc.forEach(m=>{if(m.m==='SLICE')m.m='SLC'});
 const PAGES={
   TRIG:[['NOTE',3],['VEL',4],['LEN',5],['F.TRG',13],['L.TRG',14],['—',-1],['—',-2],['—',-3]],
   SRC:[['TUNE',16],['PLAY',17],['SLOT',19],['BANK',24],['E',20],['F',21],['G',22],['LEV',23]],
@@ -314,9 +317,9 @@ function buildPages(){
     const t=S.hand;if(LRN.on){learnDst({ch:S.ch[t],cc});return}
     /* due dita sul trackpad del Mac: verso l'alto = più, verso il basso = meno; i parametri a scelta vanno a scatti */
     if(e.deltaY===0)return;
-    const mx=ENUM[cc]?ENUM[cc].length-1:127,cur=getV(S.ch[t],cc)??(ENUM[cc]?0:64);
+    const mx=EN(cc)?EN(cc).length-1:127,cur=getV(S.ch[t],cc)??(EN(cc)?0:64);
     let st;
-    if(e.deltaMode!==0){st=(e.deltaY>0?1:-1)*(e.shiftKey&&!ENUM[cc]?8:1)} // rotella del mouse: uno scatto alla volta
+    if(e.deltaMode!==0){st=(e.deltaY>0?1:-1)*(e.shiftKey&&!EN(cc)?8:1)} // rotella del mouse: uno scatto alla volta
     else{
       /* trackpad: il valore va alla velocità delle dita; quando si staccano il Mac continua a mandare
          movimenti sempre più piccoli (inerzia): appena li riconosco li ignoro, così il valore si ferma */
@@ -325,7 +328,7 @@ function buildPages(){
       else if(a>WH.prev*1.1+1){WH.inert=false;WH.dec=0}
       else if(a<WH.prev){if(++WH.dec>=3)WH.inert=true}
       WH.prev=a;WH.last=now;if(WH.inert)return;
-      WH.acc+=e.deltaY*(ENUM[cc]?1/40:e.shiftKey?1:0.25);st=Math.trunc(WH.acc);WH.acc-=st;if(!st)return;
+      WH.acc+=e.deltaY*(EN(cc)?1/40:e.shiftKey?1:0.25);st=Math.trunc(WH.acc);WH.acc-=st;if(!st)return;
     }
     const v=Math.max(0,Math.min(mx,cur+st));if(v===cur)return;
     globMirror(S.ch[t],cc,v,getV(S.ch[t],cc));setV(S.ch[t],cc,v);sendCC(S.ch[t],cc,v);S.page=c.dataset.p;renderGrid();flashCell(cc);
@@ -334,12 +337,17 @@ function buildPages(){
 const WH={last:0,prev:0,dec:0,inert:false,acc:0,cc:-1};
 const BIP=new Set([16,90,77,109]); // valori con lo zero al centro (64)
 /* parametri a scelta: si scrive il valore come sul Takt */
+/* CC 20–22 cambiano significato con la machine (manuale Digitakt II / midi.guide) */
+const MLAB={ONE:['START','LEN','LOOP'],WRP:['SEG','S.MOD','BARS'],STR:['START','LEN','BARS'],RPI:['START','LEN','BARS'],SLC:['SLICE','S.LEN','—'],GRD:['SLICE','S.LEN','GRID']};
+const BARS=['1','2','4','8'],MENUM={WRP:{20:['1/32','1/16','1/8'],21:['REV','R.LP','F.LP','FWD'],22:BARS},STR:{22:BARS},RPI:{22:BARS},GRD:{22:['4','8','16','32','64']}};
+function EN(cc){const m=MENUM[S.mc[S.hand].m];return m&&m[cc]||ENUM[cc]}
+function cellName(p,i){const m=S.mc[S.hand].m;return p==='SRC'&&i>=4&&i<=6&&MLAB[m]?MLAB[m][i-4]:PAGES[p][i][0]}
 const ENUM={56:['PRE','POST'],25:['PRE','POST'],13:['OFF','ON'],14:['OFF','ON'],17:['REV','R.LP','F.LP','FWD']};
-function fmt(cc,v){if(v==null)return'--';if(ENUM[cc])return ENUM[cc][Math.min(v,ENUM[cc].length-1)];if(BIP.has(cc))return(v-64>0?'+':'')+(v-64);return String(v)}
+function fmt(cc,v){if(v==null)return'--';const mm=S.mc[S.hand].m;if(cc===20&&(mm==='SLC'||mm==='GRD'))return v===0?'NOTE':String(v);if(cc===22&&mm==='ONE')return v===0?'OFF':String(v);if(EN(cc))return EN(cc)[Math.min(v,EN(cc).length-1)];if(BIP.has(cc))return(v-64>0?'+':'')+(v-64);return String(v)}
 /* riempimento: da 0 al massimo dal basso; con zero al centro in orizzontale (sinistra negativi, destra positivi) */
 function fillClip(cc,v){
   if(v==null)return'inset(100% 0 0 0)';
-  if(ENUM[cc])return `inset(${100-Math.min(v,ENUM[cc].length-1)/(ENUM[cc].length-1)*100}% 0 0 0)`;
+  if(EN(cc))return `inset(${100-Math.min(v,EN(cc).length-1)/(EN(cc).length-1)*100}% 0 0 0)`;
   if(BIP.has(cc)){const d=(v-64)/64*50;return d>=0?`inset(0 ${50-d}% 0 50%)`:`inset(0 50% 0 ${50+d}%)`}
   return `inset(${100-v/127*100}% 0 0 0)`;
 }
@@ -347,7 +355,7 @@ function renderGrid(){
   document.querySelectorAll('#pages button').forEach(b=>b.classList.toggle('on',b.dataset.p===S.page));
   document.querySelectorAll('.row').forEach(r=>r.classList.toggle('on',r.dataset.r===S.page));
   const t=S.hand;
-  document.querySelectorAll('.cell').forEach(c=>{const cc=PAGES[c.dataset.p][+c.dataset.i][1];const v=getV(S.ch[t],cc),tx=fmt(cc,v);const ms=S.maps.filter(M=>M.dst.ch===S.ch[t]&&M.dst.cc===cc),ml=ms.map(M=>srcName(M.src)).join(' ');c.classList.toggle('mp',ms.length>0);c.querySelectorAll('span').forEach(e=>e.textContent=tx);c.querySelectorAll('em').forEach(e=>e.textContent=ml);c.querySelector('.k').style.clipPath=fillClip(cc,v)});
+  document.querySelectorAll('.cell').forEach(c=>{const cc=PAGES[c.dataset.p][+c.dataset.i][1];const v=getV(S.ch[t],cc),tx=fmt(cc,v);const ms=S.maps.filter(M=>M.dst.ch===S.ch[t]&&M.dst.cc===cc),ml=ms.map(M=>srcName(M.src)).join(' ');c.classList.toggle('mp',ms.length>0);c.querySelectorAll('span').forEach(e=>e.textContent=tx);c.querySelectorAll('em').forEach(e=>e.textContent=ml);c.querySelector('.k').style.clipPath=fillClip(cc,v);const nm=cellName(c.dataset.p,+c.dataset.i);c.querySelectorAll('.l>i').forEach(e=>e.textContent=nm)});
   $('hTag').textContent='T'+(t+1);$('hName').textContent=S.names[t];$('hCh').textContent=S.ch[t]?'CH '+S.ch[t]:'NESSUN CANALE';
 }
 function flashCell(cc){return;const pc=CC2CELL[cc];if(!pc)return;const c=document.querySelector(`.cell[data-p="${pc[0]}"][data-i="${pc[1]}"]`);c.classList.remove('fl');void c.offsetWidth;c.classList.add('fl')}
@@ -357,12 +365,13 @@ function buildKeys(){
   const k=$('keys');k.innerHTML='';
   for(let i=0;i<16;i++){
     const d=document.createElement('div');d.className='key';d.dataset.t=i;
-    d.innerHTML=`<div class="led"></div><span class="n">${i+1}</span><span class="nm"></span><span class="st"></span><span class="bt"><span class="mb">M</span><span class="sb">S</span></span><span class="lv"><i></i></span>`;
+    d.innerHTML=`<div class="led"></div><span class="n">${i+1}</span><span class="nm"></span><span class="st"></span><span class="mc" title="Machine della traccia sul Takt: le frecce la cambiano (ONE WRP STR RPI SLC GRD). Rack, controller e griglia seguono le sue regole"><i data-d="-1">‹</i><b>—</b><i data-d="1">›</i></span><span class="bt"><span class="mb">M</span><span class="sb">S</span></span><span class="lv"><i></i></span>`;
     k.appendChild(d);keyEls.push(d);
   }
   k.onclick=e=>{
     const d=e.target.closest('.key');if(!d)return;const t=+d.dataset.t;
     if(e.target.closest('.sb')){setSolo(t);return}
+    const ar=e.target.closest('.mc i');if(ar){stepMach(t,+ar.dataset.d);return}
     setHand(t);
   };
   k.ondblclick=e=>{
@@ -381,6 +390,7 @@ function renderKeys(){
     d.querySelector('.nm').textContent=S.names[t];
     d.querySelector('.mb').classList.toggle('on',S.gm[t]);
     d.querySelector('.sb').classList.toggle('on',S.solo===t);
+    const mm=S.mc[t].m,me=d.querySelector('.mc');me.classList.toggle('no',!mm);me.querySelector('b').textContent=mm||'—';me.title=(MNAME[mm]||'Nessuna machine')+' · frecce = cambia machine';
     renderKeyState(t);
   });
   updateRack();
@@ -470,7 +480,7 @@ function onMidi(e){
   if(cc===94){ts.forEach(t=>S.gm[t]=v>0);renderKeys();return}
   if(cc===110){ts.forEach(t=>S.pm[t]=v>0);renderKeys();return}
   if(LRN.on){learnDst({ch,cc});}
-  const t=ts[0];globMirror(ch,cc,v,getV(ch,cc));setV(ch,cc,v);
+  const t=ts[0];globMirror(ch,cc,v,getV(ch,cc));setV(ch,cc,v);machLearn(t,cc,v);
   /* il Takt non manda nulla quando premi TRK+numero: la traccia attiva la capisce dalla prima manopola che giri */
   if(CC2CELL[cc])S.page=CC2CELL[cc][0];
   if(S.hand!==t&&cc!==6&&cc!==38){setHand(t);ok('TRACCIA DAL TAKT: T'+(t+1))}else renderGrid();
@@ -646,7 +656,15 @@ function drawPat(){
 /* chi lo tiene: tasto ⎵/pulsante ('ui') o effetti del rack (RPT, RPD, RPR, RPS); suona finché almeno uno lo tiene */
 const ST={hold:new Set(),held:false,on:false,ch:0,note:60,timer:0,t:0,pt:0,k:0,sl:-1,sBase:undefined,tBase:null,muted:false};
 const LN={}; // canale -> ultima nota suonata dal Takt {n,v,t}
-const isSlice=t=>t>=0&&S.mc[t]&&S.mc[t].m==='SLICE';
+const MACH=['','ONE','WRP','STR','RPI','SLC','GRD'];
+const MNAME={ONE:'ONESHOT',WRP:'WERP',STR:'STRETCH',RPI:'REPITCH',SLC:'SLICE',GRD:'GRID'};
+const isSlice=t=>t>=0&&S.mc[t]&&(S.mc[t].m==='SLC'||S.mc[t].m==='GRD');
+const isLoop=t=>t>=0&&S.mc[t]&&(S.mc[t].m==='STR'||S.mc[t].m==='RPI');
+function stepMach(t,d){const i=MACH.indexOf(S.mc[t].m);S.mc[t].m=MACH[((i<0?0:i)+d+MACH.length)%MACH.length];store.set('mc',S.mc);renderKeys();renderGrid();mcUI();ok('T'+(t+1)+' MACHINE '+(MNAME[S.mc[t].m]||'NESSUNA'))}
+/* il Takt manda GRID (Grid) e BARS (Werp/Stretch/Repitch) sul CC 22: l'app li impara */
+function machLearn(t,cc,v){if(cc!==22)return;const m=S.mc[t];
+  if(m.m==='GRD'&&v<=4)m.n=[4,8,16,32,64][v];else if((m.m==='STR'||m.m==='RPI'||m.m==='WRP')&&v<=3)m.b=[1,2,4,8][v];else return;
+  store.set('mc',S.mc);if(t===S.hand)mcUI()}
 const sliceMode=()=>!S.glob&&isSlice(S.hand);
 function stutterStopNote(){if(ST.on){noteOff(ST.ch,ST.note);ST.on=false}clearTimeout(ST.timer)}
 /* slice che sta suonando: le slice sono in ordine sulla lunghezza del campione, contata dal PLAY (0 = prima slice) */
@@ -659,7 +677,7 @@ function stutterTick(){
   let vel=+$('stVel').value||100,gp=+$('stGate').value||50;
   if(isSlice(t)){
     if(ST.k===0){ /* primo colpo: fermo la slice che suonava quando hai premuto (SLICE SELECT = CC 20) */
-      ST.sl=sliceAt(t,ST.pt);ST.sBase=getV(ch,20);setV(ch,20,ST.sl+1);sendCC(ch,20,ST.sl+1); /* Takt: 0 = NOTE, 1 = prima slice */
+      ST.sl=sliceAt(t,ST.pt);ST.sBase=getV(ch,20);ST.s20=true;setV(ch,20,ST.sl+1);sendCC(ch,20,ST.sl+1); /* Takt: 0 = NOTE, 1 = prima slice */
       if(S.stMute&&!S.gm[t]){sendCC(ch,94,1);ST.muted=true}
       mcStUI();
     }
@@ -667,6 +685,10 @@ function stutterTick(){
     if(FXA.has('RPD')){if(ST.tBase==null)ST.tBase=getV(ch,16)??64;const v=Math.max(0,ST.tBase-ST.k);setV(ch,16,v);sendCC(ch,16,v)}
     if(FXA.has('RPS'))gp=Math.max(5,gp*Math.pow(0.82,ST.k));
   }else{
+    if(isLoop(t)&&ST.k===0){ /* Stretch/Repitch: START (CC 20, 0–120) = punto del loop quando hai premuto */
+      const L=96*Math.max(1,S.mc[t].b),st=Math.round(((Math.max(0,ST.pt)%L)/L)*120);
+      ST.sBase=getV(ch,20);ST.s20=true;setV(ch,20,st);sendCC(ch,20,st);ok('REPEAT DA START '+st);
+    }
     const ln=LN[ch],live=ln&&performance.now()-ln.t<8000;
     ST.note=live?ln.n:(+$('stNote').value||60);if(live)vel=ln.v;
   }
@@ -678,10 +700,10 @@ function stutterTick(){
 /* rilascio: rimetto slice e tune com'erano (se l'app li conosceva) e smuto */
 function stutterEnd(){
   stutterStopNote();const ch=S.ch[ST.t];
-  if(ch&&ST.sl>=0&&ST.sBase!=null){setV(ch,20,ST.sBase);sendCC(ch,20,ST.sBase)}
+  if(ch&&ST.s20&&ST.sBase!=null){setV(ch,20,ST.sBase);sendCC(ch,20,ST.sBase)}
   if(ch&&ST.tBase!=null){setV(ch,16,ST.tBase);sendCC(ch,16,ST.tBase)}
   if(ch&&ST.muted)sendCC(ch,94,S.gm[ST.t]?1:0);
-  ST.sl=-1;ST.sBase=undefined;ST.tBase=null;ST.muted=false;ST.k=0;mcStUI();renderGrid();
+  ST.sl=-1;ST.s20=false;ST.sBase=undefined;ST.tBase=null;ST.muted=false;ST.k=0;mcStUI();renderGrid();
 }
 function stutterHold(who,on){
   if(on)ST.hold.add(who);else ST.hold.delete(who);
@@ -695,9 +717,8 @@ const stutter=on=>stutterHold('ui',on);
 function stepDiv(d){const L=[24,12,6,3];let i=L.reduce((b,x,j)=>Math.abs(x-S.div)<Math.abs(L[b]-S.div)?j:b,0);i=Math.max(0,Math.min(3,i+d));S.div=L[i];store.set('div',S.div);renderDivs();ok('STUTTER '+DIVS.find(x=>x[1]===S.div)[0])}
 /* machine della traccia attiva (riga sotto lo stutter) */
 function mcUI(){
-  const t=S.hand,m=S.mc[t],sl=m.m==='SLICE';
-  $('mcT').textContent='T'+(t+1)+(S.names[t]!=='T'+(t+1)?' '+S.names[t]:'');
-  document.querySelectorAll('#mcM button').forEach(b=>b.classList.toggle('on',b.dataset.m===m.m));
+  const t=S.hand,m=S.mc[t],sl=isSlice(t);
+  $('mcT').textContent='T'+(t+1)+' '+MNAME[m.m];$('mcNl').textContent=m.m==='GRD'?'GRID (SI AGGIORNA DAL TAKT)':'SLICE';
   document.querySelectorAll('#mcN button').forEach(b=>b.classList.toggle('on',+b.dataset.n===m.n));
   document.querySelectorAll('#mcs .mcS').forEach(e=>e.style.display=sl?'':'none');
   if(document.activeElement!==$('mcB'))$('mcB').value=m.b;$('mcMu').checked=S.stMute;
@@ -709,7 +730,6 @@ setInterval(()=>{if(!ST.held&&isSlice(S.hand))mcStUI()},120);
 function buildMc(){
   $('mcN').innerHTML=[4,8,16,32,64].map(n=>`<button data-n="${n}">${n}</button>`).join('');
   const save=()=>{store.set('mc',S.mc);mcUI();updateRack()};
-  $('mcM').onclick=e=>{const b=e.target.closest('button');if(b){S.mc[S.hand].m=b.dataset.m;save()}};
   $('mcN').onclick=e=>{const b=e.target.closest('button');if(b){S.mc[S.hand].n=+b.dataset.n;save()}};
   $('mcB').oninput=e=>{S.mc[S.hand].b=Math.max(1,Math.min(16,+e.target.value||1));store.set('mc',S.mc)};
   $('mcMu').onchange=e=>{S.stMute=e.target.checked;store.set('stMute',S.stMute)};
@@ -973,7 +993,14 @@ function fxStop(e){
 }
 /* tasto del controller: k=bt tasto, tr grilletto. Stesso tasto con e senza L1 = due effetti diversi */
 const SLOK=new Set(['RPT','THR']); // effetti normali che restano anche sulle tracce slice
-function fxVis(e){if(e.k==='ax'||e.k==='xy')return true;if(S.glob?e.ng:e.g)return false;return sliceMode()?!!(e.sl||SLOK.has(e.c)):!e.sl}
+/* regole delle machine: il rack (e il controller) mostra solo gli effetti che funzionano sulla machine della traccia attiva */
+function fxVis(e){if(e.k==='ax'||e.k==='xy')return true;if(S.glob?e.ng:e.g)return false;
+  const m=S.glob?'':S.mc[S.hand].m;
+  if(m==='SLC'||m==='GRD')return!!(e.sl||SLOK.has(e.c));
+  if(e.sl)return false;
+  if(e.c==='WRP')return m==='WRP';                       // segment mode/size: solo Werp
+  if(e.c==='RND')return m==='ONE'||m==='STR'||m==='RPI'; // LFO → START: Werp, Slice e Grid non hanno START
+  return true}
 function fxOk(e,shift){return fxVis(e)&&(sliceMode()||!!e.sh===shift)}
 const GL={snap:null,touched:new Set()};
 /* manopola girata (sul Takt o con la rotella) in globale: lo stesso spostamento va su tutte le tracce */
@@ -998,7 +1025,7 @@ function setGlob(on){
   }
   S.glob=on;store.set('glob',on);
   $('globB').classList.toggle('on',on);document.body.classList.toggle('glob',on);
-  updateRack();if($('mcM'))mcUI();
+  updateRack();if($('mcN'))mcUI();
 }
 /* levette: sempre attive (con o senza L1), dalla posizione di partenza e tornano al rilascio */
 function stickFx(ax){
