@@ -150,7 +150,7 @@ input[type=range]{width:100%;accent-color:var(--fg)}
 .key .bt .mb.on{background:#3a3a3a;border-color:#5a5a5a;color:var(--fg)}
 .key .bt .sb.on{background:var(--cyan);border-color:var(--cyan);color:#002a33;box-shadow:0 0 8px rgba(42,212,255,.5)}
 /* rack effetti */
-#rack{padding:6px 20px 4px;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+#rack{padding:6px 20px 4px;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px}
 .fx{background:#111;border:2px solid #262626;border-radius:4px;padding:6px 8px;display:flex;flex-direction:column;gap:4px;cursor:pointer;user-select:none;min-width:0;touch-action:none}
 .fx .fh{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .fx .fc{font-family:'VT323';font-size:28px;line-height:.8}
@@ -192,6 +192,10 @@ body.slm #fxs>.lb:first-child{color:var(--acc)}body.slm #mcs{border-left:3px sol
 .pop.on{display:flex}
 .popIn{background:var(--bg);border:2px solid var(--fg);padding:16px 20px;width:min(640px,94vw);max-height:80vh;overflow:auto;display:flex;flex-direction:column;gap:12px;font-size:13px}
 #maps{max-height:none}
+#pzB{font-size:12px!important;padding:3px 10px!important}#pzN{color:var(--acc)}
+.pzr{display:flex;align-items:center;gap:6px;border:1px solid var(--line);padding:5px 8px}
+.pzr.on{border-color:var(--acc)}.pzr b{font-weight:normal;font-family:'VT323';font-size:24px;flex:1;min-width:0;overflow:hidden;white-space:nowrap}
+.pzr span{color:var(--dim);font-size:11px}.pzr button{font-size:11px;padding:2px 8px;border-width:1px}
 .mrow{font-size:13px!important}
 #set{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;z-index:9}
 #set.on{display:flex}
@@ -206,11 +210,18 @@ body.slm #fxs>.lb:first-child{color:var(--acc)}body.slm #mcs{border-left:3px sol
 </head>
 <body>
 <div id="app">
+ <div id="pzP" class="pop"><div class="popIn">
+  <div style="display:flex;align-items:center;gap:10px"><b style="font-weight:normal;font-size:16px">PEZZI</b><span id="pzInfo" class="hint"></span><button id="pzX" style="margin-left:auto;font-size:12px;padding:3px 10px">CHIUDI</button></div>
+  <div class="hint" style="line-height:1.7">La prima volta: sistema il pezzo sul Takt, gira una volta le manopole che userai (l'app le registra) e premi SALVA COME NUOVO. Le volte dopo: CARICA manda al Takt tutti i valori, i mute e le machine, così ogni effetto sa dove tornare.</div>
+  <div id="pzList" style="display:flex;flex-direction:column;gap:4px"></div>
+  <div style="display:flex;gap:8px"><button id="pzNew">+ SALVA COME NUOVO</button></div>
+ </div></div>
  <div id="hd">
   <span id="logo">DIGIVIBE</span>
   <span><span class="lb">MIDI</span><i class="dot" id="mDot"></i><span id="mName">—</span></span>
   <span><span class="lb">PONTE</span><i class="dot" id="bDot"></i><span id="bName">spento</span></span>
   <span><span class="lb">BPM</span><span class="big" id="bpm">---.-</span><span class="big" id="pos" style="font-size:20px;color:var(--dim)">000:0</span><span id="run" style="color:var(--dim)">■</span></span>
+   <span><button id="pzB" title="Pezzi: salva e carica i valori del Takt">PEZZO <b id="pzN" style="font-weight:normal">—</b> ▾</button></span>
    <span><button id="globB" title="Modalità globale (clic sulla placca del controller): tutto va su tutte le tracce, L2 = passa basso, R2 = passa alto; spegnendola torna tutto com'era">☰ GLOBALE</button></span>
   <span class="r"><button id="verB" title="Controlla che tutte le impostazioni del Takt e dell'app siano giuste">✓ VERIFICA</button><button id="lrnB">● IMPARA</button><button id="syncB" title="Manda al Takt lo stato dei mute che vedi qui (l'app li ricorda tra un avvio e l'altro)">INVIA MUTE</button><button id="setB" title="Impostazioni" style="font-size:15px">⚙</button></span>
  </div>
@@ -263,10 +274,10 @@ body.slm #fxs>.lb:first-child{color:var(--acc)}body.slm #mcs{border-left:3px sol
  <div class="hint" style="line-height:1.8;border:1px solid #333;padding:8px 10px"><b style="font-weight:normal;color:var(--fg)">COMANDI FISSI</b><br>
  TRACCIA ATTIVA: segue la manopola che giri sul Takt (TRK+numero da solo non manda niente) · croce ◀ ▶ = traccia precedente/successiva<br>
  CROCE ▲ = SOLO della traccia attiva (ripremi = tolto; led del microfono acceso) · ▼ = MUTE della traccia attiva · ◀ ▶ tenute = scorrono sempre più veloci · i mute si fanno anche dal Takt e cliccando led o M del tasto (Maiusc = mute di pattern)<br>
- LEVETTA SX → apre il filtro, ← lo chiude · al rilascio torna com'era<br>
+ LEVETTA SX (qualsiasi direzione) = PASSA ALTO GLOBALE su tutte le tracce · LEVETTA DX = RIVERBERO della traccia attiva · più le spingi più forte, al rilascio tornano com'erano · stutter tenuto: L1 più lento, R1 più veloce (ogni machine)<br>
  PLACCA premuta = GLOBALE · due dita: ← → delay, ↑ ↓ riverbero, dal valore attuale, staccando tornano com'erano · □ stutter · L1 shift · R1 tenuto = latch<br>
  MACHINE: ‹ › sul tasto della traccia (ONE WRP STR RPI SLC GRD), rack e controller seguono la machine della traccia attiva · STR/RPI: □ riparte dal punto del loop · SLC/GRD: □ stutter sulla slice che suona · ○ scende di tono · CREATE reverse · L3 si stringe · △ delay · R2 riverbero · L1 più lento · R1 più veloce<br>
- <b style="font-weight:normal;color:var(--fg)">LIBERI PER IMPARA</b>: ✕, OPTIONS, levetta SX ↑ e ↓, levetta DX in tutte le direzioni (ogni direzione è un comando a sé)</div>
+ <b style="font-weight:normal;color:var(--fg)">LIBERI PER IMPARA</b>: ✕, OPTIONS</div>
  <div id="maps"></div>
 </div></div>
 <div id="set"><div id="setIn">
@@ -543,6 +554,43 @@ function setSolo(t){
   store.set('solo',S.solo);store.set('soloPrev',S.soloPrev);renderKeys();soloUI();
 }
 function soloUI(){const on=S.solo>=0;document.body.classList.toggle('solo',on);micLed(on)}
+/* ---------- pezzi: valori del Takt salvati per pezzo ---------- */
+/* il Takt non dice il suo stato: l'app usa i valori registrati (manopole girate) e, caricando un pezzo, li manda lei */
+const PZ={list:store.get('pz',[]),cur:store.get('pzCur',null),busy:false};
+const PZSKIP=new Set([6,38,98,99,94,110]);
+function vcCount(vc){let n=0;for(const ch in vc)for(const cc in vc[ch])if(!PZSKIP.has(+cc))n++;return n}
+function pzSnap(){const vc={};for(const ch in S.vc){const o={};for(const cc in S.vc[ch])if(!PZSKIP.has(+cc)&&S.vc[ch][cc]!=null)o[cc]=S.vc[ch][cc];if(Object.keys(o).length)vc[ch]=o}
+  return{vc,gm:S.gm.slice(),pm:S.pm.slice(),mc:JSON.parse(JSON.stringify(S.mc)),names:S.names.slice()}}
+function pzStore(){store.set('pz',PZ.list);store.set('pzCur',PZ.cur)}
+function pzName(){const p=PZ.list.find(x=>x.id===PZ.cur);$('pzN').textContent=p?p.name:'—'}
+function pzRender(){
+  $('pzInfo').textContent=vcCount(S.vc)+' VALORI CONOSCIUTI ORA';
+  $('pzList').innerHTML=PZ.list.length?PZ.list.map(p=>`<div class="pzr${p.id===PZ.cur?' on':''}" data-id="${p.id}"><b>${p.name.replace(/</g,'')}</b><span>${vcCount(p.vc)} VALORI</span><button data-a="load">CARICA</button><button data-a="upd" title="Sostituisce i valori salvati con quelli conosciuti adesso">AGGIORNA</button><button data-a="ren">RINOMINA</button><button data-a="del">✕</button></div>`).join(''):'<span class="hint">Nessun pezzo salvato.</span>';
+}
+function pzNew(){const n=prompt('Nome del pezzo','PEZZO '+(PZ.list.length+1));if(n==null)return;
+  const p=Object.assign({id:Date.now().toString(36),name:n.trim().slice(0,24)||'PEZZO'},pzSnap());PZ.list.push(p);PZ.cur=p.id;pzStore();pzName();pzRender();ok('PEZZO SALVATO: '+p.name+' · '+vcCount(p.vc)+' VALORI')}
+function pzAct(e){const b=e.target.closest('button');if(!b)return;const id=b.closest('.pzr').dataset.id,p=PZ.list.find(x=>x.id===id);if(!p)return;const a=b.dataset.a;
+  if(a==='load')pzLoad(p);
+  else if(a==='upd'){if(!confirm('Sostituire i valori di "'+p.name+'" con quelli conosciuti adesso ('+vcCount(S.vc)+')?'))return;Object.assign(p,pzSnap());PZ.cur=p.id;pzStore();pzName();pzRender();ok('PEZZO AGGIORNATO: '+p.name)}
+  else if(a==='ren'){const n=prompt('Nuovo nome',p.name);if(n==null)return;p.name=n.trim().slice(0,24)||p.name;pzStore();pzName();pzRender()}
+  else if(a==='del'){if(!confirm('Cancellare il pezzo "'+p.name+'"?'))return;PZ.list=PZ.list.filter(x=>x!==p);if(PZ.cur===id)PZ.cur=null;pzStore();pzName();pzRender()}
+}
+/* carica: valori, mute e machine nell'app, poi manda tutto al Takt a piccoli gruppi (il Takt non perde messaggi) */
+function pzLoad(p){
+  if(PZ.busy)return;if(!outP){ok('NESSUNA USCITA MIDI: COLLEGA IL TAKT');return}
+  if([...FXA.keys()].length)[...FXA.keys()].forEach(c=>{const e=EFX.find(x=>x.c===c);if(e)fxStop(e)});
+  S.vc=JSON.parse(JSON.stringify(p.vc));for(const ch in S.vc)for(const cc in S.vc[ch])S.vc[ch][cc]=+S.vc[ch][cc];
+  S.gm=p.gm.slice();S.pm=p.pm.slice();if(p.mc)S.mc=JSON.parse(JSON.stringify(p.mc));if(p.names)S.names=p.names.slice();
+  store.set('mc',S.mc);store.set('names',S.names);
+  if(S.solo>=0){S.solo=-1;store.set('solo',-1);soloUI()}
+  const q=[];for(const ch in S.vc)for(const cc in S.vc[ch])q.push([+ch,+cc,S.vc[ch][cc]]);
+  for(let t=0;t<16;t++)if(S.ch[t]){q.push([S.ch[t],94,S.gm[t]?1:0]);q.push([S.ch[t],110,S.pm[t]?1:0])}
+  PZ.cur=p.id;pzStore();pzName();renderKeys();renderGrid();mcUI();unwarn('unk');
+  PZ.busy=true;let i=0;
+  (function step(){for(let k=0;k<24&&i<q.length;k++,i++){const [ch,cc,v]=q[i];if(ch)sendRaw([0xB0|(ch-1),cc,v],'')}
+    ok('CARICO '+p.name+' · '+i+'/'+q.length);
+    if(i<q.length)setTimeout(step,15);else{PZ.busy=false;ok('PEZZO CARICATO: '+p.name+' · '+q.length+' MESSAGGI AL TAKT');pzRender()}})();
+}
 function sendMutes(){for(let t=0;t<16;t++){if(!S.ch[t])continue;sendCC(S.ch[t],94,S.gm[t]?1:0);sendCC(S.ch[t],110,S.pm[t]?1:0)}ok('stato mute inviato')}
 function tracksOfCh(ch){const r=[];S.ch.forEach((c,t)=>{if(c===ch)r.push(t)});return r}
 
@@ -928,7 +976,7 @@ function setV(ch,cc,v){(S.vc[ch]||(S.vc[ch]={}))[cc]=v}
 /* tasti dell'app che Impara non usa: □ stutter, croce ←→ traccia, L1 shift, R1 latch, placca globale (microfono = solo, via WebHID).
    ✕ e OPTIONS sono liberi per Impara. Croce ↑ solo, ↓ mute. Levette: L→ L← filtro; libere L↑ L↓ e tutta la levetta destra */
 const BUILTIN=[2,4,5,12,13,14,15,17];
-const AXD={'0:1':1,'0:-1':1}; // direzioni delle levette già usate dall'app
+const AXD={'0:1':1,'0:-1':1,'1:1':1,'1:-1':1,'2:1':1,'2:-1':1,'3:1':1,'3:-1':1}; // direzioni delle levette già usate dall'app
 const BTN=['✕','○','□','△','L1','R1','L2','R2','CREATE','OPT','L3','R3','↑','↓','←','→','PS','PAD'];
 const AXN=['L↔','L↕','R↔','R↕'],AXDIR={'0:1':'L →','0:-1':'L ←','1:1':'L ↑','1:-1':'L ↓','2:1':'R →','2:-1':'R ←','3:1':'R ↑','3:-1':'R ↓'};
 function srcName(s){return s.k==='ax'?(s.d?AXDIR[s.i+':'+s.d]:AXN[s.i]):BTN[s.i]||('B'+s.i)}
@@ -1018,7 +1066,7 @@ function pollPad(){
   if(p){
     const b=p.buttons.map(x=>x.value),pr=GP.prev,pressed=i=>(b[i]||0)>0.5;
     const down=i=>pressed(i)&&!((pr[i]||0)>0.5),up=i=>!pressed(i)&&(pr[i]||0)>0.5;
-    const sm=sliceMode(),latch=!sm&&pressed(5),shift=!sm&&pressed(4);
+    const sm=sliceMode()||ST.held,latch=!sm&&pressed(5),shift=!sm&&pressed(4); /* stutter tenuto: L1/R1 = velocità su ogni machine */
     const ax=[0,1,2,3].map(i=>{const v=p.axes[i]||0;return Math.abs(v)<0.12?0:v});
     if(!LRN.on){padRepeat(14,pressed(14),-1);padRepeat(15,pressed(15),1);if(down(12))setSolo(S.hand);if(down(13))muteHand();if(down(17))setGlob(!S.glob);
 if(sm){if(down(4))stepDiv(-1);if(down(5))stepDiv(1)}
@@ -1050,6 +1098,7 @@ fxPad(b,pr,shift,latch);stickFx(ax)}
 /* ---------- effetti (rack) ---------- */
 /* icone 9x9, una riga = 9 pixel ('#' acceso) */
 const ICO={
+HPF:['.........','....#####','...#.....','..#......','..#......','.#.......','.#.......','#........','#........'],
 SCN:['.........','....#####','...#.....','..#......','..#......','.#.......','.#.......','#........','#........'],
 DJH:['.........','....#####','...#.....','..#......','..#......','.#.......','.#.......','#........','#........'],
 DJL:['.........','#####....','.....#...','......#..','......#..','.......#.','.......#.','........#','........#'],
@@ -1100,7 +1149,8 @@ const EFX=[
  {c:'STP',n:'TAPE STOP',k:'tr',b:6,sh:1,p:[['t',16,-24,64,1]]},
  {c:'WRP',n:'WERP SHUFFLE',k:'bt',b:10,sh:1,p:[['t',21,2],['t',20,0]]},
  {c:'WOB',n:'NASTRO',k:'bt',b:11,sh:1,p:[['t',86,80]],need:'LFO3 → TUNE'},
- {c:'FLT',n:'FILTRO · LEVETTA SX: → APRE, ← CHIUDE',k:'ax',a:0,bi:1,lo:0,lab:'L ← →',p:[['t',74,127]]},
+ {c:'HPF',n:'PASSA ALTO GLOBALE · LEVETTA SX (SU TUTTE LE TRACCE, PIÙ LA SPINGI PIÙ TAGLIA)',k:'ax',a:0,mag:1,all:1,lab:'LEV SX',p:[['t',26,110,0]]},
+ {c:'RVB',n:'RIVERBERO DELLA TRACCIA ATTIVA · LEVETTA DX (PIÙ LA SPINGI PIÙ RIVERBERO)',k:'ax',a:2,mag:1,lab:'LEV DX',p:[['t',85,127]]},
  {c:'XY',n:'DUE DITA SULLA PLACCA · ← → DELAY · ↑ ↓ RIVERBERO (DA DOVE ERI, AL RILASCIO TORNA)',k:'xy',b:17,sh:0,lab:'2 DITA',p:[['t',84,127],['t',85,127]]}];
 /* valore a cui tornare se l'app non conosce ancora quello vero (gira la manopola sul Takt una volta e lo impara) */
 const DEFT={74:127,75:0,57:0,85:0,84:0,26:0,16:64,89:100,54:0,55:0,109:64,119:64,86:64,17:3,20:0,21:0},DEFF={24:64,22:0,23:64};
@@ -1170,7 +1220,7 @@ function setGlob(on){
 /* levette: sempre attive (con o senza L1), dalla posizione di partenza e tornano al rilascio */
 /* levette e placca tornano al valore di prima: se l'app non lo conosce, non parto (altrimenti al rilascio
    rimanderei un valore inventato, es. filtro tutto aperto). Basta girare quella manopola sul Takt una volta */
-function unknownBase(e){if(S.glob)return null;const t=S.hand,ch=S.ch[t];if(!ch)return null;
+function unknownBase(e){if(S.glob||e.all)return null;const t=S.hand,ch=S.ch[t];if(!ch)return null;
   for(const [w,cc] of e.p){if(w==='t'&&getV(ch,cc)==null)return cc}return null}
 function blockUnknown(e){const cc=unknownBase(e);if(cc==null){unwarn('unk');return false}
   const pc=CC2CELL[cc],nm=pc?PAGES[pc[0]][pc[1]][0]:'CC'+cc;
@@ -1178,7 +1228,7 @@ function blockUnknown(e){const cc=unknownBase(e);if(cc==null){unwarn('unk');retu
   if(pc){S.page=pc[0];renderGrid();flashCell(cc)}return true}
 function stickFx(ax){
   for(const e of EFX){if(e.k!=='ax')continue;
-    let v=ax[e.a]*(e.a%2?-1:1);if(!e.bi)v=Math.max(0,v);
+    let v=e.mag?Math.min(1,Math.hypot(ax[e.a],ax[e.a+1])):ax[e.a]*(e.a%2?-1:1);if(!e.bi)v=Math.max(0,v);
     const a=FXA.get(e.c);
     if(!a){if(v!==0&&!e.blk){if(blockUnknown(e)){e.blk=1;continue}fxStart(e,false,'pad');fxAmt(e,v)}else if(v===0)e.blk=0}
     else if(a.src==='pad'){if(v!==0)fxAmt(e,v);else fxStop(e)}
@@ -1251,6 +1301,9 @@ function buildSettings(){
   $('setX').onclick=()=>$('set').classList.remove('on');
   $('set').onclick=e=>{if(e.target.id==='set')$('set').classList.remove('on')};
   $('syncB').onclick=sendMutes;
+  $('pzB').onclick=()=>{pzRender();$('pzP').classList.add('on')};$('pzX').onclick=()=>$('pzP').classList.remove('on');
+  $('pzP').onclick=e=>{if(e.target.id==='pzP')$('pzP').classList.remove('on')};
+  $('pzNew').onclick=pzNew;$('pzList').onclick=pzAct;pzName();
 }
 
 buildPages();buildKeys();buildRack();$('globB').onclick=()=>setGlob(!S.glob);$('tpB').onclick=()=>{if(!TP.dev)tpAsk()};tpInit();setGlob(false);buildDivs();buildMc();buildSettings();initMaps();buildPat();renderKeys();renderGrid();
