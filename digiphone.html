@@ -39,11 +39,11 @@ button,select,input{font:inherit;color:inherit}
 /* pad */
 #pads{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,1fr);gap:6px;padding:0 8px 8px;min-height:0;transition:transform .22s ease,opacity .22s ease}
 #pads.zoom{transform:scale(.82);opacity:0}
-@media (orientation:landscape){#pads{grid-template-columns:repeat(4,1fr);grid-template-rows:1fr 1fr}#trk{grid-template-columns:repeat(16,1fr)}}
+@media (orientation:landscape){#pads{grid-template-columns:repeat(6,1fr);grid-template-rows:1fr 1fr}#trk{grid-template-columns:repeat(16,1fr)}}
 .pad{position:relative;border:1px solid color-mix(in srgb,var(--c) 70%,#000);border-radius:10px;background:color-mix(in srgb,var(--c) 22%,#0b0b0b);overflow:hidden;touch-action:none;min-height:0}
 .pad.empty{border-style:dashed;background:transparent;border-color:var(--line)}
 .pad .sg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(34px,14vw,66px);letter-spacing:-2px;color:var(--c);pointer-events:none}
-@media (orientation:landscape){.pad .sg{font-size:clamp(30px,7vw,62px)}}
+@media (orientation:landscape){.pad .sg{font-size:clamp(26px,5.2vw,52px)}}
 .pad .nm{position:absolute;left:10px;bottom:7px;font-size:11px;color:color-mix(in srgb,var(--c) 60%,#aaa);pointer-events:none}
 .pad canvas{position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:none}
 .pad .lk{position:absolute;left:50%;top:7px;transform:translateX(-50%);font-size:9px;color:var(--bg);background:#fff;padding:1px 4px;border-radius:3px;display:none;z-index:1}
@@ -61,7 +61,7 @@ button,select,input{font:inherit;color:inherit}
 #edB.on{background:#fff;color:#000;border-color:#fff}
 #mBody{flex:1;overflow-y:auto;padding:0 8px 16px;touch-action:pan-y}
 .pcs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-@media (orientation:landscape){.pcs{grid-template-columns:repeat(4,1fr)}}
+@media (orientation:landscape){.pcs{grid-template-columns:repeat(2,1fr)}.pc .mini{grid-template-columns:repeat(6,1fr)}.pc .mini b{height:44px}}
 .pc{border:1px solid var(--line);border-radius:10px;padding:8px;background:#111}
 .pc.cur{border-color:#fff}
 .pc .pn{font-size:10px;color:var(--dim);margin-bottom:6px;display:flex;justify-content:space-between}
@@ -108,7 +108,7 @@ button,select,input{font:inherit;color:inherit}
 </div>
 <script>
 'use strict';
-const VER='v6';
+const VER='v7';
 /* ---------- memoria (stesse chiavi dell'app grande, così sul Mac si condividono) ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('dv.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dv.'+k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
@@ -274,7 +274,8 @@ KN.forEach(([id,m,c,fx,sg,name,px,bi])=>{const pb=c<0,span=pb?16383:127,stay=STA
 const DEFORDER=['rpt','rol','cru','was','gat','tap','flt','del','nflt','ndel','nwas','ncru','ngat','ntap','nmod','ndrv'];
 let ORDER=store.get('padOrder',DEFORDER).filter(id=>LIB[id]);
 let page=clamp(store.get('padPage',0),0,9);
-const pagesN=()=>Math.max(1,Math.ceil(ORDER.length/8));
+const LAND=matchMedia('(orientation:landscape)');const PP=()=>LAND.matches?12:8;// riquadri per pagina
+const pagesN=()=>Math.max(1,Math.ceil(ORDER.length/PP()));
 const PST={};for(const id in LIB)PST[id]={id,d:LIB[id],m:LIB[id].m,on:false,lat:false,pid:null,x:.5,y:.5,txt:'',keys:new Set()};
 
 /* ---------- interfaccia ---------- */
@@ -291,10 +292,10 @@ $('trk').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 $('mTab').onclick=()=>{tab=tab==='tk'?'tn':'tk';store.set('padTab',tab);tabUI();trkUI()};
 
 const padsEl=$('pads');
-function pageIds(){return ORDER.slice(page*8,page*8+8)}
+function pageIds(){const n=PP();return ORDER.slice(page*n,page*n+n)}
 function renderPads(){page=clamp(page,0,pagesN()-1);store.set('padPage',page);const ids=pageIds();
   padsEl.innerHTML=ids.map(id=>{const d=LIB[id];return `<div class="pad" data-id="${id}" style="--c:${MC[d.m].col}"><span class="sg">${sgOf(id)}</span><span class="nm">${d.name}</span><span class="lk">TENUTO</span><canvas></canvas></div>`}).join('')
-    +'<div class="pad empty"></div>'.repeat(8-ids.length);
+    +'<div class="pad empty"></div>'.repeat(PP()-ids.length);
   ids.forEach(id=>padUI(PST[id]));padsOff();
   $('pg').textContent='PAGINA '+(page+1)+'/'+pagesN();
   // la riga delle tracce segue la macchina che domina la pagina
@@ -426,13 +427,13 @@ const short=id=>LIB[id].k?LIB[id].sg:LIB[id].name.replace('TAPE STOP','TAPE').re
 function mRender(){
   $('mT').textContent=(ED?'MODIFICA':'PAGINE')+' · DIGIPHONE '+VER;$('edB').classList.toggle('on',ED);$('edB').textContent=ED?'FINE':'MODIFICA';
   const B=$('mBody');
-  if(!ED){let h='<div class="pcs">';for(let i=0;i<pagesN();i++){const ids=ORDER.slice(i*8,i*8+8);
+  if(!ED){let h='<div class="pcs">';for(let i=0;i<pagesN();i++){const n=PP(),ids=ORDER.slice(i*n,i*n+n);
       const nt=ids.filter(x=>LIB[x].m==='tk').length,nn=ids.length-nt;
       h+=`<div class="pc${i===page?' cur':''}" data-pg="${i}"><div class="pn"><span>PAGINA ${i+1}</span><span>${nt?'<span style="color:var(--tk)">T'+nt+'</span> ':''}${nn?'<span style="color:var(--tn)">N'+nn+'</span>':''}</span></div><div class="mini">`
-        +ids.map(x=>`<b style="--c:${MC[LIB[x].m].col}" class="${PST[x].lat||PST[x].on?'lat':''}">${short(x)}</b>`).join('')+'<b class="e"></b>'.repeat(8-ids.length)+'</div></div>'}
+        +ids.map(x=>`<b style="--c:${MC[LIB[x].m].col}" class="${PST[x].lat||PST[x].on?'lat':''}">${short(x)}</b>`).join('')+'<b class="e"></b>'.repeat(n-ids.length)+'</div></div>'}
     B.innerHTML=h+'</div><div class="hint">Tocca una pagina per entrarci. Arancione = Takt, celeste = Tone. Gli effetti tenuti restano accesi anche cambiando pagina.</div>';return}
-  let h='<div class="sec">ORDINE · trascina per spostare, ✕ per togliere</div><div class="ets" id="ets">';
-  ORDER.forEach((id,i)=>{if(i%8===0)h+=`<div class="ph">PAGINA ${i/8+1}</div>`;h+=tile(id,true)});
+  let h='<div class="sec">ORDINE · trascina per spostare, ✕ per togliere · '+(LAND.matches?'12 per pagina in orizzontale':'8 per pagina in verticale')+'</div><div class="ets" id="ets">';
+  ORDER.forEach((id,i)=>{if(i%PP()===0)h+=`<div class="ph">PAGINA ${i/PP()+1}</div>`;h+=tile(id,true)});
   h+='</div>';const free=Object.keys(LIB).filter(id=>!ORDER.includes(id));
   h+='<div class="sec">DA AGGIUNGERE · tocca per mettere in fondo</div>';if(!free.length)h+='<div class="hint">tutti gli effetti sono già nelle pagine</div>';
   [['tk',0,'TAKT · EFFETTI'],['tk',1,'TAKT · MANOPOLE'],['tn',0,'TONE · EFFETTI'],['tn',1,'TONE · MANOPOLE']].forEach(([m,k,t])=>{const l=free.filter(id=>LIB[id].m===m&&!!LIB[id].k===!!k);if(l.length)h+=`<div class="ets"><div class="ph" style="color:${MC[m].col}">${t}</div>`+l.map(id=>tile(id,false)).join('')+'</div>'});
@@ -476,6 +477,7 @@ pb.addEventListener('pointerup',pUp);pb.addEventListener('pointerleave',pUp);pb.
 $('fs').onclick=()=>{const d=document;if(d.fullscreenElement)d.exitFullscreen();else d.documentElement.requestFullscreen&&d.documentElement.requestFullscreen().catch(()=>{})};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)panicAll();else keepAwake()});
 
+LAND.addEventListener('change',()=>{const n0=LAND.matches?8:12,first=page*n0;page=Math.floor(Math.min(first,Math.max(0,ORDER.length-1))/PP());renderPads();if($('master').classList.contains('open'))mRender()});
 tabUI();renderPads();trkUI();stateMsg();initMidi();intLoop();bpmUI();requestAnimationFrame(drawLoop);
 </script>
 </body>
