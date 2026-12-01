@@ -658,8 +658,8 @@ function stutterTick(){
   const tickMs=CK.iv.length?CK.iv.reduce((x,y)=>x+y,0)/CK.iv.length:20;
   let vel=+$('stVel').value||100,gp=+$('stGate').value||50;
   if(isSlice(t)){
-    if(ST.k===0){ /* primo colpo: fermo la slice che suonava quando hai premuto (SLICE = CC 20) */
-      ST.sl=sliceAt(t,ST.pt);ST.sBase=getV(ch,20);setV(ch,20,ST.sl);sendCC(ch,20,ST.sl);
+    if(ST.k===0){ /* primo colpo: fermo la slice che suonava quando hai premuto (SLICE SELECT = CC 20) */
+      ST.sl=sliceAt(t,ST.pt);ST.sBase=getV(ch,20);setV(ch,20,ST.sl+1);sendCC(ch,20,ST.sl+1); /* Takt: 0 = NOTE, 1 = prima slice */
       if(S.stMute&&!S.gm[t]){sendCC(ch,94,1);ST.muted=true}
       mcStUI();
     }
