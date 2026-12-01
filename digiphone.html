@@ -41,6 +41,10 @@ button,select,input{font:inherit;color:inherit}
 .cfg{border:1px solid #fff;border-radius:10px;padding:10px;margin:6px 0 12px;font-size:10px;display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center}
 .cfg .tt{grid-column:1/-1;font-size:12px}
 .cfg select,.cfg input[type=range]{width:100%}
+.tks{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+.tks button{height:28px;border-radius:5px;border:1px solid var(--line);background:var(--off);font-size:11px;padding:0}
+.tks button.on{background:var(--c);color:#000;border-color:var(--c)}
+.tks button:disabled{opacity:.3}
 .cfg select{background:var(--off);border:1px solid var(--line);border-radius:5px;height:28px;font-size:10px}
 .cfg .row{grid-column:1/-1;display:flex;gap:6px;justify-content:flex-end}
 .sh input{background:var(--off);border:1px solid var(--line);border-radius:5px;height:22px;font-size:10px;width:90px;margin-left:6px;padding:0 4px}
@@ -130,14 +134,15 @@ button,select,input{font:inherit;color:inherit}
 </div>
 <script>
 'use strict';
-const VER='v10';
+const VER='v11';
 /* ---------- memoria (stesse chiavi dell'app grande, così sul Mac si condividono) ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('dv.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dv.'+k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
 let LATCH=store.get('padLatch',false);
 let PCFG=store.get('padCfg',{});// per pad: t = traccia fissa (-1 = attiva), lo/hi = gamma in %, inv = verso
 let SN=store.get('padSceneNames',['','','']);let VIB=store.get('padVib',true);
-const cfgOf=id=>Object.assign({t:-1,lo:0,hi:100,inv:false},PCFG[id]||{});
+const cfgOf=id=>{const c=Object.assign({ts:[],lo:0,hi:100,inv:false},PCFG[id]||{});if(!Array.isArray(c.ts))c.ts=[];if(c.t>=0&&!c.ts.length)c.ts=[c.t];delete c.t;return c};
+const tsLab=ts=>ts.length>3?'T×'+ts.length:'T'+ts.map(i=>i+1).join('·');
 function buzz(x){if(VIB&&navigator.vibrate)try{navigator.vibrate(x)}catch(e){}}// pulsante LATCH: ogni pad toccato resta acceso
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
 
@@ -223,7 +228,7 @@ function busy(m,ch,c){return !!OWN[m+':'+ch+':'+c]}
 function own(p,ch,c){const m=p.m;if(!ch)return baseOf(m,ch,c);const k=m+':'+ch+':'+c;let o=OWN[k];
   if(!o){o=OWN[k]={m,ch,c,base:baseOf(m,ch,c),guess:!known(m,ch,c),by:new Set()}}o.by.add(p.id);p.keys.add(k);return o.base}
 function releaseAll(p){p.keys.forEach(k=>{const o=OWN[k];if(!o)return;o.by.delete(p.id);if(!o.by.size){ccForce(o.m,o.ch,o.c,o.base);delete OWN[k]}});p.keys.clear()}
-function guesses(p){return [...p.keys].filter(k=>OWN[k]&&OWN[k].guess).map(k=>OWN[k].c)}
+function guesses(p){return (p.subs?p.subs.flatMap(q=>[...q.keys]):[...p.keys]).filter(k=>OWN[k]&&OWN[k].guess).map(k=>OWN[k].c)}
 
 /* ---------- effetti ---------- */
 const NOTE=60;
@@ -302,7 +307,7 @@ const STAY=new Set(['kvol','kpan','tvol','tpan']);// volume e pan restano dove l
 KN.forEach(([id,m,c,fx,sg,name,px,bi])=>{const pb=c<0,span=pb?16383:127,stay=STAY.has(id);LIB[id]={m,name,sg,px,bi,k:1,ax:'',ay:'',stay,
  start(p){p.tc=fx?p.fx:p.ch;p.base=pb?8192:own(p,p.tc,c);p.cur=p.base;this.grab(p);this.show(p)},
  grab(p){p.sy=p.y;p.v0=p.cur},
- move(p){const g=cfgOf(p.id),sg=g.inv?-1:1;let v=clamp(Math.round(p.v0+sg*(p.y-p.sy)*span*1.4),Math.round(g.lo/100*span),Math.round(g.hi/100*span));if(c===16)v=clamp(v,4,124);p.cur=v;if(pb)bend(p.m,p.ch,v);else cc(p.m,p.tc,c,v);this.show(p)},
+ move(p){const g=cfgOf(p.cid||p.id),sg=g.inv?-1:1;let v=clamp(Math.round(p.v0+sg*(p.y-p.sy)*span*1.4),Math.round(g.lo/100*span),Math.round(g.hi/100*span));if(c===16)v=clamp(v,4,124);p.cur=v;if(pb)bend(p.m,p.ch,v);else cc(p.m,p.tc,c,v);this.show(p)},
  show(p){const v=p.cur;p.kn=v/span;const pv=Math.round((v-8192)/128);p.vx=pb?(pv>0?'+':'')+pv:bi?((v-64>0?'+':'')+(v-64)):String(v)},
  stop(p){if(pb){bend(p.m,p.ch,8192);return}if(stay){const k=p.m+':'+p.tc+':'+c;if(OWN[k])OWN[k].base=p.cur;(K[p.m][p.tc]||(K[p.m][p.tc]={}))[c]=p.cur;saveK()}}}});
 const DEFSCN=[['rpt','rol','cru','was','gat','tap','flt','del'],['nflt','ndel','nwas','ncru','ngat','ntap','nmod','ndrv'],['kbit','krev','kdel','kfrq','tvol','tpan','tmw','tpb']];
@@ -327,7 +332,7 @@ function scnUI(){document.querySelectorAll('#scn button').forEach(b=>{const i=+b
 function latchUI(){$('lt').classList.toggle('on',LATCH)}
 $('lt').onclick=()=>{LATCH=!LATCH;store.set('padLatch',LATCH);if(!LATCH)Object.values(PST).forEach(p=>{if(p.lat&&p.pid==null)stopPad(p)});latchUI();stateMsg()};
 $('scn').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;scene=+b.dataset.s;renderPads();say('SCENA '+(scene+1)+(SN[scene]?' · '+SN[scene]:''))});
-function trkUI(){const M=MC[tab];$('trk').innerHTML=M.ch.map((c,i)=>`<button data-t="${i}" class="${i===M.hand?'on':''}${c?'':' no'}${Object.values(PST).some(p=>p.on&&p.m===tab&&p.ch===c&&c)?' fx':''}">${i+1}</button>`).join('');padsOff();if(typeof SCN!=='undefined')scnUI()}
+function trkUI(){const M=MC[tab];$('trk').innerHTML=M.ch.map((c,i)=>`<button data-t="${i}" class="${i===M.hand?'on':''}${c?'':' no'}${Object.values(PST).some(p=>p.on&&p.m===tab&&c&&(p.subs?p.subs.some(q=>q.ch===c):p.ch===c))?' fx':''}">${i+1}</button>`).join('');padsOff();if(typeof SCN!=='undefined')scnUI()}
 $('trk').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=+b.dataset.t,M=MC[tab];if(!M.ch[t]){say(M.name+' T'+(t+1)+' non ha un canale MIDI',1);return}
   M.hand=t;store.set(tab==='tk'?'padHand':'padHandTn',t);trkUI()});
 $('mTab').onclick=()=>{tab=tab==='tk'?'tn':'tk';store.set('padTab',tab);tabUI();trkUI()};
@@ -335,7 +340,7 @@ $('mTab').onclick=()=>{tab=tab==='tk'?'tn':'tk';store.set('padTab',tab);tabUI();
 const padsEl=$('pads');
 function pageIds(){return SCN[scene]}
 function renderPads(){store.set('padScene',scene);const ids=pageIds();padsEl.classList.toggle('many',ids.length>8);
-  padsEl.innerHTML=ids.map(id=>{const d=LIB[id];return `<div class="pad" data-id="${id}" style="--c:${MC[d.m].col}"><span class="sg">${sgOf(id)}</span>${cfgOf(id).t>=0?`<span class="bt">T${cfgOf(id).t+1}</span>`:""}<span class="nm">${d.name}</span><span class="lk">TENUTO</span><canvas></canvas></div>`}).join('')
+  padsEl.innerHTML=ids.map(id=>{const d=LIB[id];return `<div class="pad" data-id="${id}" style="--c:${MC[d.m].col}"><span class="sg">${sgOf(id)}</span>${cfgOf(id).ts.length?`<span class="bt">${tsLab(cfgOf(id).ts)}</span>`:""}<span class="nm">${d.name}</span><span class="lk">TENUTO</span><canvas></canvas></div>`}).join('')
     +'<div class="pad empty"></div>'.repeat((ids.length>8?12:8)-ids.length);
   ids.forEach(id=>padUI(PST[id]));padsOff();
   scnUI();
@@ -343,12 +348,18 @@ function renderPads(){store.set('padScene',scene);const ids=pageIds();padsEl.cla
   const n=ids.filter(id=>LIB[id].m==='tn').length;const dom=n>ids.length/2?'tn':n<ids.length/2?'tk':tab;if(dom!==tab){tab=dom;store.set('padTab',tab);tabUI();trkUI()}}
 const elOf=p=>padsEl.querySelector(`.pad[data-id="${p.id}"]`);
 function padUI(p){const e=elOf(p);if(!e)return;e.classList.toggle('on',p.on);e.classList.toggle('lat',p.lat)}
-function padsOff(){padsEl.querySelectorAll('.pad[data-id]').forEach(e=>{const id=e.dataset.id,m=LIB[id].m;e.classList.toggle('off',!!MC[m].out&&!padCh(PST[id]))})}
+function padsOff(){padsEl.querySelectorAll('.pad[data-id]').forEach(e=>{const id=e.dataset.id,m=LIB[id].m;e.classList.toggle('off',!!MC[m].out&&!padChs(PST[id]).length)})}
 function posOf(p,ev){const r=elOf(p).getBoundingClientRect();p.rx=clamp((ev.clientX-r.left)/r.width,0,1);p.ry=clamp(1-(ev.clientY-r.top)/r.height,0,1);
   const c=cfgOf(p.id);if(!p.d.k&&(c.lo>0||c.hi<100)){const lo=c.lo/100,hi=c.hi/100;p.x=lo+(hi-lo)*p.rx;p.y=lo+(hi-lo)*p.ry}else{p.x=p.rx;p.y=p.ry}}
-function padCh(p){const c=cfgOf(p.id);return c.t>=0?MC[p.m].ch[c.t]:chOf(p.m)}
-function startPad(p){p.keys=new Set();p.ch=padCh(p);buzz(12);p.fx=MC[p.m].fx;p.on=true;p.d.start(p);padUI(p);trkUI();stateMsg()}
-function stopPad(p){if(!p.on)return;p.d.stop(p);releaseAll(p);p.on=false;p.lat=false;p.pid=null;padUI(p);trkUI();stateMsg()}
+function padChs(p){const c=cfgOf(p.id);if(c.ts.length)return c.ts.map(i=>MC[p.m].ch[i]).filter(Boolean);const ch=chOf(p.m);return ch?[ch]:[]}
+const VIEWK=['vx','vy','ax','ay','zi','kn','cur','live','t0','ms','depth','txt'];
+function syncView(p){if(!p.subs)return;const q=p.subs[0];VIEWK.forEach(k=>p[k]=q[k])}
+function eachSub(p,f){if(p.subs){p.subs.forEach(q=>{q.x=p.x;q.y=p.y;q.rx=p.rx;q.ry=p.ry;f(q)});syncView(p)}else f(p)}
+function doMove(p){eachSub(p,q=>p.d.move(q))}
+function doGrab(p){if(p.d.grab)eachSub(p,q=>p.d.grab(q))}
+function startPad(p){const chs=padChs(p);p.keys=new Set();buzz(12);p.fx=MC[p.m].fx;p.on=true;p.ch=chs[0]||0;
+  p.subs=chs.length>1?chs.map((ch,i)=>({id:p.id+'#'+i,cid:p.id,d:p.d,m:p.m,ch,fx:p.fx,keys:new Set()})):null;eachSub(p,q=>p.d.start(q));padUI(p);trkUI();stateMsg()}
+function stopPad(p){if(!p.on)return;if(p.subs){p.subs.forEach(q=>{p.d.stop(q);releaseAll(q)});p.subs=null}else{p.d.stop(p);releaseAll(p)}p.on=false;p.lat=false;p.pid=null;padUI(p);trkUI();stateMsg()}
 
 
 /* ---------- pad accesi: disegno (animazioni a quadratini ricalcate dallo schermo del Takt, come in Digivibe) ---------- */
@@ -443,12 +454,12 @@ padsEl.addEventListener('pointerdown',ev=>{
   if(!e)return;const p=PST[e.dataset.id];
   if(p.pid!=null)return;// un dito per pad
   e.setPointerCapture(ev.pointerId);p.pid=ev.pointerId;p.downT=performance.now();p.dx=ev.clientX;p.dy=ev.clientY;p.moved=false;posOf(p,ev);
-  if(p.on){if(p.d.grab)p.d.grab(p);p.d.move(p);padUI(p);return}
+  if(p.on){doGrab(p);doMove(p);padUI(p);return}
   p.dbl=performance.now()-(p.upT||0)<320&&p.wasTap;startPad(p);
 });
 padsEl.addEventListener('pointermove',ev=>{const f=PT.get(ev.pointerId);if(f){f.x=ev.clientX;f.y=ev.clientY}
   const p=Object.values(PST).find(q=>q.pid===ev.pointerId);if(!p||!p.on)return;
-  if(Math.hypot(ev.clientX-p.dx,ev.clientY-p.dy)>8)p.moved=true;posOf(p,ev);p.d.move(p);padUI(p)});
+  if(Math.hypot(ev.clientX-p.dx,ev.clientY-p.dy)>8)p.moved=true;posOf(p,ev);doMove(p);padUI(p)});
 function up(ev){PT.delete(ev.pointerId);
   const p=Object.values(PST).find(q=>q.pid===ev.pointerId);if(!p)return;p.pid=null;if(!p.on)return;
   const tap=performance.now()-p.downT<250&&!p.moved;
@@ -468,13 +479,13 @@ let ET=0;// scena in cui si aggiunge
 let CF=null,DRP=null,DRAGGED=false;// pad di cui si mostrano le impostazioni; trascinamento in attesa
 function cfgPanel(id){const d=LIB[id],c=cfgOf(id),M=MC[d.m];
   return `<div class="cfg" style="--c:${M.col}"><div class="tt" style="color:${M.col}">${d.name} · ${M.name}</div>
-  <span>traccia</span><select data-cf="t"><option value="-1"${c.t<0?' selected':''}>quella attiva</option>${M.ch.map((ch,i)=>`<option value="${i}"${c.t===i?' selected':''}${ch?'':' disabled'}>T${i+1}${ch?' · canale '+ch:' · senza canale'}</option>`).join('')}</select>
+  <span>tracce</span><div><div class="tks">${M.ch.map((ch,i)=>`<button data-ct="${i}" class="${c.ts.includes(i)?'on':''}"${ch?'':' disabled'}>${i+1}</button>`).join('')}</div><div style="color:var(--dim);margin-top:4px">${c.ts.length?'solo su '+c.ts.map(i=>'T'+(i+1)).join(', '):'nessuna accesa = la traccia attiva'}</div></div>
   <span>minimo ${c.lo}%</span><input type="range" min="0" max="95" step="5" value="${c.lo}" data-cf="lo">
   <span>massimo ${c.hi}%</span><input type="range" min="5" max="100" step="5" value="${c.hi}" data-cf="hi">
   ${d.k?`<span>verso</span><select data-cf="inv"><option value="0"${c.inv?'':' selected'}>su = di più</option><option value="1"${c.inv?' selected':''}>giù = di più</option></select>`:''}
   <div class="row"><button class="tb" id="cfR">COME ALL'INIZIO</button><button class="tb" id="cfX">CHIUDI</button></div></div>`}
 function setCfg(id,k,v){const c=cfgOf(id);c[k]=v;if(c.lo>=c.hi){if(k==='lo')c.hi=Math.min(100,c.lo+5);else c.lo=Math.max(0,c.hi-5)}
-  if(c.t<0&&c.lo===0&&c.hi===100&&!c.inv)delete PCFG[id];else PCFG[id]=c;store.set('padCfg',PCFG);stopPad(PST[id])}
+  if(!c.ts.length&&c.lo===0&&c.hi===100&&!c.inv)delete PCFG[id];else PCFG[id]=c;store.set('padCfg',PCFG);stopPad(PST[id])}
 function exportData(){return {app:'digiphone',v:1,scenes:SCN,names:SN,cfg:PCFG,ch:{tk:MC.tk.ch,tn:MC.tn.ch},fx:{tk:MC.tk.fx,tn:MC.tn.fx}}}
 function importData(o){if(!o||o.app!=='digiphone'||!Array.isArray(o.scenes)||o.scenes.length!==3)throw 0;
   panicAll();SCN=o.scenes.map(a=>(a||[]).filter(id=>LIB[id]).slice(0,MAXS));SN=Array.isArray(o.names)?o.names.slice(0,3).map(x=>String(x||'').slice(0,10)):['','',''];PCFG=o.cfg&&typeof o.cfg==='object'?o.cfg:{};
@@ -512,6 +523,7 @@ $('edB').onclick=()=>{ED=!ED;ET=scene;CF=null;mRender()};
 $('mBody').addEventListener('click',e=>{
   const pc=e.target.closest('.pc');if(pc&&!ED){goPage(+pc.dataset.pg);return}
   if(e.target.matches('input'))return;
+  const ct=e.target.closest('[data-ct]');if(ct&&CF){const i=+ct.dataset.ct,c=cfgOf(CF);setCfg(CF,'ts',c.ts.includes(i)?c.ts.filter(x=>x!==i):[...c.ts,i].sort((a,b)=>a-b));mRender();renderPads();return}
   if(e.target.id==='cfX'){CF=null;mRender();return}
   if(e.target.id==='cfR'){delete PCFG[CF];store.set('padCfg',PCFG);stopPad(PST[CF]);mRender();return}
   if(e.target.id==='vib'){VIB=!VIB;store.set('padVib',VIB);buzz(20);mRender();return}
