@@ -108,6 +108,7 @@ button,select,input{font:inherit;color:inherit}
 </div>
 <script>
 'use strict';
+const VER='v5';
 /* ---------- memoria (stesse chiavi dell'app grande, così sul Mac si condividono) ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('dv.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dv.'+k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
@@ -259,7 +260,7 @@ const PST={};for(const id in LIB)PST[id]={id,d:LIB[id],m:LIB[id].m,on:false,lat:
 /* ---------- interfaccia ---------- */
 function say(t,w){const e=$('msg');e.textContent=t;e.className=w?'warn':''}
 function stateMsg(){const on=Object.values(PST).filter(p=>p.on);
-  if(!on.length){say(MC.tk.out||MC.tn.out?'Tieni un pad · doppio tocco = resta acceso · pizzica = pagine':'PROVA: nessuna macchina collegata, i pad si vedono ma non mandano niente',!(MC.tk.out||MC.tn.out));return}
+  if(!on.length){say(MC.tk.out||MC.tn.out?VER+' · tieni un pad · doppio tocco = resta acceso · pizzica = pagine':VER+' · PROVA: nessuna macchina collegata, i pad si vedono ma non mandano niente',!(MC.tk.out||MC.tn.out));return}
   if(on.some(p=>!MC[p.m].out)){say('PROVA: '+[...new Set(on.filter(p=>!MC[p.m].out).map(p=>MC[p.m].name))].join(' e ')+' non collegato, solo a schermo');return}
   const g=[...new Set(on.flatMap(p=>guesses(p).map(c=>MC[p.m].name+' CC'+c)))];
   if(g.length)say(g.join(', ')+' presunti: gira la manopola',1);else say(on.map(p=>MC[p.m].name+' '+p.d.name+(p.lat?' (tenuto)':'')).join(' · '))}
@@ -394,7 +395,7 @@ function mClose(){$('master').classList.remove('open');ED=false;renderPads();req
 function goPage(i){page=i;mClose()}
 const short=id=>LIB[id].name.replace('TAPE STOP','TAPE').replace('AUTOPAN','PAN');
 function mRender(){
-  $('mT').textContent=ED?'MODIFICA':'PAGINE';$('edB').classList.toggle('on',ED);$('edB').textContent=ED?'FINE':'MODIFICA';
+  $('mT').textContent=(ED?'MODIFICA':'PAGINE')+' · DIGIPHONE '+VER;$('edB').classList.toggle('on',ED);$('edB').textContent=ED?'FINE':'MODIFICA';
   const B=$('mBody');
   if(!ED){let h='<div class="pcs">';for(let i=0;i<pagesN();i++){const ids=ORDER.slice(i*8,i*8+8);
       const nt=ids.filter(x=>LIB[x].m==='tk').length,nn=ids.length-nt;
