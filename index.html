@@ -773,6 +773,8 @@ function onBridge(raw){
   const now=performance.now();
   const ty=String(m.type??m.t??m.k??m.ev??m.cmd??'').toLowerCase();
   if(ty!=='lv'&&ty!=='levels'||now-lastRawT>1000){$('raw').textContent=String(raw).slice(0,160);lastRawT=now}
+  /* il ponte dice da dove conta le tracce: lo seguo e torno in automatico */
+  if(ty==='info'&&typeof m.base==='number'){if(S.bBase!=='auto'){S.bBase='auto';store.set('bBase','auto');$('bBase').value='auto'}setBaseSeen(m.base);showBase();return}
   if(ty==='hit'||ty==='hits'||ty==='h'){
     W.hit=now;
     let a=arrOf(m);
