@@ -144,7 +144,7 @@ button,select,input{font:inherit;color:inherit}
 </div>
 <script>
 'use strict';
-const VER='v13';
+const VER='v14';
 /* ---------- memoria (stesse chiavi dell'app grande, così sul Mac si condividono) ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('dv.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dv.'+k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
@@ -169,7 +169,10 @@ const K=store.get('padVc2',null)||{tk:store.get('padVc',{}),tn:{}};
 (function fromPiece(){const pz=store.get('pz',[]),cur=store.get('pzCur',null);const p=Array.isArray(pz)&&pz.find(x=>x.id===cur);
   if(p&&p.vc)for(const ch in p.vc)for(const c in p.vc[ch]){(K.tk[ch]||(K.tk[ch]={}))[c]=+p.vc[ch][c]}})();
 let kSave=0;const saveK=()=>{clearTimeout(kSave);kSave=setTimeout(()=>store.set('padVc2',K),500)};
-const SURE={tn:{1:1,2:1}};// mod wheel e breath partono sempre da 0
+const SURE={tn:{1:1,2:1}};
+/* mute ricevuti dalla macchina da quando l'app è aperta: macchina -> canale -> 94/110 -> 0/1 (quelli del Gate non arrivano: li manda l'app) */
+const MU={tk:{},tn:{}};
+const muOf=(m,ch)=>(MU[m][ch]&&MU[m][ch][94])||0;// mod wheel e breath partono sempre da 0
 function known(m,ch,c){return !!(SURE[m]&&SURE[m][c])||!!(K[m][ch]&&K[m][ch][c]!=null)}
 function baseOf(m,ch,c){if(K[m][ch]&&K[m][ch][c]!=null)return K[m][ch][c];const M=MC[m];return ch===M.fx?(M.defFx[c]??0):(M.def[c]??0)}
 const chOf=m=>MC[m].ch[MC[m].hand];
@@ -209,18 +212,24 @@ async function initMidi(){
 }
 
 /* ---------- clock (24 tick per battito): dal Takt, o dal Tone se il Takt non c'è ---------- */
-const CK={ext:0,run:false,iv:[],prev:0};
+const CK={ext:0,run:false,w:[]};// w = istanti dei tick negli ultimi 3 s
 let tickN=0,bpm=store.get('lastBpm',0)||120;
 function onMidi(m,e){
   const d=e.data,st=d[0];
   const clk=m==='tk'||!MC.tk.inp;
-  if(st===0xF8){if(!clk)return;const t=performance.now();if(CK.prev){const dt=t-CK.prev;if(dt>2&&dt<200){CK.iv.push(dt);if(CK.iv.length>48)CK.iv.shift()}}CK.prev=t;CK.ext=t;
-    if(CK.iv.length>=12){const b=60000/(CK.iv.reduce((a,b)=>a+b,0)/CK.iv.length*24);if(b>30&&b<300)bpm=b}tick();return}
-  if(st===0xFA&&clk){CK.run=true;tickN=-1;bpmUI();return}
+  if(st===0xF8){if(!clk)return;const now=performance.now(),t=e.timeStamp>0?e.timeStamp:now;
+    if(now-CK.ext>300)CK.w.length=0;CK.ext=now;CK.w.push(t);while(CK.w.length>2&&t-CK.w[0]>3000)CK.w.shift();
+    // BPM = tick contati ÷ 24 ÷ minuti trascorsi: i tick che arrivano a gruppetti non falsano il conto
+    // si contano i tick arrivati DOPO il primo gruppetto della finestra: sono quelli nati nel tempo misurato
+    const span=t-CK.w[0];if(span>=1000){const n=CK.w.filter(x=>x>CK.w[0]+1).length,b=n/24/(span/60000);if(b>30&&b<300)bpm=Math.round(b*10)/10}tick();return}
+  if(st===0xFA&&clk){CK.run=true;CK.w.length=0;tickN=-1;bpmUI();return}
   if(st===0xFB&&clk){CK.run=true;bpmUI();return}
   if(st===0xFC&&clk){CK.run=false;store.set('lastBpm',Math.round(bpm));bpmUI();return}
   if(st>=0xF0)return;
-  if((st&0xF0)===0xB0){const ch=(st&0x0F)+1,c=d[1],v=d[2];if(c===94||c===110)return;
+  if((st&0xF0)===0xB0){const ch=(st&0x0F)+1,c=d[1],v=d[2];
+    if(c===94||c===110){const mv=v>0?1:0;(MU[m][ch]||(MU[m][ch]={}))[c]=mv;
+      // salvato prima di sapere questo mute: lo stato di allora era l'opposto
+      if(SNAP&&!(SNAP.MU[m][ch]&&SNAP.MU[m][ch][c]!=null))(SNAP.MU[m][ch]||(SNAP.MU[m][ch]={}))[c]=1-mv;return}
     if(!busy(m,ch,c)){(K[m][ch]||(K[m][ch]={}))[c]=v;saveK()}
     const t=MC[m].ch.indexOf(ch);if(t>=0&&t!==MC[m].hand&&!MC[m].sel.has(t)){MC[m].hand=t;store.set(m==='tk'?'padHand':'padHandTn',t);if(m===tab)trkUI()}}
 }
@@ -228,11 +237,12 @@ let intNext=0;
 function intLoop(){const now=performance.now(),step=60000/bpm/24;
   if(now-CK.ext>300){if(!intNext||intNext<now-100)intNext=now;while(intNext<=now){tick();intNext+=step}}else intNext=0;
   setTimeout(intLoop,4)}
-function bpmUI(){const e=$('bpm');e.textContent=Math.round(bpm);e.className=CK.run&&performance.now()-CK.ext<300?'run':''}
+let bpmShow=0;// numero mostrato: cambia solo se il tempo si sposta di almeno 0,7 BPM (niente sfarfallio 130/131)
+function bpmUI(){const e=$('bpm');if(Math.abs(bpm-bpmShow)>=.7)bpmShow=Math.round(bpm);e.textContent=bpmShow;e.className=CK.run&&performance.now()-CK.ext<300?'run':''}
 setInterval(bpmUI,500);
 const TAPS=[];$('bpm').onclick=()=>{const now=performance.now();if(now-CK.ext<300){say('Tempo dal clock del Takt: il tap tempo serve solo senza clock');return}
   if(TAPS.length&&now-TAPS[TAPS.length-1]>2000)TAPS.length=0;TAPS.push(now);if(TAPS.length>5)TAPS.shift();
-  if(TAPS.length>=2){const iv=(TAPS[TAPS.length-1]-TAPS[0])/(TAPS.length-1);bpm=clamp(60000/iv,40,240);store.set('lastBpm',Math.round(bpm));bpmUI();say('TAP TEMPO: '+Math.round(bpm)+' BPM')}else say('TAP TEMPO: continua a battere sul numero');buzz(8)};
+  if(TAPS.length>=2){const iv=(TAPS[TAPS.length-1]-TAPS[0])/(TAPS.length-1);bpm=clamp(60000/iv,40,240);bpmShow=Math.round(bpm);store.set('lastBpm',Math.round(bpm));bpmUI();say('TAP TEMPO: '+Math.round(bpm)+' BPM')}else say('TAP TEMPO: continua a battere sul numero');buzz(8)};
 const tickers=new Set();
 function tick(){tickN++;tickers.forEach(f=>f(tickN))}
 
@@ -261,9 +271,9 @@ const crush=(srr,br,vol)=>({start(p){p.b1=own(p,p.ch,srr);p.b2=own(p,p.ch,br);p.
 const drive=(od,vol,cho)=>({start(p){p.b1=own(p,p.ch,od);p.b2=own(p,p.ch,cho);p.comp=known(p.m,p.ch,vol);if(p.comp)p.bv=own(p,p.ch,vol);this.move(p)},
   move(p){const o=Math.round(lerp(p.b1,105,p.x)),c=Math.round(lerp(p.b2,127,p.y));cc(p.m,p.ch,od,o);cc(p.m,p.ch,cho,c);
     if(p.comp)cc(p.m,p.ch,vol,p.bv*(1-.32*p.x));p.ax=p.vx=o;p.ay=p.vy=c},stop(){}});
-const gate={hx:.5,hy:.5,start(p){p.t0=tickN;p.div=12;p.isCut=false;p.tk=n=>{const ph=((n-p.t0)%p.div+p.div)%p.div;const c=ph>=Math.max(1,Math.round(p.div*(1-p.cut)));if(c!==p.isCut){p.isCut=c;ccForce(p.m,p.ch,94,c?1:0)}};this.move(p);tickers.add(p.tk)},
+const gate={hx:.5,hy:.5,start(p){p.t0=tickN;p.div=12;p.isCut=false;p.tk=n=>{const ph=((n-p.t0)%p.div+p.div)%p.div;const c=ph>=Math.max(1,Math.round(p.div*(1-p.cut)));if(c!==p.isCut){p.isCut=c;ccForce(p.m,p.ch,94,c||muOf(p.m,p.ch)?1:0)}};this.move(p);tickers.add(p.tk)},
   move(p){const d=[[12,'1/8'],[6,'1/16'],[3,'1/32']][Math.min(2,Math.floor(p.x*3))];if(d[0]!==p.div){p.div=d[0];p.t0=tickN}p.cut=lerp(.25,.75,p.y);p.zi=[12,6,3].indexOf(d[0]);p.vy=Math.round(p.cut*100)+'%'},
-  stop(p){tickers.delete(p.tk);ccForce(p.m,p.ch,94,0)}};
+  stop(p){tickers.delete(p.tk);ccForce(p.m,p.ch,94,muOf(p.m,p.ch))}};
 const autopan=pc=>({hx:.5,hy:0,start(p){p.bp=own(p,p.ch,pc);p.t0=tickN;p.tk=n=>{const ph=((n-p.t0)%p.per)/p.per;cc(p.m,p.ch,pc,clamp(p.bp+Math.sin(ph*2*Math.PI)*p.dep,0,127))};this.move(p);tickers.add(p.tk)},
   move(p){const d=[[96,'1b×4'],[48,'2b'],[24,'1b'],[12,'1/2']][Math.min(3,Math.floor(p.x*4))];p.per=d[0];p.dep=Math.round(p.y*63);p.zi=[96,48,24,12].indexOf(d[0]);p.vy=p.dep},
   stop(p){tickers.delete(p.tk)}});
@@ -338,11 +348,12 @@ const PST={};for(const id in LIB)PST[id]={id,d:LIB[id],m:LIB[id].m,on:false,lat:
 const BTS_HTML='<div class="pad bts" id="bts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><b></b><small></small></div>';
 let SNAP=null;
 function btsUI(){const e=$('bts');if(!e)return;e.classList.toggle('arm',!!SNAP);e.querySelector('b').innerHTML=SNAP?'TORNA':'BACK TO<br>STATE';e.querySelector('small').textContent=SNAP?'TOCCA PER RIPRISTINARE':'TOCCA PER SALVARE'}
-function btsSave(){SNAP={K:JSON.parse(JSON.stringify(K)),pads:Object.values(PST).filter(p=>p.on&&p.lat).map(p=>({id:p.id,x:p.x,y:p.y}))};buzz(20);btsUI();say('STATO SALVATO · ripremi il pad viola per tornare')}
+function btsSave(){SNAP={K:JSON.parse(JSON.stringify(K)),MU:JSON.parse(JSON.stringify(MU)),pads:Object.values(PST).filter(p=>p.on&&p.lat).map(p=>({id:p.id,x:p.x,y:p.y}))};buzz(20);btsUI();say('STATO SALVATO · ripremi il pad viola per tornare')}
 function btsBack(){const s=SNAP;SNAP=null;Object.values(PST).forEach(p=>{if(p.on)stopPad(p)});
   const q=[];for(const m of ['tk','tn'])for(const ch in s.K[m])for(const c in s.K[m][ch]){const v=s.K[m][ch][c];if(v==null)continue;(K[m][ch]||(K[m][ch]={}))[c]=v;q.push([m,+ch,+c,v])}saveK();
+  let nm=0;for(const m of ['tk','tn'])for(const ch in s.MU[m])for(const c in s.MU[m][ch]){const v=s.MU[m][ch][c];if(v==null)continue;(MU[m][ch]||(MU[m][ch]={}))[c]=v;q.unshift([m,+ch,+c,v]);nm++}
   let i=0;const run=()=>{q.slice(i,i+24).forEach(a=>ccForce(...a));i+=24;if(i<q.length)setTimeout(run,15);else s.pads.forEach(o=>{const p=PST[o.id];if(!p||p.on)return;startPad(p);p.x=o.x;p.y=o.y;p.rx=rawOf(p,p.x);p.ry=rawOf(p,p.y);doMove(p);p.lat=true;padUI(p);trkUI();stateMsg()})};run();
-  buzz([10,40,10]);btsUI();say('TORNATO ALLO STATO SALVATO · '+q.length+' valori rimandati')}
+  buzz([10,40,10]);btsUI();say('TORNATO ALLO STATO SALVATO · '+(q.length-nm)+' valori'+(nm?' e '+nm+' mute':'')+' rimandati')}
 
 /* ---------- interfaccia ---------- */
 function say(t,w){const e=$('msg');e.textContent=t;e.className=w?'warn':''}
@@ -365,8 +376,21 @@ function selMsg(m){const l=actIdx(m);say(MC[m].name+(l.length>1?' · TRACCE ATTI
 function toggleSel(t){const M=MC[tab];if(t===M.hand){if(!M.sel.size)return;const n=[...M.sel][0];M.sel.delete(n);M.hand=n}else if(M.sel.has(t))M.sel.delete(t);else M.sel.add(t);
   saveSel(tab);trkUI();selMsg(tab);buzz(15)}
 let TH=null;// numero tenuto premuto
+/* tieni un pad e tocca le tracce: aggiungi/togli quella traccia all'effetto, subito, e resta salvato nel pad (come in MODIFICA) */
+function heldPad(){const h=Object.values(PST).filter(p=>p.on&&p.pid!=null&&p.m===tab);return h.length?h.reduce((a,b)=>b.downT>a.downT?b:a):null}
+function padTrk(p,t){const M=MC[p.m],ch=M.ch[t];if(!ch)return;
+  const cur=p.subs?p.subs.map(q=>q.ch):[];const has=cur.includes(ch);
+  if(has&&cur.length<2){say(sgOf(p.id)+': almeno una traccia',1);buzz([30,30,30]);return}
+  if(has){const q=p.subs.find(q=>q.ch===ch);p.d.stop(q);releaseAll(q);p.subs=p.subs.filter(x=>x!==q)}
+  else{const q=mkSub(p,ch);q.x=p.x;q.y=p.y;q.rx=p.rx;q.ry=p.ry;p.d.start(q);p.subs.push(q)}
+  p.ch=p.subs[0].ch;syncView(p);
+  const c=cfgOf(p.id);c.ts=M.ch.map((x,i)=>x&&p.subs.some(q=>q.ch===x)?i:-1).filter(i=>i>=0);
+  if(c.ts.length)PCFG[p.id]=c;store.set('padCfg',PCFG);
+  const e=elOf(p);if(e){let b=e.querySelector('.bt');if(!b){b=document.createElement('span');b.className='bt';e.querySelector('.sg').after(b)}b.textContent=tsLab(c.ts)}
+  buzz(15);trkUI();stateMsg();say(sgOf(p.id)+(has?' − T':' + T')+(t+1)+' · ora su T'+c.ts.map(i=>i+1).join(' '))}
 $('trk').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();const t=+b.dataset.t,M=MC[tab];
   if(!M.ch[t]){say(M.name+' T'+(t+1)+' non ha un canale MIDI',1);return}
+  const hp=heldPad();if(hp){padTrk(hp,t);return}
   if(TH&&TH.pid!==e.pointerId){if(!TH.used&&TH.t!==M.hand&&!M.sel.has(TH.t))M.sel.add(TH.t);toggleSel(t);TH.used=true;return}// tieni un numero e tocca gli altri
   TH={t,pid:e.pointerId,used:false,timer:setTimeout(()=>{if(TH&&TH.t===t&&!TH.used){toggleSel(t);TH.used=true}},500)}});// tocco lungo
 const trkUp=e=>{if(!TH||e.pointerId!==TH.pid)return;clearTimeout(TH.timer);
@@ -400,8 +424,9 @@ function syncView(p){if(!p.subs)return;const q=p.subs[0];VIEWK.forEach(k=>p[k]=q
 function eachSub(p,f){if(p.subs){p.subs.forEach(q=>{q.x=p.x;q.y=p.y;q.rx=p.rx;q.ry=p.ry;f(q)});syncView(p)}else f(p)}
 function doMove(p){eachSub(p,q=>p.d.move(q))}
 function doGrab(p){if(p.d.grab)eachSub(p,q=>p.d.grab(q))}
+const mkSub=(p,ch)=>({id:p.id+'#'+ch,cid:p.id,d:p.d,m:p.m,ch,fx:p.fx,keys:new Set()});
 function startPad(p){const chs=padChs(p);p.keys=new Set();buzz(12);p.fx=MC[p.m].fx;p.on=true;p.ch=chs[0]||0;
-  p.subs=chs.length>1?chs.map((ch,i)=>({id:p.id+'#'+i,cid:p.id,d:p.d,m:p.m,ch,fx:p.fx,keys:new Set()})):null;
+  p.subs=chs.length?chs.map(ch=>mkSub(p,ch)):null;
   {const q0=p.subs?p.subs[0]:p,h=p.d.home?p.d.home(q0):[p.d.hx??0,p.d.hy??0];p.x=h[0];p.y=h[1];p.rx=rawOf(p,p.x);p.ry=rawOf(p,p.y)}
   eachSub(p,q=>p.d.start(q));padUI(p);trkUI();stateMsg()}
 function stopPad(p){if(!p.on)return;if(p.subs){p.subs.forEach(q=>{p.d.stop(q);releaseAll(q)});p.subs=null}else{p.d.stop(p);releaseAll(p)}p.on=false;p.lat=false;p.pid=null;padUI(p);trkUI();stateMsg()}
@@ -501,7 +526,7 @@ padsEl.addEventListener('pointerdown',ev=>{
   if(p.pid!=null)return;// un dito per pad
   e.setPointerCapture(ev.pointerId);p.pid=ev.pointerId;p.downT=performance.now();p.dx=ev.clientX;p.dy=ev.clientY;p.moved=false;
   if(p.on){anchor(p,ev);doGrab(p);padUI(p);return}
-  p.dbl=performance.now()-(p.upT||0)<320&&p.wasTap;startPad(p);anchor(p,ev);
+  p.dbl=performance.now()-(p.upT||0)<320&&p.wasTap;if(p.m!==tab){tab=p.m;store.set('padTab',tab);tabUI()}startPad(p);anchor(p,ev);
 });
 padsEl.addEventListener('pointermove',ev=>{const f=PT.get(ev.pointerId);if(f){f.x=ev.clientX;f.y=ev.clientY}
   const p=Object.values(PST).find(q=>q.pid===ev.pointerId);if(!p||!p.on)return;
