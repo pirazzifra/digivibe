@@ -178,9 +178,8 @@ button,select,input{font:inherit;color:inherit}
 #mix .mb #mxPrep.on{background:#ffd23f;color:#000}
 #mix .mb #mxPrep.wait{animation:blink .4s steps(2) infinite}
 @keyframes blink{50%{background:#3a2a00;color:#ffd23f}}
-#mixRot{display:none;position:absolute;inset:0;background:var(--bg);z-index:3;align-items:center;justify-content:center;flex-direction:column;gap:14px;font-size:14px;text-align:center;padding:20px}
-@media (orientation:portrait){#mixRot{display:flex}}
-#mixRot .tb{height:40px}
+/* telefono in verticale e blocco dello schermo non riuscito: il mixer si gira da solo (alto del mixer = lato sinistro del telefono) */
+@media (orientation:portrait){#mix.rot{inset:auto;top:0;left:0;width:100dvh;height:100vw;transform-origin:top left;transform:rotate(-90deg) translateX(-100%)}}
 /* versione sempre visibile + avviso di versione nuova (v16) */
 #ver{position:fixed;left:max(4px,env(safe-area-inset-left));bottom:max(2px,env(safe-area-inset-bottom));z-index:8;font-size:9px;color:#8a8a8a;background:#0b0b0bcc;
   border:0;border-radius:4px;padding:2px 5px;font-family:Silkscreen,monospace}
@@ -213,11 +212,10 @@ button,select,input{font:inherit;color:inherit}
   <div id="mixS"></div>
   <div class="mb"><button id="mxSolo">SOLO</button><button id="mxPrep">PREP MUTE</button><button id="mxAll">TOGLI TUTTI I MUTE</button></div>
   <div id="mixBig"><b></b><span></span></div>
-  <div id="mixRot">GIRA IL TELEFONO IN ORIZZONTALE<button class="tb" id="mixRotX">TORNA AI PAD</button></div>
 </div>
 <script>
 'use strict';
-const VER='v16';
+const VER='v17';
 /* ---------- memoria (stesse chiavi dell'app grande, così sul Mac si condividono) ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('dv.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dv.'+k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
@@ -747,11 +745,16 @@ function mixUI(){if(!MX.open)return;const now=performance.now();if(++MX.fr%12===
   const pb=$('mxPrep');pb.classList.toggle('on',MX.prep&&!MX.wait);pb.classList.toggle('wait',!!MX.wait);
   pb.textContent=MX.wait?'SCATTA AL PROSSIMO 1…':MX.prep?(MX.pend.size?'VAI · '+MX.pend.size+' PRONTI':'PREP: TOCCA I LED'):'PREP MUTE'}
 function mixLoop(){if(!MX.open)return;mixUI();requestAnimationFrame(mixLoop)}
-function mixOpen(){MX.open=true;mixBuild();$('mix').classList.add('open');keepAwake();
-  try{if(document.fullscreenElement&&screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}catch(e){}
+/* in verticale: schermo intero + blocco in orizzontale; se il telefono non lo permette il mixer si disegna girato */
+const PORT=matchMedia('(orientation:portrait)');const mixRot=()=>$('mix').classList.contains('rot')&&PORT.matches;
+async function mixTurn(){const e=$('mix');e.classList.remove('rot');if(!PORT.matches)return;
+  try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen({navigationUI:'hide'});MX.fs=true}
+    await screen.orientation.lock('landscape');MX.lock=true}catch(err){if(MX.open)e.classList.add('rot')}}
+function mixOpen(){MX.open=true;mixBuild();$('mix').classList.add('open');keepAwake();mixTurn();
   const nc=['tk','tn'].filter(m=>!MC[m].out).map(m=>MC[m].name);mixMsg(nc.length===2?'PROVA: nessuna macchina collegata, il mixer non manda niente':MIXHINT,nc.length===2);requestAnimationFrame(mixLoop)}
-function mixClose(){MX.open=false;$('mix').classList.remove('open');$('mixBig').classList.remove('on');trkUI();stateMsg()}
-$('mixB').onclick=mixOpen;$('mixPad').onclick=mixClose;$('mixRotX').onclick=mixClose;$('mixOn').onclick=()=>mixMsg(MIXHINT);
+function mixClose(){MX.open=false;$('mix').classList.remove('open','rot');
+  if(MX.lock){try{screen.orientation.unlock()}catch(e){}MX.lock=false}if(MX.fs){MX.fs=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}$('mixBig').classList.remove('on');trkUI();stateMsg()}
+$('mixB').onclick=mixOpen;$('mixPad').onclick=mixClose;$('mixOn').onclick=()=>mixMsg(MIXHINT);
 const keyOf=e=>{const s=e.closest('.st');if(!s)return null;const [m,t]=s.dataset.k.split(':');return {m,t:+t,el:s,k:s.dataset.k}};
 function sendMute(m,t){const ch=MC[m].ch[t];if(ch)ccForce(m,ch,94,muOf(m,ch))}
 function sendAllMutes(){for(const m of ['tk','tn'])MC[m].ch.forEach((c,t)=>sendMute(m,t))}
@@ -767,9 +770,10 @@ const ledUp=ev=>{const l=MX.led;if(!l||l.pid!==ev.pointerId)return;clearTimeout(
 window.addEventListener('pointerup',ledUp);window.addEventListener('pointercancel',ledUp);
 /* striscia: si trascina dal valore attuale (non salta al punto toccato); più dita = più strisce insieme */
 $('mixS').addEventListener('pointerdown',ev=>{const b=ev.target.closest('.bar');if(!b)return;ev.preventDefault();const s=keyOf(b),ch=MC[s.m].ch[s.t];if(!ch)return;
-  b.setPointerCapture(ev.pointerId);MX.drag.set(ev.pointerId,{...s,ch,y0:ev.clientY,v0:volOf(s.m,s.t),h:b.getBoundingClientRect().height,moved:false})});
-$('mixS').addEventListener('pointermove',ev=>{const d=MX.drag.get(ev.pointerId);if(!d)return;const dy=d.y0-ev.clientY;if(!d.moved&&Math.abs(dy)<6)return;
-  if(!d.moved){d.moved=true;d.y0=ev.clientY;d.el.classList.add('dr');return}
+  b.setPointerCapture(ev.pointerId);const r=b.getBoundingClientRect(),rot=mixRot();
+  MX.drag.set(ev.pointerId,{...s,ch,rot,y0:rot?ev.clientX:ev.clientY,v0:volOf(s.m,s.t),h:rot?r.width:r.height,moved:false})});
+$('mixS').addEventListener('pointermove',ev=>{const d=MX.drag.get(ev.pointerId);if(!d)return;const yy=d.rot?ev.clientX:ev.clientY,dy=d.y0-yy;if(!d.moved&&Math.abs(dy)<6)return;
+  if(!d.moved){d.moved=true;d.y0=yy;d.el.classList.add('dr');return}
   const v=clamp(Math.round(d.v0+dy/d.h*127),0,127),c=VOLC[d.m];cc(d.m,d.ch,c,v);(K[d.m][d.ch]||(K[d.m][d.ch]={}))[c]=v;const o=OWN[d.m+':'+d.ch+':'+c];if(o)o.base=v;
   if(v===0||v===127)buzz(6);MX.dirty=true;const g=$('mixBig');g.style.setProperty('--c',MC[d.m].col);g.querySelector('b').textContent=MC[d.m].name+' '+(d.t+1)+(nameOf(d.m,d.t)?' · '+nameOf(d.m,d.t):'');g.querySelector('span').textContent=v;g.classList.add('on')});
 const barUp=ev=>{const d=MX.drag.get(ev.pointerId);if(!d)return;MX.drag.delete(ev.pointerId);d.el.classList.remove('dr');if(!MX.drag.size)$('mixBig').classList.remove('on');
@@ -802,7 +806,7 @@ $('ver').onclick=()=>{if(NEWV)verUpdate();else verCheck(true)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});
 verUI();setTimeout(verCheck,1500);
 
-LAND.addEventListener('change',()=>{renderPads();if($('master').classList.contains('open'))mRender()});
+LAND.addEventListener('change',()=>{if(MX.open){if(PORT.matches){if(!MX.lock)$('mix').classList.add('rot')}else $('mix').classList.remove('rot')}renderPads();if($('master').classList.contains('open'))mRender()});
 latchUI();tabUI();renderPads();trkUI();stateMsg();initMidi();intLoop();bpmUI();requestAnimationFrame(drawLoop);
 </script>
 </body>
