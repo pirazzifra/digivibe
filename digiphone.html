@@ -51,6 +51,7 @@ button,select,input{font:inherit;color:inherit}
 #panic i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--red);opacity:.5}
 /* tracce */
 #trk{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;padding:0 8px 4px}
+#trk{touch-action:none}
 #trk button{height:28px;border-radius:5px;border:1px solid var(--line);background:var(--off);font-size:11px;padding:0;position:relative}
 #trk button.on{border-color:var(--mc);color:var(--mc);background:#1f1f1f}
 #trk button.no{opacity:.3}
@@ -134,7 +135,7 @@ button,select,input{font:inherit;color:inherit}
 </div>
 <script>
 'use strict';
-const VER='v11';
+const VER='v12';
 /* ---------- memoria (stesse chiavi dell'app grande, così sul Mac si condividono) ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('dv.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dv.'+k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
@@ -163,6 +164,10 @@ const SURE={tn:{1:1,2:1}};// mod wheel e breath partono sempre da 0
 function known(m,ch,c){return !!(SURE[m]&&SURE[m][c])||!!(K[m][ch]&&K[m][ch][c]!=null)}
 function baseOf(m,ch,c){if(K[m][ch]&&K[m][ch][c]!=null)return K[m][ch][c];const M=MC[m];return ch===M.fx?(M.defFx[c]??0):(M.def[c]??0)}
 const chOf=m=>MC[m].ch[MC[m].hand];
+/* tracce attive: quella scelta più quelle aggiunte col tocco lungo */
+for(const m of ['tk','tn'])MC[m].sel=new Set((store.get('padSel_'+m,[])||[]).filter(i=>i>=0&&i<16));
+const actIdx=m=>{const M=MC[m];return [M.hand,...[...M.sel].filter(i=>i!==M.hand)].filter(i=>M.ch[i])};
+const actChs=m=>actIdx(m).map(i=>MC[m].ch[i]);
 
 /* ---------- MIDI ---------- */
 let midi=null;
@@ -208,7 +213,7 @@ function onMidi(m,e){
   if(st>=0xF0)return;
   if((st&0xF0)===0xB0){const ch=(st&0x0F)+1,c=d[1],v=d[2];if(c===94||c===110)return;
     if(!busy(m,ch,c)){(K[m][ch]||(K[m][ch]={}))[c]=v;saveK()}
-    const t=MC[m].ch.indexOf(ch);if(t>=0&&t!==MC[m].hand){MC[m].hand=t;store.set(m==='tk'?'padHand':'padHandTn',t);if(m===tab)trkUI()}}
+    const t=MC[m].ch.indexOf(ch);if(t>=0&&t!==MC[m].hand&&!MC[m].sel.has(t)){MC[m].hand=t;store.set(m==='tk'?'padHand':'padHandTn',t);if(m===tab)trkUI()}}
 }
 let intNext=0;
 function intLoop(){const now=performance.now(),step=60000/bpm/24;
@@ -332,9 +337,19 @@ function scnUI(){document.querySelectorAll('#scn button').forEach(b=>{const i=+b
 function latchUI(){$('lt').classList.toggle('on',LATCH)}
 $('lt').onclick=()=>{LATCH=!LATCH;store.set('padLatch',LATCH);if(!LATCH)Object.values(PST).forEach(p=>{if(p.lat&&p.pid==null)stopPad(p)});latchUI();stateMsg()};
 $('scn').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;scene=+b.dataset.s;renderPads();say('SCENA '+(scene+1)+(SN[scene]?' · '+SN[scene]:''))});
-function trkUI(){const M=MC[tab];$('trk').innerHTML=M.ch.map((c,i)=>`<button data-t="${i}" class="${i===M.hand?'on':''}${c?'':' no'}${Object.values(PST).some(p=>p.on&&p.m===tab&&c&&(p.subs?p.subs.some(q=>q.ch===c):p.ch===c))?' fx':''}">${i+1}</button>`).join('');padsOff();if(typeof SCN!=='undefined')scnUI()}
-$('trk').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=+b.dataset.t,M=MC[tab];if(!M.ch[t]){say(M.name+' T'+(t+1)+' non ha un canale MIDI',1);return}
-  M.hand=t;store.set(tab==='tk'?'padHand':'padHandTn',t);trkUI()});
+function trkUI(){const M=MC[tab];$('trk').innerHTML=M.ch.map((c,i)=>`<button data-t="${i}" class="${i===M.hand||M.sel.has(i)?'on':''}${c?'':' no'}${Object.values(PST).some(p=>p.on&&p.m===tab&&c&&(p.subs?p.subs.some(q=>q.ch===c):p.ch===c))?' fx':''}">${i+1}</button>`).join('');padsOff();if(typeof SCN!=='undefined')scnUI()}
+function saveSel(m){store.set('padSel_'+m,[...MC[m].sel]);store.set(m==='tk'?'padHand':'padHandTn',MC[m].hand)}
+function selMsg(m){const l=actIdx(m);say(MC[m].name+(l.length>1?' · TRACCE ATTIVE T'+l.map(i=>i+1).join(', T')+' · tocco = una sola':' · traccia attiva T'+(l[0]+1)))}
+function toggleSel(t){const M=MC[tab];if(t===M.hand){if(!M.sel.size)return;const n=[...M.sel][0];M.sel.delete(n);M.hand=n}else if(M.sel.has(t))M.sel.delete(t);else M.sel.add(t);
+  saveSel(tab);trkUI();selMsg(tab);buzz(15)}
+let TH=null;// numero tenuto premuto
+$('trk').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();const t=+b.dataset.t,M=MC[tab];
+  if(!M.ch[t]){say(M.name+' T'+(t+1)+' non ha un canale MIDI',1);return}
+  if(TH&&TH.pid!==e.pointerId){if(!TH.used&&TH.t!==M.hand&&!M.sel.has(TH.t))M.sel.add(TH.t);toggleSel(t);TH.used=true;return}// tieni un numero e tocca gli altri
+  TH={t,pid:e.pointerId,used:false,timer:setTimeout(()=>{if(TH&&TH.t===t&&!TH.used){toggleSel(t);TH.used=true}},500)}});// tocco lungo
+const trkUp=e=>{if(!TH||e.pointerId!==TH.pid)return;clearTimeout(TH.timer);
+  if(!TH.used&&e.type==='pointerup'){const M=MC[tab];M.hand=TH.t;M.sel.clear();saveSel(tab);trkUI();selMsg(tab)}TH=null};
+window.addEventListener('pointerup',trkUp);window.addEventListener('pointercancel',trkUp);
 $('mTab').onclick=()=>{tab=tab==='tk'?'tn':'tk';store.set('padTab',tab);tabUI();trkUI()};
 
 const padsEl=$('pads');
@@ -351,7 +366,7 @@ function padUI(p){const e=elOf(p);if(!e)return;e.classList.toggle('on',p.on);e.c
 function padsOff(){padsEl.querySelectorAll('.pad[data-id]').forEach(e=>{const id=e.dataset.id,m=LIB[id].m;e.classList.toggle('off',!!MC[m].out&&!padChs(PST[id]).length)})}
 function posOf(p,ev){const r=elOf(p).getBoundingClientRect();p.rx=clamp((ev.clientX-r.left)/r.width,0,1);p.ry=clamp(1-(ev.clientY-r.top)/r.height,0,1);
   const c=cfgOf(p.id);if(!p.d.k&&(c.lo>0||c.hi<100)){const lo=c.lo/100,hi=c.hi/100;p.x=lo+(hi-lo)*p.rx;p.y=lo+(hi-lo)*p.ry}else{p.x=p.rx;p.y=p.ry}}
-function padChs(p){const c=cfgOf(p.id);if(c.ts.length)return c.ts.map(i=>MC[p.m].ch[i]).filter(Boolean);const ch=chOf(p.m);return ch?[ch]:[]}
+function padChs(p){const c=cfgOf(p.id);if(c.ts.length)return c.ts.map(i=>MC[p.m].ch[i]).filter(Boolean);return actChs(p.m)}
 const VIEWK=['vx','vy','ax','ay','zi','kn','cur','live','t0','ms','depth','txt'];
 function syncView(p){if(!p.subs)return;const q=p.subs[0];VIEWK.forEach(k=>p[k]=q[k])}
 function eachSub(p,f){if(p.subs){p.subs.forEach(q=>{q.x=p.x;q.y=p.y;q.rx=p.rx;q.ry=p.ry;f(q)});syncView(p)}else f(p)}
