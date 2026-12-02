@@ -121,6 +121,66 @@ button,select,input{font:inherit;color:inherit}
 .pad.bts small{font-size:8px;color:#9b8abf}
 .pad.bts.arm{background:#b57bff;border-color:#d9bfff;color:#0b0b0b;box-shadow:0 0 18px #b57bff66}
 .pad.bts.arm small{color:#0b0b0b}
+/* mixer (v15): telefono in orizzontale, Takt a sinistra e Tone a destra, 32 strisce */
+#mix{position:fixed;inset:0;z-index:6;background:var(--bg);display:none;flex-direction:column;gap:6px;
+  padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+#mix.open{display:flex}
+#mix .mt{display:flex;align-items:center;gap:6px;height:30px;flex:none}
+#mix .mt .tb{font-size:11px;padding:0 10px}
+#mixOn{background:#fff;color:#000;border-color:#fff}
+#mixMsg{flex:1;min-width:0;font-size:10px;color:#9a9a9a;padding-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mixMsg.warn{color:var(--tk)}
+#mixBpm{font-family:VT323,monospace;font-size:24px;color:var(--dim);min-width:34px;text-align:right}
+#mixBpm.run{color:var(--green)}
+#mixS{flex:1;display:flex;gap:8px;min-height:0}
+.ms{flex:1;display:flex;gap:2px;min-width:0;padding-top:4px;border-top:3px solid var(--c);position:relative;
+  --soft:color-mix(in srgb,var(--c) 42%,#000)}
+.ms .off{position:absolute;left:0;right:0;top:-20px;text-align:center;font-size:9px;color:var(--c);display:none}
+.ms.nc .off{display:block}
+.ms.nc .st{opacity:.45}
+.st{flex:1 1 0;display:flex;flex-direction:column;gap:3px;min-width:0;min-height:0}
+.st.no{opacity:.28!important;pointer-events:none}
+.st .led{height:36px;flex:none;border:0;background:transparent;padding:0;display:flex;align-items:center;justify-content:center;touch-action:none}
+.st .led span{width:22px;height:22px;box-sizing:border-box;border-radius:50%;border:2px solid #444;background:#1c1c1c}
+.st.play .led span{background:var(--c);border-color:var(--c);box-shadow:0 0 10px var(--c)}
+.st.mu .led span{background:var(--red);border-color:var(--red);box-shadow:0 0 8px var(--red)}
+.st.sm .led span{border-color:var(--red);background:#1c1c1c;box-shadow:none}
+.st.so .led span{outline:2px solid #fff;outline-offset:2px}
+.st.pr .led span{border:2px dashed #ffd23f}
+.st .bar{flex:1;position:relative;border-radius:6px;background:#161616;overflow:hidden;touch-action:none;min-height:0}
+.st.pr .bar{outline:2px dashed #ffd23f;outline-offset:-2px}
+.st.dr .bar{outline:2px solid #fff;outline-offset:-2px}
+.bar .f{position:absolute;left:0;right:0;bottom:0;background:var(--soft)}
+.st.fx .f{background:var(--c)}
+.st.mu .f,.st.sm .f{background:#2a2a2a}
+.bar .l{position:absolute;left:0;right:0;height:3px;margin-bottom:-1px;background:var(--c)}
+.st.mu .l,.st.sm .l{background:#777}
+.bar .me{position:absolute;right:1px;bottom:0;width:5px;height:0;background:var(--green);border-left:1px solid #000}
+.bar .n{position:absolute;top:3px;left:0;right:0;text-align:center;font-family:VT323,monospace;font-size:17px;line-height:14px;color:#e8e8e8}
+.st.unk .bar .n{color:#8a8a8a}
+.bar .ic{position:absolute;top:19px;left:0;right:0;display:flex;justify-content:center}
+.bar .ic i{width:5px;height:8px;border-radius:1px;border:1.5px solid #fff;opacity:0}
+.st.ph1 .bar .ic i{opacity:.35}
+.st.ph2 .bar .ic i{opacity:1;background:#fff}
+.bar .nm{position:absolute;left:0;right:5px;bottom:6px;display:flex;justify-content:center;pointer-events:none}
+.bar .nm span{font-family:VT323,monospace;font-size:18px;letter-spacing:1px;writing-mode:vertical-rl;transform:rotate(180deg);color:#fff;text-shadow:0 0 3px #000}
+.st.fx .bar .nm span{color:#000;text-shadow:none}
+.st.mu .bar .nm span,.st.sm .bar .nm span{color:#aaa}
+#mixBig{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);background:#000c;border:2px solid var(--c);border-radius:12px;padding:8px 18px;
+  display:none;align-items:baseline;gap:12px;pointer-events:none;z-index:2}
+#mixBig.on{display:flex}
+#mixBig b{font-weight:normal;font-size:14px;color:var(--c)}
+#mixBig span{font-family:VT323,monospace;font-size:54px;line-height:1}
+#mix .mb{display:flex;gap:6px;height:36px;flex:none}
+#mix .mb button{flex:1;background:var(--off);border:1px solid var(--line);border-radius:7px;font-size:11px}
+#mix .mb #mxSolo.on{background:#fff;color:#000;border-color:#fff}
+#mix .mb #mxPrep{border:1px dashed #ffd23f!important;color:#ffd23f}
+#mix .mb #mxPrep.on{background:#ffd23f;color:#000}
+#mix .mb #mxPrep.wait{animation:blink .4s steps(2) infinite}
+@keyframes blink{50%{background:#3a2a00;color:#ffd23f}}
+#mixRot{display:none;position:absolute;inset:0;background:var(--bg);z-index:3;align-items:center;justify-content:center;flex-direction:column;gap:14px;font-size:14px;text-align:center;padding:20px}
+@media (orientation:portrait){#mixRot{display:flex}}
+#mixRot .tb{height:40px}
 </style>
 </head>
 <body>
@@ -133,6 +193,7 @@ button,select,input{font:inherit;color:inherit}
   <span id="bpm">---</span>
   <button class="tb" id="panic" title="Tieni premuto: riporta tutto ai valori di partenza"><i></i>↺</button>
   <button class="tb" id="lt" title="LATCH: i pad restano accesi finché non li ritocchi">LATCH</button>
+  <button class="tb" id="mixB" title="Mixer delle 32 tracce">MIX</button>
 </div>
 <div id="trk"></div>
 <div id="msg"></div>
@@ -142,9 +203,16 @@ button,select,input{font:inherit;color:inherit}
   <div class="mh"><span class="tt" id="mT">PAGINE</span><button class="tb" id="fs" title="Schermo intero">⛶</button><button class="tb" id="edB">MODIFICA</button><button class="tb" id="mX">✕</button></div>
   <div id="mBody"></div>
 </div>
+<div id="mix">
+  <div class="mt"><button class="tb" id="mixPad">PAD</button><button class="tb" id="mixOn">MIX</button><div id="mixMsg"></div><span id="mixBpm">---</span></div>
+  <div id="mixS"></div>
+  <div class="mb"><button id="mxSolo">SOLO</button><button id="mxPrep">PREP MUTE</button><button id="mxAll">TOGLI TUTTI I MUTE</button></div>
+  <div id="mixBig"><b></b><span></span></div>
+  <div id="mixRot">GIRA IL TELEFONO IN ORIZZONTALE<button class="tb" id="mixRotX">TORNA AI PAD</button></div>
+</div>
 <script>
 'use strict';
-const VER='v14';
+const VER='v15';
 /* ---------- memoria (stesse chiavi dell'app grande, così sul Mac si condividono) ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('dv.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dv.'+k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
@@ -172,7 +240,8 @@ let kSave=0;const saveK=()=>{clearTimeout(kSave);kSave=setTimeout(()=>store.set(
 const SURE={tn:{1:1,2:1}};
 /* mute ricevuti dalla macchina da quando l'app è aperta: macchina -> canale -> 94/110 -> 0/1 (quelli del Gate non arrivano: li manda l'app) */
 const MU={tk:{},tn:{}};
-const muOf=(m,ch)=>(MU[m][ch]&&MU[m][ch][94])||0;// mod wheel e breath partono sempre da 0
+const SOLO=new Set();// tracce in solo, 'tk:3': tutte le altre (di tutte e due le macchine) mute finché il solo resta
+const muOf=(m,ch)=>((MU[m][ch]&&MU[m][ch][94])||(SOLO.size&&!SOLO.has(m+':'+MC[m].ch.indexOf(ch))))?1:0;// mod wheel e breath partono sempre da 0
 function known(m,ch,c){return !!(SURE[m]&&SURE[m][c])||!!(K[m][ch]&&K[m][ch][c]!=null)}
 function baseOf(m,ch,c){if(K[m][ch]&&K[m][ch][c]!=null)return K[m][ch][c];const M=MC[m];return ch===M.fx?(M.defFx[c]??0):(M.def[c]??0)}
 const chOf=m=>MC[m].ch[MC[m].hand];
@@ -212,7 +281,7 @@ async function initMidi(){
 }
 
 /* ---------- clock (24 tick per battito): dal Takt, o dal Tone se il Takt non c'è ---------- */
-const CK={ext:0,run:false,w:[]};// w = istanti dei tick negli ultimi 3 s
+const CK={ext:0,run:false,w:[],bar:false};// bar = si sa dov'è il primo battito (da quando il Takt ha fatto Play)// w = istanti dei tick negli ultimi 3 s
 let tickN=0,bpm=store.get('lastBpm',0)||120;
 function onMidi(m,e){
   const d=e.data,st=d[0];
@@ -222,23 +291,24 @@ function onMidi(m,e){
     // BPM = tick contati ÷ 24 ÷ minuti trascorsi: i tick che arrivano a gruppetti non falsano il conto
     // si contano i tick arrivati DOPO il primo gruppetto della finestra: sono quelli nati nel tempo misurato
     const span=t-CK.w[0];if(span>=1000){const n=CK.w.filter(x=>x>CK.w[0]+1).length,b=n/24/(span/60000);if(b>30&&b<300)bpm=Math.round(b*10)/10}tick();return}
-  if(st===0xFA&&clk){CK.run=true;CK.w.length=0;tickN=-1;bpmUI();return}
+  if(st===0xFA&&clk){CK.run=true;CK.bar=true;CK.w.length=0;tickN=-1;bpmUI();return}
   if(st===0xFB&&clk){CK.run=true;bpmUI();return}
   if(st===0xFC&&clk){CK.run=false;store.set('lastBpm',Math.round(bpm));bpmUI();return}
   if(st>=0xF0)return;
+  if((st&0xF0)===0x90&&d[2]>0){const t=MC[m].ch.indexOf((st&0x0F)+1);if(t>=0)mixHit(m,t,d[2]);return}
   if((st&0xF0)===0xB0){const ch=(st&0x0F)+1,c=d[1],v=d[2];
-    if(c===94||c===110){const mv=v>0?1:0;(MU[m][ch]||(MU[m][ch]={}))[c]=mv;
+    if(c===94||c===110){const mv=v>0?1:0;(MU[m][ch]||(MU[m][ch]={}))[c]=mv;mixDirty();
       // salvato prima di sapere questo mute: lo stato di allora era l'opposto
       if(SNAP&&!(SNAP.MU[m][ch]&&SNAP.MU[m][ch][c]!=null))(SNAP.MU[m][ch]||(SNAP.MU[m][ch]={}))[c]=1-mv;return}
-    if(!busy(m,ch,c)){(K[m][ch]||(K[m][ch]={}))[c]=v;saveK()}
+    if(!busy(m,ch,c)){(K[m][ch]||(K[m][ch]={}))[c]=v;saveK();if(c===VOLC[m])mixDirty()}
     const t=MC[m].ch.indexOf(ch);if(t>=0&&t!==MC[m].hand&&!MC[m].sel.has(t)){MC[m].hand=t;store.set(m==='tk'?'padHand':'padHandTn',t);if(m===tab)trkUI()}}
 }
 let intNext=0;
 function intLoop(){const now=performance.now(),step=60000/bpm/24;
-  if(now-CK.ext>300){if(!intNext||intNext<now-100)intNext=now;while(intNext<=now){tick();intNext+=step}}else intNext=0;
+  if(now-CK.ext>300){CK.bar=false;if(!intNext||intNext<now-100)intNext=now;while(intNext<=now){tick();intNext+=step}}else intNext=0;
   setTimeout(intLoop,4)}
 let bpmShow=0;// numero mostrato: cambia solo se il tempo si sposta di almeno 0,7 BPM (niente sfarfallio 130/131)
-function bpmUI(){const e=$('bpm');if(Math.abs(bpm-bpmShow)>=.7)bpmShow=Math.round(bpm);e.textContent=bpmShow;e.className=CK.run&&performance.now()-CK.ext<300?'run':''}
+function bpmUI(){const e=$('bpm');if(Math.abs(bpm-bpmShow)>=.7)bpmShow=Math.round(bpm);e.textContent=bpmShow;e.className=CK.run&&performance.now()-CK.ext<300?'run':'';const b=$('mixBpm');b.textContent=bpmShow;b.className=e.className}
 setInterval(bpmUI,500);
 const TAPS=[];$('bpm').onclick=()=>{const now=performance.now();if(now-CK.ext<300){say('Tempo dal clock del Takt: il tap tempo serve solo senza clock');return}
   if(TAPS.length&&now-TAPS[TAPS.length-1]>2000)TAPS.length=0;TAPS.push(now);if(TAPS.length>5)TAPS.shift();
@@ -638,6 +708,84 @@ const pUp=()=>{pT=0;cancelAnimationFrame(pRaf);pb.querySelector('i').style.width
 pb.addEventListener('pointerup',pUp);pb.addEventListener('pointerleave',pUp);pb.addEventListener('pointercancel',pUp);
 $('fs').onclick=()=>{const d=document;if(d.fullscreenElement)d.exitFullscreen();else d.documentElement.requestFullscreen&&d.documentElement.requestFullscreen().catch(()=>{})};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)panicAll();else keepAwake()});
+
+/* ---------- mixer: 32 strisce, volume trascinando, led = mute, tieni = solo, prep mute a tempo ---------- */
+const VOLC={tk:89,tn:90};// CC del volume di traccia
+const NMK=()=>store.get('pzCur',null)||'_';// i nomi stanno nel pezzo aperto (se c'è), sennò in uno comune
+let NAMES=store.get('trkNames',{});
+const nameOf=(m,t)=>((NAMES[NMK()]||{})[m]||[])[t]||'';
+function setName(m,t,v){const k=NMK();const o=NAMES[k]||(NAMES[k]={tk:Array(16).fill(''),tn:Array(16).fill('')});o[m][t]=v;store.set('trkNames',NAMES)}
+const MX={open:false,dirty:true,fl:{tk:Array(16).fill(0),tn:Array(16).fill(0)},lv:{tk:Array(16).fill(0),tn:Array(16).fill(0)},prep:false,wait:null,pend:new Set(),drag:new Map(),tapT:{},led:null,fr:0};
+const volOf=(m,t)=>baseOf(m,MC[m].ch[t],VOLC[m]);
+function mixDirty(){MX.dirty=true}
+function mixHit(m,t,v){MX.fl[m][t]=performance.now();MX.lv[m][t]=Math.max(MX.lv[m][t],v/127)}
+function mixMsg(t,w){const e=$('mixMsg');e.textContent=t;e.className=w?'warn':''}
+const MIXHINT='TRASCINA = VOLUME · LED = MUTE · TIENI IL LED = SOLO · DOPPIO TOCCO = NOME';
+function mixBuild(){$('mixS').innerHTML=['tk','tn'].map(m=>`<div class="ms" data-m="${m}" style="--c:${MC[m].col}"><div class="off">${MC[m].name} NON COLLEGATO</div>`+
+  MC[m].ch.map((c,t)=>`<div class="st" data-k="${m}:${t}"><button class="led" aria-label="mute o solo ${MC[m].name} traccia ${t+1}"><span></span></button>`+
+   `<div class="bar"><div class="f"></div><div class="l"></div><div class="me"></div><div class="n">${t+1}</div><div class="ic"><i></i></div><div class="nm"><span></span></div></div></div>`).join('')+'</div>').join('');MX.dirty=true}
+function mixUI(){if(!MX.open)return;const now=performance.now();if(++MX.fr%12===0)MX.dirty=true;
+  for(const m of ['tk','tn']){const M=MC[m],side=$('mixS').querySelector(`.ms[data-m="${m}"]`);if(!side)continue;side.classList.toggle('nc',!M.out);
+    const act=actIdx(m);
+    side.querySelectorAll('.st').forEach((e,t)=>{const ch=M.ch[t],k=m+':'+t;
+      MX.lv[m][t]*=.9;const meter=MX.lv[m][t];
+      if(MX.dirty){const mu=ch&&MU[m][ch]&&MU[m][ch][94],sm=!mu&&ch&&muOf(m,ch),v=ch?volOf(m,t):0,f=ch?fxOn(m,ch).length:0;
+        e.classList.toggle('no',!ch);e.classList.toggle('mu',!!mu);e.classList.toggle('sm',!!sm);e.classList.toggle('so',SOLO.has(k));
+        e.classList.toggle('pr',MX.pend.has(k));e.classList.toggle('fx',!!f);e.classList.toggle('unk',!!ch&&!known(m,ch,VOLC[m]));
+        e.classList.toggle('ph2',!!f);e.classList.toggle('ph1',!f&&act.includes(t));
+        const h=(v/127*100)+'%';e.querySelector('.f').style.height=h;e.querySelector('.l').style.bottom=h;
+        e.querySelector('.nm span').textContent=nameOf(m,t)}
+      e.classList.toggle('play',!!ch&&!muOf(m,ch)&&now-MX.fl[m][t]<110);
+      e.querySelector('.me').style.height=(ch&&!muOf(m,ch)?Math.round(meter*100):0)+'%'})}
+  MX.dirty=false;
+  const sz=SOLO.size;$('mxSolo').classList.toggle('on',sz>0);$('mxSolo').textContent=sz?'SOLO ×'+sz+' · TOCCA PER TOGLIERE':'SOLO';
+  const pb=$('mxPrep');pb.classList.toggle('on',MX.prep&&!MX.wait);pb.classList.toggle('wait',!!MX.wait);
+  pb.textContent=MX.wait?'SCATTA AL PROSSIMO 1…':MX.prep?(MX.pend.size?'VAI · '+MX.pend.size+' PRONTI':'PREP: TOCCA I LED'):'PREP MUTE'}
+function mixLoop(){if(!MX.open)return;mixUI();requestAnimationFrame(mixLoop)}
+function mixOpen(){MX.open=true;mixBuild();$('mix').classList.add('open');keepAwake();
+  try{if(document.fullscreenElement&&screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}catch(e){}
+  const nc=['tk','tn'].filter(m=>!MC[m].out).map(m=>MC[m].name);mixMsg(nc.length===2?'PROVA: nessuna macchina collegata, il mixer non manda niente':MIXHINT,nc.length===2);requestAnimationFrame(mixLoop)}
+function mixClose(){MX.open=false;$('mix').classList.remove('open');$('mixBig').classList.remove('on');trkUI();stateMsg()}
+$('mixB').onclick=mixOpen;$('mixPad').onclick=mixClose;$('mixRotX').onclick=mixClose;$('mixOn').onclick=()=>mixMsg(MIXHINT);
+const keyOf=e=>{const s=e.closest('.st');if(!s)return null;const [m,t]=s.dataset.k.split(':');return {m,t:+t,el:s,k:s.dataset.k}};
+function sendMute(m,t){const ch=MC[m].ch[t];if(ch)ccForce(m,ch,94,muOf(m,ch))}
+function sendAllMutes(){for(const m of ['tk','tn'])MC[m].ch.forEach((c,t)=>sendMute(m,t))}
+function toggleMute(m,t){const ch=MC[m].ch[t];if(!ch)return;const o=MU[m][ch]||(MU[m][ch]={});o[94]=o[94]?0:1;sendMute(m,t);MX.dirty=true}
+/* led: tocco = mute (o in prep: prepara), tieni = solo */
+$('mixS').addEventListener('pointerdown',ev=>{const b=ev.target.closest('.led');if(!b)return;ev.preventDefault();const s=keyOf(b);
+  MX.led={...s,pid:ev.pointerId,used:false,timer:setTimeout(()=>{const l=MX.led;if(!l||l.k!==s.k||MX.prep)return;l.used=true;
+    if(SOLO.has(s.k))SOLO.delete(s.k);else SOLO.add(s.k);sendAllMutes();buzz([15,30,15]);MX.dirty=true;
+    mixMsg(SOLO.size?'SOLO: '+[...SOLO].map(k=>{const [m,t]=k.split(':');return MC[m].name[1]+(+t+1)+(nameOf(m,+t)?' '+nameOf(m,+t):'')}).join(', '):MIXHINT)},500)}});
+const ledUp=ev=>{const l=MX.led;if(!l||l.pid!==ev.pointerId)return;clearTimeout(l.timer);MX.led=null;if(l.used||ev.type!=='pointerup')return;
+  if(MX.prep){if(MX.wait)return;MX.pend.has(l.k)?MX.pend.delete(l.k):MX.pend.add(l.k);buzz(8);MX.dirty=true;return}
+  toggleMute(l.m,l.t);buzz(12)};
+window.addEventListener('pointerup',ledUp);window.addEventListener('pointercancel',ledUp);
+/* striscia: si trascina dal valore attuale (non salta al punto toccato); più dita = più strisce insieme */
+$('mixS').addEventListener('pointerdown',ev=>{const b=ev.target.closest('.bar');if(!b)return;ev.preventDefault();const s=keyOf(b),ch=MC[s.m].ch[s.t];if(!ch)return;
+  b.setPointerCapture(ev.pointerId);MX.drag.set(ev.pointerId,{...s,ch,y0:ev.clientY,v0:volOf(s.m,s.t),h:b.getBoundingClientRect().height,moved:false})});
+$('mixS').addEventListener('pointermove',ev=>{const d=MX.drag.get(ev.pointerId);if(!d)return;const dy=d.y0-ev.clientY;if(!d.moved&&Math.abs(dy)<6)return;
+  if(!d.moved){d.moved=true;d.y0=ev.clientY;d.el.classList.add('dr');return}
+  const v=clamp(Math.round(d.v0+dy/d.h*127),0,127),c=VOLC[d.m];cc(d.m,d.ch,c,v);(K[d.m][d.ch]||(K[d.m][d.ch]={}))[c]=v;const o=OWN[d.m+':'+d.ch+':'+c];if(o)o.base=v;
+  if(v===0||v===127)buzz(6);MX.dirty=true;const g=$('mixBig');g.style.setProperty('--c',MC[d.m].col);g.querySelector('b').textContent=MC[d.m].name+' '+(d.t+1)+(nameOf(d.m,d.t)?' · '+nameOf(d.m,d.t):'');g.querySelector('span').textContent=v;g.classList.add('on')});
+const barUp=ev=>{const d=MX.drag.get(ev.pointerId);if(!d)return;MX.drag.delete(ev.pointerId);d.el.classList.remove('dr');if(!MX.drag.size)$('mixBig').classList.remove('on');
+  if(d.moved){saveK();return}if(ev.type!=='pointerup')return;
+  const now=performance.now();if(now-(MX.tapT[d.k]||0)<350){MX.tapT[d.k]=0;
+    const v=prompt(MC[d.m].name+' traccia '+(d.t+1)+': nome corto (max 5 lettere, vuoto = nessuno)',nameOf(d.m,d.t));
+    if(v!=null){setName(d.m,d.t,v.trim().toUpperCase().slice(0,5));MX.dirty=true}}else MX.tapT[d.k]=now};
+$('mixS').addEventListener('pointerup',barUp);$('mixS').addEventListener('pointercancel',barUp);
+/* solo: il pulsante toglie tutti i solo */
+$('mxSolo').onclick=()=>{if(!SOLO.size){mixMsg('SOLO: tieni premuto il led di una traccia (anche più di una)');return}SOLO.clear();sendAllMutes();buzz(15);MX.dirty=true;mixMsg(MIXHINT)};
+/* prep mute: 1° tocco = prepara, tocchi i led, 2° tocco = scattano insieme sul primo battito della battuta dopo */
+function prepFire(){MX.pend.forEach(k=>{const [m,t]=k.split(':');toggleMute(m,+t)});const n=MX.pend.size;MX.pend.clear();MX.prep=false;MX.wait=null;buzz([10,30,10]);MX.dirty=true;return n}
+$('mxPrep').onclick=()=>{
+  if(MX.wait){tickers.delete(MX.wait);MX.wait=null;mixMsg('PREP annullato: i mute preparati restano in attesa');MX.dirty=true;return}
+  if(!MX.prep){MX.prep=true;MX.dirty=true;mixMsg('PREP MUTE: tocca i led da cambiare, poi VAI');return}
+  if(!MX.pend.size){MX.prep=false;MX.dirty=true;mixMsg(MIXHINT);return}
+  const live=CK.run&&performance.now()-CK.ext<300;
+  if(live&&CK.bar){MX.wait=n=>{if(n%96===0){tickers.delete(MX.wait);const k=prepFire();mixMsg('PREP: '+k+' mute scattati sull\'1')}};tickers.add(MX.wait);MX.dirty=true;mixMsg('Scattano sul primo battito della prossima battuta (ritocca per annullare)');return}
+  const k=prepFire();mixMsg(live?'PREP: '+k+' mute subito · non so dov\'è l\'1: fai stop e play sul Takt':'PREP: '+k+' mute subito (Takt fermo)',live)};
+$('mxAll').onclick=()=>{SOLO.clear();MX.pend.clear();MX.prep=false;if(MX.wait){tickers.delete(MX.wait);MX.wait=null}
+  for(const m of ['tk','tn'])MC[m].ch.forEach((ch,t)=>{if(!ch)return;(MU[m][ch]||(MU[m][ch]={}))[94]=0;sendMute(m,t)});buzz(20);MX.dirty=true;mixMsg('Tutti i mute tolti')};
 
 LAND.addEventListener('change',()=>{renderPads();if($('master').classList.contains('open'))mRender()});
 latchUI();tabUI();renderPads();trkUI();stateMsg();initMidi();intLoop();bpmUI();requestAnimationFrame(drawLoop);
