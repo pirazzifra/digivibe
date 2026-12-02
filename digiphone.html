@@ -181,6 +181,10 @@ button,select,input{font:inherit;color:inherit}
 #mixRot{display:none;position:absolute;inset:0;background:var(--bg);z-index:3;align-items:center;justify-content:center;flex-direction:column;gap:14px;font-size:14px;text-align:center;padding:20px}
 @media (orientation:portrait){#mixRot{display:flex}}
 #mixRot .tb{height:40px}
+/* versione sempre visibile + avviso di versione nuova (v16) */
+#ver{position:fixed;left:max(4px,env(safe-area-inset-left));bottom:max(2px,env(safe-area-inset-bottom));z-index:8;font-size:9px;color:#8a8a8a;background:#0b0b0bcc;
+  border:0;border-radius:4px;padding:2px 5px;font-family:Silkscreen,monospace}
+#ver.new{background:var(--green);color:#000;font-size:12px;padding:8px 12px;border-radius:8px;box-shadow:0 4px 16px #000}
 </style>
 </head>
 <body>
@@ -203,6 +207,7 @@ button,select,input{font:inherit;color:inherit}
   <div class="mh"><span class="tt" id="mT">PAGINE</span><button class="tb" id="fs" title="Schermo intero">⛶</button><button class="tb" id="edB">MODIFICA</button><button class="tb" id="mX">✕</button></div>
   <div id="mBody"></div>
 </div>
+<button id="ver" title="Versione: tocca per cercare aggiornamenti"></button>
 <div id="mix">
   <div class="mt"><button class="tb" id="mixPad">PAD</button><button class="tb" id="mixOn">MIX</button><div id="mixMsg"></div><span id="mixBpm">---</span></div>
   <div id="mixS"></div>
@@ -212,7 +217,7 @@ button,select,input{font:inherit;color:inherit}
 </div>
 <script>
 'use strict';
-const VER='v15';
+const VER='v16';
 /* ---------- memoria (stesse chiavi dell'app grande, così sul Mac si condividono) ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('dv.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dv.'+k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
@@ -786,6 +791,16 @@ $('mxPrep').onclick=()=>{
   const k=prepFire();mixMsg(live?'PREP: '+k+' mute subito · non so dov\'è l\'1: fai stop e play sul Takt':'PREP: '+k+' mute subito (Takt fermo)',live)};
 $('mxAll').onclick=()=>{SOLO.clear();MX.pend.clear();MX.prep=false;if(MX.wait){tickers.delete(MX.wait);MX.wait=null}
   for(const m of ['tk','tn'])MC[m].ch.forEach((ch,t)=>{if(!ch)return;(MU[m][ch]||(MU[m][ch]={}))[94]=0;sendMute(m,t)});buzz(20);MX.dirty=true;mixMsg('Tutti i mute tolti')};
+
+/* ---------- aggiornamenti: l'app installata tiene la copia vecchia, quindi controlla da sola se online c'è una versione nuova ---------- */
+let NEWV=null;
+function verUI(){const e=$('ver');e.textContent=NEWV?'NUOVA '+NEWV+' · TOCCA PER AGGIORNARE':VER;e.className=NEWV?'new':''}
+async function verCheck(loud){try{const r=await fetch('digiphone.html?c='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const VER='(v\d+)'/);
+  NEWV=m&&m[1]!==VER?m[1]:null;verUI();if(loud&&!NEWV)say(VER+' · è già l\'ultima versione')}catch(e){if(loud)say('Niente rete: non posso controllare gli aggiornamenti',1)}}
+async function verUpdate(){panicAll();say('Aggiorno…');try{await fetch('digiphone.html',{cache:'reload'});await fetch('digiphone.webmanifest',{cache:'reload'})}catch(e){}location.reload()}
+$('ver').onclick=()=>{if(NEWV)verUpdate();else verCheck(true)};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});
+verUI();setTimeout(verCheck,1500);
 
 LAND.addEventListener('change',()=>{renderPads();if($('master').classList.contains('open'))mRender()});
 latchUI();tabUI();renderPads();trkUI();stateMsg();initMidi();intLoop();bpmUI();requestAnimationFrame(drawLoop);
