@@ -10,7 +10,7 @@
 <link rel="icon" href="digiphone-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=VT323&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0b0b0b;--fg:#f2f2f2;--dim:#7a7a7a;--line:#2b2b2b;--green:#3fbf4a;--tk:#ff7300;--tn:#00b2ff;--off:#1a1a1a;--red:#ff2a2a}
+:root{--bg:#0b0b0b;--fg:#f2f2f2;--dim:#7a7a7a;--line:#2b2b2b;--green:#2bff55;--tk:#ff7300;--tn:#00b2ff;--off:#1a1a1a;--red:#ff2a2a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;max-width:100vw;background:var(--bg);color:var(--fg);font-family:Silkscreen,monospace;overflow:hidden;
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
@@ -20,7 +20,6 @@ button,select,input{font:inherit;color:inherit}
 /* testata */
 #top{display:flex;align-items:center;gap:4px;padding:6px 8px 4px;font-size:11px;min-width:0}
 #top .tb{min-width:30px;padding:0 6px}
-#mTab{border-color:var(--mc);color:var(--mc);min-width:50px}
 .dot{width:8px;height:8px;border-radius:50%;background:#333;flex:none}
 .dot.ok{background:var(--mc);box-shadow:0 0 6px var(--mc)}
 .dot.wait{background:transparent;border:1px solid var(--mc)}
@@ -29,7 +28,7 @@ button,select,input{font:inherit;color:inherit}
 #scn button.on{background:#fff;color:#000;border-color:#fff}
 #scn button.fx::after{content:'';position:absolute;right:3px;top:3px;width:5px;height:5px;border-radius:50%;background:var(--tk)}
 #bpm{font-family:VT323,monospace;font-size:18px;line-height:1;color:var(--dim);min-width:28px;text-align:right}
-#bpm.run{color:var(--green)}
+#bpm.run{color:var(--green);text-shadow:0 0 8px rgba(43,255,85,.8)}
 #lt{font-size:10px;padding:0 6px}
 #lt.on{background:#fff;color:#000;border-color:#fff}
 #panic{position:relative;overflow:hidden}
@@ -51,13 +50,13 @@ button,select,input{font:inherit;color:inherit}
 #panic i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--red);opacity:.5}
 /* tracce */
 #trk{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;padding:0 8px 4px}
-#trk{touch-action:none}
+#trk{touch-action:none;border-bottom:2px solid var(--mc);margin-bottom:3px}
 #trk button{height:52px;overflow:hidden;border-radius:7px;border:1px solid var(--line);background:var(--off);font-family:VT323,monospace;font-size:22px;line-height:1;padding:0;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
 #trk button i{font-style:normal;font-family:Silkscreen,monospace;font-size:8px;line-height:9px;min-height:9px;color:#ffb27a}
 #trk button u{text-decoration:none;font-size:19px;line-height:1;margin-top:9px;max-width:100%;overflow:hidden;white-space:nowrap}
 #trk button em{font-style:normal;position:absolute;left:4px;top:2px;font-size:13px;line-height:1;color:#bdbdbd}
-#trk button.mu{background:#121212;border-color:#444}
-#trk button.mu u,#trk button.mu em{color:#6f6f6f}
+#trk button.mu{background:#0e0e0e;border-color:#222}
+#trk button.mu u,#trk button.mu em{color:#454545}
 #trk button.mu.on{border-color:#888}
 #trk button.on{border:3px solid #fff;color:#fff}
 #trk button.no{opacity:.3}
@@ -136,7 +135,7 @@ button,select,input{font:inherit;color:inherit}
 #mixMsg{flex:1;min-width:0;font-size:10px;color:#9a9a9a;padding-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #mixMsg.warn{color:var(--tk)}
 #mixBpm{font-family:VT323,monospace;font-size:24px;color:var(--dim);min-width:34px;text-align:right}
-#mixBpm.run{color:var(--green)}
+#mixBpm.run{color:var(--green);text-shadow:0 0 8px rgba(43,255,85,.8)}
 #mixS{flex:1;display:flex;gap:8px;min-height:0}
 .ms{flex:1;display:flex;gap:2px;min-width:0;padding-top:4px;border-top:3px solid var(--c);position:relative;
   --soft:color-mix(in srgb,var(--c) 42%,#000)}
@@ -146,10 +145,10 @@ button,select,input{font:inherit;color:inherit}
 .st{flex:1 1 0;display:flex;flex-direction:column;gap:3px;min-width:0;min-height:0}
 .st.no{opacity:.28!important;pointer-events:none}
 .st .led{height:36px;flex:none;border:0;background:transparent;padding:0;display:flex;align-items:center;justify-content:center;touch-action:none}
-.st .led span{width:22px;height:22px;box-sizing:border-box;border-radius:50%;border:2px solid var(--green);background:#2f8f38}
-.st.play .led span{background:var(--green);border-color:var(--green);box-shadow:0 0 12px var(--green)}
-.st.mu .led span{background:#6b6b6b;border-color:#6b6b6b;box-shadow:none}
-.st.sm .led span{border-color:#6b6b6b;background:#1c1c1c;box-shadow:none}
+.st .led span{width:22px;height:22px;box-sizing:border-box;border-radius:50%;border:2px solid #17c93a;background:#0f9e2c;box-shadow:0 0 7px 1px rgba(30,255,80,.45)}
+.st.play .led span{background:var(--green);border-color:#8dffa4;box-shadow:0 0 8px 2px rgba(43,255,85,.95),0 0 20px 5px rgba(43,255,85,.45)}
+.st.mu .led span{background:#262626;border-color:#333;box-shadow:none}
+.st.sm .led span{border-color:#4a4a4a;background:#101010;box-shadow:none}
 .st.mu .bar,.st.sm .bar{background:#121212}
 .st.mu .bar .n,.st.sm .bar .n{color:#777}
 .st.so .led span{outline:2px solid #fff;outline-offset:2px}
@@ -162,7 +161,7 @@ button,select,input{font:inherit;color:inherit}
 .st.mu .f,.st.sm .f{background:#2a2a2a}
 .bar .l{position:absolute;left:0;right:0;height:3px;margin-bottom:-1px;background:var(--c)}
 .st.mu .l,.st.sm .l{background:#777}
-.bar .me{position:absolute;right:1px;bottom:0;width:5px;height:0;background:var(--green);border-left:1px solid #000}
+.bar .me{position:absolute;right:1px;bottom:0;width:5px;height:0;background:var(--green);border-left:1px solid #000;box-shadow:0 0 6px var(--green)}
 .bar .n{position:absolute;top:3px;left:0;right:0;text-align:center;font-family:VT323,monospace;font-size:17px;line-height:14px;color:#e8e8e8}
 .st.unk .bar .n{color:#8a8a8a}
 .bar .ic{position:absolute;top:19px;left:0;right:0;display:flex;justify-content:center}
@@ -196,7 +195,6 @@ button,select,input{font:inherit;color:inherit}
 <body>
 <div id="top">
   <button class="tb" id="mB" title="Scene e modifica">⊞</button>
-  <button class="tb" id="mTab" title="Tracce di quale macchina">TAKT</button>
   <span class="dot" id="dtk" style="--mc:var(--tk)" title="Takt"></span>
   <span class="dot" id="dtn" style="--mc:var(--tn)" title="Tone"></span>
   <span id="scn"><button data-s="0">1</button><button data-s="1">2</button><button data-s="2">3</button></span>
@@ -222,7 +220,7 @@ button,select,input{font:inherit;color:inherit}
 </div>
 <script>
 'use strict';
-const VER='v18';
+const VER='v19';
 /* ---------- memoria (stesse chiavi dell'app grande, così sul Mac si condividono) ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('dv.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dv.'+k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
@@ -443,7 +441,7 @@ function stateMsg(){const on=Object.values(PST).filter(p=>p.on);
   const g=[...new Set(on.flatMap(p=>guesses(p).map(c=>MC[p.m].name+' CC'+c)))];
   const tr=p=>{const cs=p.subs?p.subs.map(q=>q.ch):[p.ch];return MC[p.m].ch.map((c,i)=>cs.includes(c)&&c?i+1:0).filter(Boolean).join(' ')};
   say(on.map(p=>sgOf(p.id)+' > TRK '+tr(p)+(p.lat?' (tenuto)':'')).join(' · ')+(g.length?' · '+g.join(', ')+' da valore neutro':''),g.length>0)}
-function tabUI(){const M=MC[tab];document.documentElement.style.setProperty('--mc',tab==='tk'?'var(--tk)':'var(--tn)');$('mTab').textContent=M.name}
+function tabUI(){const M=MC[tab];document.documentElement.style.setProperty('--mc',tab==='tk'?'var(--tk)':'var(--tn)')}
 const snLab=i=>SN[i]?SN[i].slice(0,3).toUpperCase():String(i+1);
 function scnUI(){document.querySelectorAll('#scn button').forEach(b=>{const i=+b.dataset.s;b.textContent=snLab(i);b.style.fontSize=SN[i]?'10px':'';b.classList.toggle('on',i===scene);b.classList.toggle('fx',i!==scene&&SCN[i].some(id=>PST[id].on))})}
 function latchUI(){$('lt').classList.toggle('on',LATCH)}
@@ -469,14 +467,20 @@ function padTrk(p,t){const M=MC[p.m],ch=M.ch[t];if(!ch)return;
   const e=elOf(p);if(e){let b=e.querySelector('.bt');if(!b){b=document.createElement('span');b.className='bt';e.querySelector('.sg').after(b)}b.textContent=tsLab(c.ts)}
   buzz(15);trkUI();stateMsg();say(sgOf(p.id)+(has?' − T':' + T')+(t+1)+' · ora su T'+c.ts.map(i=>i+1).join(' '))}
 $('trk').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();const t=+b.dataset.t,M=MC[tab];
-  if(!M.ch[t]){say(M.name+' T'+(t+1)+' non ha un canale MIDI',1);return}
-  const hp=heldPad();if(hp){padTrk(hp,t);return}
+  const hp=heldPad();
+  if(!M.ch[t]&&(hp||TH)){say(M.name+' T'+(t+1)+' non ha un canale MIDI',1);return}
+  if(hp){padTrk(hp,t);return}
   if(TH&&TH.pid!==e.pointerId){if(!TH.used&&TH.t!==M.hand&&!M.sel.has(TH.t))M.sel.add(TH.t);toggleSel(t);TH.used=true;return}// tieni un numero e tocca gli altri
-  TH={t,pid:e.pointerId,used:false,timer:setTimeout(()=>{if(TH&&TH.t===t&&!TH.used){toggleSel(t);TH.used=true}},500)}});// tocco lungo
+  TH={t,pid:e.pointerId,x:e.clientX,y:e.clientY,used:false,timer:setTimeout(()=>{if(TH&&TH.t===t&&!TH.used&&M.ch[t]){toggleSel(t);TH.used=true}},500)}});// tocco lungo
 const trkUp=e=>{if(!TH||e.pointerId!==TH.pid)return;clearTimeout(TH.timer);
-  if(!TH.used&&e.type==='pointerup'){const M=MC[tab];M.hand=TH.t;M.sel.clear();saveSel(tab);trkUI();selMsg(tab)}TH=null};
+  if(!TH.used&&e.type==='pointerup'){const M=MC[tab];if(!M.ch[TH.t]){say(M.name+' T'+(TH.t+1)+' non ha un canale MIDI',1);TH=null;return}M.hand=TH.t;M.sel.clear();saveSel(tab);trkUI();selMsg(tab)}TH=null};
 window.addEventListener('pointerup',trkUp);window.addEventListener('pointercancel',trkUp);
-$('mTab').onclick=()=>{tab=tab==='tk'?'tn':'tk';store.set('padTab',tab);tabUI();trkUI()};
+// swipe orizzontale sulla riga: Takt <-> Tone (verso sinistra = Tone, verso destra = Takt)
+window.addEventListener('pointermove',e=>{if(!TH||e.pointerId!==TH.pid)return;const dx=e.clientX-TH.x,dy=e.clientY-TH.y;
+  if(Math.abs(dx)>10)clearTimeout(TH.timer);
+  if(TH.used||Math.abs(dx)<60||Math.abs(dx)<1.5*Math.abs(dy))return;
+  clearTimeout(TH.timer);TH=null;const m=dx<0?'tn':'tk';
+  if(m!==tab){tab=m;store.set('padTab',tab);tabUI();trkUI();buzz(15)}selMsg(tab)});
 
 const padsEl=$('pads');
 function pageIds(){return SCN[scene]}
