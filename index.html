@@ -1531,7 +1531,7 @@ async function dmOpen(){
   if(DM.out)await DM.out.open().catch(()=>{});
   dmLog('SYSEX '+(DM.inp&&DM.out?'ATTIVO su '+DM.out.name:'NON TROVO LA PORTA ('+nm+')'));$('dmInfo').textContent=DM.out?DM.out.name:'';return !!(DM.inp&&DM.out)
 }
-const HDR=()=>[0xF0,0x00,0x20,0x3C,DM.dev??0x0C,0x00];
+const HDR=()=>[0xF0,0x00,0x20,0x3C,DM.dev??0x14,0x00];
 function dmSend(b,label){try{DM.out.send(b);dmLog('INVIATO '+label+': '+hx(b))}catch(e){dmLog('ERRORE INVIO: '+e.message)}}
 function dmInit(){
   $('dmB').onclick=()=>$('dmP').classList.add('on');$('dmX').onclick=()=>$('dmP').classList.remove('on');
@@ -1540,8 +1540,8 @@ function dmInit(){
   $('dmAll').onclick=()=>{if(!DM.files.length){dmLog('niente da scaricare');return}const tot=DM.files.reduce((a,f)=>a+f[1].length,0),u8=new Uint8Array(tot);let o=0;DM.files.forEach(f=>{u8.set(f[1],o);o+=f[1].length});
     const u=URL.createObjectURL(new Blob([u8],{type:'application/octet-stream'})),a=document.createElement('a');a.href=u;a.download='takt-dump-tutto-'+DM.files.length+'msg.syx';a.click();setTimeout(()=>URL.revokeObjectURL(u),3000);dmLog('scaricato: '+DM.files.length+' messaggi, '+tot+' byte')};
   $('dm1').onclick=async()=>{if(!await dmOpen())return;dmSend([0xF0,0x7E,0x7F,0x06,0x01,0xF7],'identità')};
-  $('dm2').onclick=async()=>{if(!await dmOpen())return;dmSend([...HDR(),0x6B,S.hand,0xF7],'suono traccia '+(S.hand+1)+' (dispositivo '+(DM.dev??12).toString(16)+')')};
-  $('dm3').onclick=async()=>{if(!await dmOpen())return;for(const id of [0x60,0x61,0x62,0x63,0x68,0x69,0x6A,0x6B,0x6F]){dmSend([...HDR(),id,0x00,0xF7],'richiesta 0x'+id.toString(16));await new Promise(r=>setTimeout(r,700))}dmLog('fine prove')}
+  $('dm2').onclick=async()=>{if(!await dmOpen())return;dmSend([...HDR(),0x6B,S.hand,0xF7],'suono traccia '+(S.hand+1)+' (dispositivo '+(DM.dev??0x14).toString(16)+')')};
+  $('dm3').onclick=async()=>{if(!await dmOpen())return;for(const id of [0x60,0x61,0x62,0x63,0x64,0x65,0x68,0x69,0x6A,0x6B,0x6F]){dmSend([...HDR(),id,0x00,0xF7],'richiesta 0x'+id.toString(16));await new Promise(r=>setTimeout(r,700))}dmLog('fine prove')}
 }
 </script>
 </body>
