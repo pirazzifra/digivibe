@@ -694,7 +694,8 @@ function noteOff(ch,n){if(ch)sendRaw([0x80|(ch-1),n,0],`CH${ch} OFF ${n}`)}
 function setGM(t,on,send){if(send)setPMODE(false);S.gm[t]=on;if(send)sendCC(S.ch[t],94,on?1:0);renderKeys()}
 function setPM(t,on,send){if(send)setPMODE(true);S.pm[t]=on;if(send)sendCC(S.ch[t],110,on?1:0);renderKeys()}
 /* solo: il Takt non ce l'ha, l'app muta tutte le altre tracce e al ritorno rimette i mute di prima */
-function setSolo(t){
+let SOLOT=0;/* istante dell'ultimo solo: i mute che il Takt rimanda in eco subito dopo non vanno riletti */
+function setSolo(t){SOLOT=performance.now();
   if(S.solo===t){
     const p=S.soloPrev||Array(16).fill(false);S.solo=-1;
     for(let u=0;u<16;u++){S.gm[u]=!!p[u];if(S.ch[u])sendCC(S.ch[u],94,S.gm[u]?1:0)}
@@ -799,7 +800,7 @@ function onMidi(e){
   if(cc===98||cc===99){warn('nrpn','LE MANOPOLE MANDANO NRPN INVECE DEI CC. Sul Takt: SETTINGS › MIDI CONFIG › PORT CONFIG › PARAM OUTPUT = CC, poi PROJECT › SAVE');return}
   if(!ts.length){if(ch===S.fxCh){setV(ch,cc,v);if(LRN.on)learnDst({ch,cc})}else warn('ch',`LE MANOPOLE MANDANO SUL CANALE ${ch}, CHE L'APP NON ASSEGNA A NESSUNA TRACCIA. Sul Takt: SETTINGS › MIDI CONFIG › PORT CONFIG › OUTPUT CH = TRACK; CHANNELS › tracce 1–13 = CH 1–13, traccia 16 = CH 16, 14 e 15 = OFF, AUTO CHANNEL = 14, FX CONTROL CH = ${S.fxCh}. Poi PROJECT › SAVE (oppure correggi i canali in ⚙)`);return}
   if(cc!==6&&cc!==38){unwarn('ch');unwarn('nrpn')}
-  if(cc===94){setPMODE(false);ts.forEach(t=>S.gm[t]=v>0);renderKeys();return}
+  if(cc===94){if(performance.now()-SOLOT<500)return;setPMODE(false);ts.forEach(t=>S.gm[t]=v>0);renderKeys();return}
   if(cc===110){setPMODE(true);ts.forEach(t=>S.pm[t]=v>0);renderKeys();return}
   if(LRN.on){learnDst({ch,cc});}
   const t=ts[0];globMirror(ch,cc,v,getV(ch,cc));setV(ch,cc,v);machLearn(t,cc,v);if(WARN.unk)unwarn('unk');
