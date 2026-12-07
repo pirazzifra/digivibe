@@ -654,6 +654,7 @@ function renderKeyState(t){const st=keyEls[t].querySelector('.st');
 const HT=Array(16).fill(0),HI=Array.from({length:16},()=>[]); // ultimo colpo e intervalli di ogni traccia (dal ponte)
 function hitRec(t){if(t<0||t>15)return;const n=performance.now();if(HT[t]&&n-HT[t]<8000){HI[t].push(n-HT[t]);if(HI[t].length>8)HI[t].shift()}HT[t]=n}
 function flash(t){hitRec(t);
+  if(telOut&&S.ch[t])toTel([0x90|(S.ch[t]-1),60,100]);/* DigiPhone: lampo della traccia */
   const led=keyEls[t]&&keyEls[t].querySelector('.led');if(!led)return;
   const cls=ledClass(t);
   const col=cls==='g'?'#9dff9f':cls==='m'?'#ff9cf0':'#6a6a6a';
@@ -1110,7 +1111,7 @@ function onBridge(raw){
 const BV={lv:null,t:0,s0:0,s1:0,n:0}; /* indovina se il ponte conta le tracce da 0 o da 1 confrontando colpi e livelli */
 function setBaseSeen(b){if(S.baseSeen!==b){S.baseSeen=b;store.set('baseSeen',b)}}
 /* VU: sale subito, scende morbido; picco tenuto 1 s poi cade. Scala in dB da -48 a 0 */
-const VU={t:Array(16).fill(0),lv:Array(16).fill(0),pk:Array(16).fill(0),pt:Array(16).fill(0),el:null};
+const VU={ts:Array(16).fill(-1),t:Array(16).fill(0),lv:Array(16).fill(0),pk:Array(16).fill(0),pt:Array(16).fill(0),el:null};
 const vdb=x=>x<=0.004?0:Math.min(1,(20*Math.log10(x)+48)/48);
 const vcol=x=>x>=0.995?'r':x>=0.5?'o':''; // -6 dB = arancione, 0 dB = rosso
 (function vuLoop(){
@@ -1122,6 +1123,7 @@ const vcol=x=>x>=0.995?'r':x>=0.5?'o':''; // -6 dB = arancione, 0 dB = rosso
     f.style.height=(h*100).toFixed(1)+'%';f.className=vcol(l);
     p.style.bottom='calc('+(ph*100).toFixed(1)+'% - 2px)';p.style.opacity=ph>0?1:0;p.className=vcol(VU.pk[i]);
   }}
+  if(telOut){const n=performance.now();if(n-(VU.tt||0)>40){VU.tt=n;for(let i=0;i<16;i++){const ch=S.ch[i];if(!ch)continue;const v=Math.round(vdb(VU.lv[i])*127);if(v!==VU.ts[i]||v>0){VU.ts[i]=v;toTel([0xA0|(ch-1),0,v])}}}}
   requestAnimationFrame(vuLoop);
 })();
 function showBase(){$('bBaseNow').textContent=S.bBase==='auto'?(S.baseSeen==null?'(per ora da 0)':'(visto: da '+S.baseSeen+')'):''}
