@@ -287,7 +287,7 @@ button,select,input{font:inherit;color:inherit}
 </div>
 <script>
 'use strict';
-const VER='v21';
+const VER='v22';
 /* ---------- memoria (stesse chiavi dell'app grande, così sul Mac si condividono) ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('dv.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dv.'+k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
@@ -374,6 +374,7 @@ function onMidi(m,e){
   if((st&0xF0)===0x90&&d[2]>0){const t=MC[m].ch.indexOf((st&0x0F)+1);if(t>=0)mixHit(m,t,d[2]);return}
   if((st&0xF0)===0xA0){const t=MC[m].ch.indexOf((st&0x0F)+1);if(t>=0){MX.mv[m][t]=d[2]/127;MX.mt=performance.now()}return}
   if((st&0xF0)===0xB0){const ch=(st&0x0F)+1,c=d[1],v=d[2];
+    if(c!==94&&c!==110&&MX.open)mixMsg('DAL '+MC[m].name+' · CH'+ch+' CC'+c+'='+v);// v22: ultimo messaggio ricevuto, per capire cosa arriva
     if(c===94||c===110){const mv=v>0?1:0;(MU[m][ch]||(MU[m][ch]={}))[c]=mv;PM[m]=c===110;mixDirty();
       // salvato prima di sapere questo mute: lo stato di allora era l'opposto
       if(SNAP&&!(SNAP.MU[m][ch]&&SNAP.MU[m][ch][c]!=null))(SNAP.MU[m][ch]||(SNAP.MU[m][ch]={}))[c]=1-mv;return}
