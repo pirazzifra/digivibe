@@ -1553,13 +1553,13 @@ function dmInit(){
   $('dmPat').value=store.get('dmPat',2);$('dmRead').onclick=dmApply;
   $('dmTest').onclick=()=>{
     const ch=S.ch[15];if(!ch){dmLog('T16 senza canale');return}
-    const items=[];['SRC','FLTR','AMP','FX','MOD'].forEach(pg=>PAGES[pg].forEach(([n,cc])=>{if(cc>=0)items.push([pg+' '+n,cc])}));
+    const items=[];['TRIG','SRC','FLTR','AMP','FX','MOD'].forEach(pg=>PAGES[pg].forEach(([n,cc])=>{if(cc>=0)items.push([pg+' '+n,cc])}));
     const used=new Set(),rows=[];
     items.forEach(([n,cc],i)=>{let v=5+(i*7)%118;while(used.has(v)||v===64)v=v%120+1;used.add(v);rows.push([n,cc,v])});
     rows.forEach(([n,cc,v],i)=>setTimeout(()=>sendCC(ch,cc,v),i*40));
     const txt='Test valori diversi sulla traccia 16 (canale '+ch+')\nparametro, CC, valore inviato\n'+rows.map(r=>r.join(', ')).join('\n')+'\n';
-    setTimeout(()=>{const u=URL.createObjectURL(new Blob([txt],{type:'text/plain'})),a=document.createElement('a');a.href=u;a.download='takt-test-valori.txt';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);
-      dmLog('TEST INVIATO: '+rows.length+' parametri sulla traccia 16. Scaricato takt-test-valori.txt. Ora SVUOTA TUTTO, invia active project dal Takt e scarica.\n'+rows.map(r=>r[0]+' CC'+r[1]+'='+r[2]).join('  '))},rows.length*40+300);
+    setTimeout(()=>{const u=URL.createObjectURL(new Blob([txt],{type:'text/plain'})),a=document.createElement('a');a.href=u;a.download='takt-test-valori-trig.txt';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);
+      dmLog('TEST INVIATO: '+rows.length+' parametri sulla traccia 16. Scaricato takt-test-valori-trig.txt. Ora SVUOTA TUTTO, invia active project dal Takt e scarica.\n'+rows.map(r=>r[0]+' CC'+r[1]+'='+r[2]).join('  '))},rows.length*40+300);
   };
   $('dmClr').onclick=()=>{DM.files=[];DM.n=0;dmList();$('dmLog').textContent='svuotato: 0 messaggi';$('dmInfo').textContent='0 messaggi'};
   $('dmAll').onclick=()=>{if(!DM.files.length){dmLog('niente da scaricare');return}const tot=DM.files.reduce((a,f)=>a+f[1].length,0),u8=new Uint8Array(tot);let o=0;DM.files.forEach(f=>{u8.set(f[1],o);o+=f[1].length});
