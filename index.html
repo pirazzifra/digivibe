@@ -339,6 +339,7 @@ body.slm #fxs>.lb:first-child{color:var(--acc)}body.slm #mcs{border-left:3px sol
  <div style="display:flex;align-items:center"><b style="font-weight:normal;font-size:14px">IMPOSTAZIONI</b><button id="setX" style="margin-left:auto;font-size:11px;padding:3px 10px">CHIUDI</button></div>
  <label>INGRESSO MIDI <select id="selIn"></select></label>
  <label>USCITA MIDI <select id="selOut"></select></label>
+ <label>TELEFONO (DigiPhone) <select id="selTel"></select></label>
  <span class="hint">Si sceglie da solo la porta che si chiama "Digitakt". Sul Takt: RECEIVE CC/NRPN e NOTES on, OUTPUT CH = TRACK, PARAM OUTPUT = CC, MUTE DEST = INT+EXT, CLOCK SEND on, ingresso/uscita USB.</span>
  <span>CANALE MIDI DI OGNI TRACCIA (0 = nessuno)</span>
  <div id="chs"></div>
@@ -665,6 +666,7 @@ function setHand(t){S.hand=(t+16)%16;renderKeys();renderGrid();mcUI();if(LRN.on)
 let midi=null,inP=null,outP=null,telIn=null,telOut=null,telRaf=0;
 /* telefono in modalità USB MIDI: il Mac inoltra tra DigiPhone e Takt */
 const TELRE=/pixel|android/i;
+const isTel=p=>{const n=store.get('telName','');return !/digitakt|digitone/i.test(p.name)&&(n?p.name===n:TELRE.test(p.name))};
 const toTel=b=>{if(telOut)try{telOut.send(b)}catch(e){}};
 function onTel(e){
   const d=e.data,st=d[0];
@@ -741,17 +743,22 @@ function sendMutes(){for(let t=0;t<16;t++){if(!S.ch[t])continue;sendCC(S.ch[t],9
 function tracksOfCh(ch){const r=[];S.ch.forEach((c,t)=>{if(c===ch)r.push(t)});return r}
 
 function fillPorts(){
-  const fill=(sel,map,cur)=>{sel.innerHTML='<option value="">—</option>'+[...map.values()].map(p=>`<option value="${p.id}"${cur&&cur.id===p.id?' selected':''}>${p.name}</option>`).join('')};
+  const fill=(sel,map,cur)=>{sel.innerHTML='<option value="">—</option>'+[...map.values()].filter(p=>!isTel(p)).map(p=>`<option value="${p.id}"${cur&&cur.id===p.id?' selected':''}>${p.name}</option>`).join('')};
   fill($('selIn'),midi.inputs,inP);fill($('selOut'),midi.outputs,outP);
+  const sel=$('selTel'),n=store.get('telName','');sel.textContent='';
+  sel.add(new Option('AUTOMATICO'+(!n&&telIn?' ('+telIn.name+')':''),''));
+  const names=[...midi.inputs.values()].map(p=>p.name).filter(x=>!/digitakt|digitone/i.test(x));
+  if(n&&!names.includes(n))names.push(n);
+  names.forEach(x=>sel.add(new Option(x,x,false,x===n)));
 }
 function pickPorts(){
-  const find=(map,id)=>{const all=[...map.values()];return all.find(p=>p.id===id)||all.find(p=>/digitakt/i.test(p.name))||null};
+  const find=(map,id)=>{const all=[...map.values()].filter(p=>!isTel(p));return all.find(p=>p.id===id)||all.find(p=>/digitakt/i.test(p.name))||null};
   const ni=find(midi.inputs,store.get('inId',null)),no=find(midi.outputs,store.get('outId',null));
   const changed=no&&(!outP||no.id!==outP.id);
   if(inP&&inP!==ni)inP.onmidimessage=null;
   inP=ni;outP=no;if(inP){inP.onmidimessage=onMidi;if(inP.connection!=='open')inP.open().catch(()=>{})}
   $('mDot').className='dot'+(inP&&outP?' ok':inP||outP?' wait':'');
-  const tel=map=>[...map.values()].find(p=>TELRE.test(p.name)&&p.state!=='disconnected')||null;
+  const tel=map=>[...map.values()].find(p=>isTel(p)&&p.state!=='disconnected')||null;
   const ti=tel(midi.inputs);telOut=tel(midi.outputs);
   if(telIn&&telIn!==ti)telIn.onmidimessage=null;
   telIn=ti;if(telIn){telIn.onmidimessage=onTel;if(telIn.connection!=='open')telIn.open().catch(()=>{})}
@@ -1468,6 +1475,7 @@ function buildSettings(){
   $('sendOnConn').checked=S.sendOnConn;$('sendOnConn').onchange=e=>{S.sendOnConn=e.target.checked;store.set('sendOnConn',S.sendOnConn)};
   $('selIn').onchange=e=>{store.set('inId',e.target.value);pickPorts()};
   $('selOut').onchange=e=>{store.set('outId',e.target.value);pickPorts()};
+  $('selTel').onchange=e=>{store.set('telName',e.target.value);pickPorts()};
   $('setB').onclick=()=>{$('set').classList.add('on');showBase()};
   $('setX').onclick=()=>$('set').classList.remove('on');
   $('set').onclick=e=>{if(e.target.id==='set')$('set').classList.remove('on')};
