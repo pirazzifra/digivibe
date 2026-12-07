@@ -662,9 +662,24 @@ function flash(t){hitRec(t);
 function setHand(t){S.hand=(t+16)%16;renderKeys();renderGrid();mcUI();if(LRN.on)renderMx();if(FXP.c&&$('fxp').classList.contains('on'))renderFxp()}
 
 /* ---------- MIDI ---------- */
-let midi=null,inP=null,outP=null;
+let midi=null,inP=null,outP=null,telIn=null,telOut=null,telRaf=0;
+/* telefono in modalità USB MIDI: il Mac inoltra tra DigiPhone e Takt */
+const TELRE=/pixel|android/i;
+const toTel=b=>{if(telOut)try{telOut.send(b)}catch(e){}};
+function onTel(e){
+  const d=e.data,st=d[0];
+  if(st>=0xF0||!outP)return;/* clock e start/stop li dà solo il Takt */
+  try{outP.send(d)}catch(x){ok('errore invio dal telefono');return}
+  if((st&0xF0)!==0xB0)return;
+  const ch=(st&15)+1,cc=d[1],v=d[2],ts=tracksOfCh(ch);
+  $('mOut').textContent=`TEL CH${ch} CC${cc}=${v}`;
+  if(cc===94||cc===110){const a=cc===94?S.gm:S.pm;ts.forEach(t=>a[t]=v>0);renderKeys();return}
+  if(!ts.length&&ch!==S.fxCh)return;
+  setV(ch,cc,v);
+  if(!telRaf)telRaf=requestAnimationFrame(()=>{telRaf=0;renderGrid()});
+}
 const ok=s=>$('mOut').textContent=s;
-function sendRaw(bytes,label){if(!outP)return;try{outP.send(bytes);ok(label)}catch(e){ok('errore invio')}}
+function sendRaw(bytes,label){if(!outP)return;try{outP.send(bytes);ok(label);if((bytes[0]&0xF0)===0xB0&&(bytes[1]===94||bytes[1]===110))toTel(bytes)}catch(e){ok('errore invio')}}
 function sendCC(ch,cc,v){if(!ch)return;if(S.glob&&GL.snap&&cc!==94&&cc!==110){const c=GL.snap[ch]||(GL.snap[ch]={});if(!(cc in c))c[cc]=getV(ch,cc)??null;GL.touched.add(ch+':'+cc)}sendRaw([0xB0|(ch-1),cc,v],`CH${ch} CC${cc}=${v}`)}
 function noteOn(ch,n,v){if(ch)sendRaw([0x90|(ch-1),n,v],`CH${ch} NOTE ${n}`)}
 function noteOff(ch,n){if(ch)sendRaw([0x80|(ch-1),n,0],`CH${ch} OFF ${n}`)}
@@ -736,7 +751,11 @@ function pickPorts(){
   if(inP&&inP!==ni)inP.onmidimessage=null;
   inP=ni;outP=no;if(inP){inP.onmidimessage=onMidi;if(inP.connection!=='open')inP.open().catch(()=>{})}
   $('mDot').className='dot'+(inP&&outP?' ok':inP||outP?' wait':'');
-  $('mName').textContent=outP?outP.name:inP?inP.name:'nessuna porta';
+  const tel=map=>[...map.values()].find(p=>TELRE.test(p.name)&&p.state!=='disconnected')||null;
+  const ti=tel(midi.inputs);telOut=tel(midi.outputs);
+  if(telIn&&telIn!==ti)telIn.onmidimessage=null;
+  telIn=ti;if(telIn){telIn.onmidimessage=onTel;if(telIn.connection!=='open')telIn.open().catch(()=>{})}
+  $('mName').textContent=(outP?outP.name:inP?inP.name:'nessuna porta')+(telIn&&telOut?' · TELEFONO ✓':'');
   fillPorts();
   if(changed&&S.sendOnConn)setTimeout(sendMutes,300);
 }
@@ -750,6 +769,7 @@ async function initMidi(){
 const CK={run:false,tick:0,last:0,iv:[],bpm:0};
 function onMidi(e){
   const d=e.data,st=d[0];
+  if(st<0xF0||st>=0xF8)toTel(d);
   if(st===0xF8){W.clock=performance.now();clockTick();return}
   if(st===0xFA){W.start=performance.now();setTimeout(quickCheck,0);CK.run=true;CK.tick=-1;CK.iv=[];$('run').textContent='▶';$('run').style.color='var(--green)';return}
   if(st===0xFB){W.start=performance.now();CK.run=true;$('run').textContent='▶';$('run').style.color='var(--green)';return}
