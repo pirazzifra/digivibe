@@ -1528,6 +1528,7 @@ function dmApply(){
   const u=dmUnpack(f);if(u.length<105000){dmLog('messaggio troppo corto: '+u.length);return}
   let n=0;const lines=[];
   for(let t=0;t<16;t++){const ch=S.ch[t];if(!ch)continue;const base=89264+1109*t,row=[];
+    {const tb=1156+1184*t;[[3,'NOTE',0],[4,'VEL',1],[5,'LEN',2]].forEach(([cc,k,o])=>{const v=u[tb+o];if(v<=127){setV(ch,cc,v);row.push(k+'='+v);n++}})}
     {const lv=u[89116+2*t];if(lv<=127){setV(ch,95,lv);row.push('LEV='+lv);n++}}
     for(const k in DMP){const [cc,off]=DMP[k],v=u[base+off];if(v>127)continue;setV(ch,cc,v);row.push(k+'='+v);n++}
     if(t<2||t===15)lines.push('T'+(t+1)+' '+row.join(' '))}
