@@ -271,7 +271,7 @@ body.slm #fxs>.lb:first-child{color:var(--acc)}body.slm #mcs{border-left:3px sol
  <div id="dmP" class="pop"><div class="popIn">
   <div style="display:flex;align-items:center;gap:10px"><b style="font-weight:normal;font-size:16px">DUMP DAL TAKT (prova)</b><span id="dmInfo" class="hint"></span><button id="dmX" style="margin-left:auto;font-size:12px;padding:3px 10px">CHIUDI</button></div>
   <div class="hint" style="line-height:1.7">Prova per vedere se il Takt manda i suoi dati SysEx. Chrome chiederà il permesso. Premi 1, poi 2. In più, sul Takt puoi fare SETTINGS › SYSEX › SEND e scegliere SOUND o PATTERN: tutto quello che arriva compare qui sotto e si può scaricare.</div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="dm0">0 · ATTIVA SYSEX</button><button id="dm1">1 · CHI SEI?</button><button id="dm2">2 · CHIEDI SUONO TRACCIA ATTIVA</button><button id="dm3">3 · PROVA ALTRE RICHIESTE</button><button id="dmAll">⬇ SCARICA TUTTO IN UN FILE</button><button id="dmClr" style="border-color:#e55;color:#fbb">🗑 SVUOTA TUTTO</button></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="dm0">0 · ATTIVA SYSEX</button><button id="dm1">1 · CHI SEI?</button><button id="dm2">2 · CHIEDI SUONO TRACCIA ATTIVA</button><button id="dm3">3 · PROVA ALTRE RICHIESTE</button><button id="dmAll">⬇ SCARICA TUTTO IN UN FILE</button><button id="dmRead" style="border-color:#6c6;color:#bfb">▶ LEGGI DAL TAKT</button><span class="hint">pattern <input type="number" id="dmPat" min="1" max="128" value="2" style="width:56px"><span id="dmPatL"></span></span><button id="dmClr" style="border-color:#e55;color:#fbb">🗑 SVUOTA TUTTO</button></div>
   <div id="dmLog" class="hint" style="white-space:pre-wrap;font-family:monospace;max-height:40vh;overflow:auto;background:#000;padding:8px;border:1px solid #333">in attesa…</div>
   <div id="dmList" style="display:flex;flex-direction:column;gap:4px"></div>
  </div></div>
@@ -1519,6 +1519,19 @@ function dmGot(e){
   if(d[1]===0x00&&d[2]===0x20&&d[3]===0x3C)DM.dev=d[4];
   if(n<=5||n%20===0)dmLog('ARRIVATO #'+n+': '+d.length+' byte · inizio '+hx(d.slice(0,16)));$('dmInfo').textContent=n+' messaggi';dmList()
 }
+const DMP={FREQ:[74,0,0],RESO:[75,2,0],ATK:[79,26,0],DEC:[81,30,0],PAN:[90,42,0]};
+function dmUnpack(m){const p=m.subarray(10),out=new Uint8Array(Math.floor(p.length/8)*7);let o=0;for(let g=0;g+7<p.length;g+=8){const h=p[g];for(let k=0;k<7;k++)out[o++]=p[g+1+k]|(((h>>(6-k))&1)?0x80:0)}return out}
+function dmApply(){
+  const idx=Math.max(1,Math.min(128,+$('dmPat').value||1))-1;store.set('dmPat',idx+1);
+  const f=DM.files.map(x=>x[1]).find(m=>m.length>1000&&m[6]===0x50&&m[9]===idx);
+  if(!f){dmLog('NON HO ANCORA IL PATTERN '+(idx+1)+': fai prima l\'invio "active project" dal Takt (arrivati: '+DM.files.length+')');return}
+  const u=dmUnpack(f);if(u.length<105000){dmLog('messaggio troppo corto: '+u.length);return}
+  let n=0;const lines=[];
+  for(let t=0;t<16;t++){const ch=S.ch[t];if(!ch)continue;const base=89264+1109*t,row=[];
+    for(const k in DMP){const [cc,off]=DMP[k],v=u[base+off];if(v>127)continue;setV(ch,cc,v);row.push(k+'='+v);n++}
+    if(t<2||t===15)lines.push('T'+(t+1)+' '+row.join(' '))}
+  renderGrid();renderKeys&&renderKeys();ok('LETTI DAL TAKT: '+n+' valori (pattern '+(idx+1)+')');dmLog('LETTI '+n+' valori dal pattern '+(idx+1)+':\n'+lines.join('\n'))
+}
 function dmList(){$('dmList').innerHTML=DM.files.slice(-3).map((f,i)=>`<button data-i="${i}" style="text-align:left">⬇ SCARICA ${f[0]}</button>`).join('');
   $('dmList').querySelectorAll('button').forEach(b=>b.onclick=()=>{const f=DM.files[+b.dataset.i+Math.max(0,DM.files.length-3)],u=URL.createObjectURL(new Blob([f[1]],{type:'application/octet-stream'})),a=document.createElement('a');a.href=u;a.download=f[0];a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)})}
 async function dmOpen(){
@@ -1536,6 +1549,7 @@ function dmSend(b,label){try{DM.out.send(b);dmLog('INVIATO '+label+': '+hx(b))}c
 function dmInit(){
   $('dmB').onclick=()=>$('dmP').classList.add('on');$('dmX').onclick=()=>$('dmP').classList.remove('on');
   $('dm0').onclick=dmOpen;
+  $('dmPat').value=store.get('dmPat',2);$('dmRead').onclick=dmApply;
   $('dmClr').onclick=()=>{DM.files=[];DM.n=0;dmList();$('dmLog').textContent='svuotato: 0 messaggi';$('dmInfo').textContent='0 messaggi'};
   $('dmAll').onclick=()=>{if(!DM.files.length){dmLog('niente da scaricare');return}const tot=DM.files.reduce((a,f)=>a+f[1].length,0),u8=new Uint8Array(tot);let o=0;DM.files.forEach(f=>{u8.set(f[1],o);o+=f[1].length});
     const u=URL.createObjectURL(new Blob([u8],{type:'application/octet-stream'})),a=document.createElement('a');a.href=u;a.download='takt-dump-tutto-'+DM.files.length+'msg.syx';a.click();setTimeout(()=>URL.revokeObjectURL(u),3000);dmLog('scaricato: '+DM.files.length+' messaggi, '+tot+' byte')};
