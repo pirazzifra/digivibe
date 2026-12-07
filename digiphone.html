@@ -287,7 +287,7 @@ button,select,input{font:inherit;color:inherit}
 </div>
 <script>
 'use strict';
-const VER='v23';
+const VER='v24';
 /* ---------- memoria (stesse chiavi dell'app grande, così sul Mac si condividono) ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('dv.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dv.'+k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
@@ -382,8 +382,10 @@ function onMidi(m,e){
       // salvato prima di sapere questo mute: lo stato di allora era l'opposto
       if(SNAP&&!(SNAP.MU[m][ch]&&SNAP.MU[m][ch][c]!=null))(SNAP.MU[m][ch]||(SNAP.MU[m][ch]={}))[c]=1-mv;return}
     if(!busy(m,ch,c)){(K[m][ch]||(K[m][ch]={}))[c]=v;saveK();if(c===VOLC[m])mixDirty()}
-    const t=MC[m].ch.indexOf(ch);if(t>=0&&t!==MC[m].hand&&!MC[m].sel.has(t)){MC[m].hand=t;store.set(m==='tk'?'padHand':'padHandTn',t);trkSoon()}}
+    const t=MC[m].ch.indexOf(ch);if(t>=0&&t!==MC[m].hand&&!MC[m].sel.has(t)){MC[m].hand=t;store.set(m==='tk'?'padHand':'padHandTn',t);trkSoon();handFlash(m,t)}}
 }
+/* v24: quando la traccia attiva cambia perché hai girato una manopola sul Takt, il suo tasto lampeggia di bianco per un secondo */
+function handFlash(m,t){setTimeout(()=>{const b=document.querySelector(`#trk button[data-m="${m}"][data-t="${t}"]`);if(b&&b.animate)b.animate([{outline:'3px solid #fff',outlineOffset:'2px',filter:'brightness(1.7)'},{outline:'3px solid rgba(255,255,255,0)',outlineOffset:'2px',filter:'brightness(1)'}],{duration:1100,easing:'ease-out'});if(!MX.open)say(MC[m].name+' · traccia attiva dal Takt: T'+(t+1))},90)}
 let intNext=0;
 function intLoop(){const now=performance.now(),step=60000/bpm/24;
   if(now-CK.ext>300){CK.bar=false;if(!intNext||intNext<now-100)intNext=now;while(intNext<=now){tick();intNext+=step}}else intNext=0;
