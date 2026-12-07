@@ -272,6 +272,7 @@ body.slm #fxs>.lb:first-child{color:var(--acc)}body.slm #mcs{border-left:3px sol
   <span id="logo">DIGIVIBE</span>
   <span><span class="lb">MIDI</span><i class="dot" id="mDot"></i><span id="mName">—</span></span>
   <span><span class="lb">PONTE</span><i class="dot" id="bDot"></i><span id="bName">spento</span></span>
+  <span title="DigiPhone: il telefono in USB MIDI sul Mac. Il quadratino lampeggia quando passa un messaggio"><span class="lb">TELEFONO</span><i class="dot" id="tDot"></i><span id="tName">non visto</span></span>
   <span><span class="lb">BPM</span><span class="big" id="bpm">---.-</span><span class="big" id="pos" style="font-size:20px;color:var(--dim)">000:0</span><span id="run" style="color:var(--dim)">■</span></span>
    <span><button id="pzB" title="Pezzi: salva e carica i valori del Takt">PEZZO <b id="pzN" style="font-weight:normal">—</b> ▾</button></span>
    <span id="vwS"><span class="lb">VISTA</span><button id="vwP" title="Una pagina alla volta, tutte le 16 tracce (la pagina segue la manopola che giri sul Takt)">PAGINA</button><button id="vwM" title="Tutti i parametri di tutte le tracce, a barrette (passa col mouse per leggere il valore)">MATRICE</button></span>
@@ -671,9 +672,10 @@ let midi=null,inP=null,outP=null,telIn=null,telOut=null,telRaf=0;
 /* telefono in modalità USB MIDI: il Mac inoltra tra DigiPhone e Takt */
 const TELRE=/pixel|android/i;
 const isTel=p=>{const n=store.get('telName','');return !/digitakt|digitone/i.test(p.name)&&(n?p.name===n:TELRE.test(p.name))};
-const toTel=b=>{if(telOut)try{telOut.send(b)}catch(e){}};
+const telBlink=()=>{const e=$('tDot');if(e&&e.animate)e.animate([{background:'#fff',boxShadow:'0 0 10px 3px #fff'},{}],{duration:140})};
+let telBT=0;const toTel=b=>{if(telOut)try{telOut.send(b);if(b[0]<0xA0&&performance.now()-telBT>120){telBT=performance.now();telBlink()}}catch(e){}};
 function onTel(e){
-  const d=e.data,st=d[0];
+  const d=e.data,st=d[0];telBlink();
   if(st>=0xF0||!outP)return;/* clock e start/stop li dà solo il Takt */
   try{outP.send(d)}catch(x){ok('errore invio dal telefono');return}
   if((st&0xF0)!==0xB0)return;
@@ -767,6 +769,7 @@ function pickPorts(){
   if(telIn&&telIn!==ti)telIn.onmidimessage=null;
   telIn=ti;if(telIn){telIn.onmidimessage=onTel;if(telIn.connection!=='open')telIn.open().catch(()=>{})}
   $('mName').textContent=(outP?outP.name:inP?inP.name:'nessuna porta')+(telIn&&telOut?' · TELEFONO ✓':'');
+  $('tDot').className='dot'+(telIn&&telOut?' ok':telIn||telOut?' wait':'');$('tName').textContent=telIn&&telOut?telOut.name:telIn||telOut?'collegato a metà · '+(telOut?'solo uscita':'solo ingresso'):'non visto: USB MIDI e cavo';
   fillPorts();
   if(changed&&S.sendOnConn)setTimeout(sendMutes,300);
 }
