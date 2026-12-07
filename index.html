@@ -271,7 +271,7 @@ body.slm #fxs>.lb:first-child{color:var(--acc)}body.slm #mcs{border-left:3px sol
  <div id="dmP" class="pop"><div class="popIn">
   <div style="display:flex;align-items:center;gap:10px"><b style="font-weight:normal;font-size:16px">DUMP DAL TAKT (prova)</b><span id="dmInfo" class="hint"></span><button id="dmX" style="margin-left:auto;font-size:12px;padding:3px 10px">CHIUDI</button></div>
   <div class="hint" style="line-height:1.7">Prova per vedere se il Takt manda i suoi dati SysEx. Chrome chiederà il permesso. Premi 1, poi 2. In più, sul Takt puoi fare SETTINGS › SYSEX › SEND e scegliere SOUND o PATTERN: tutto quello che arriva compare qui sotto e si può scaricare.</div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="dm0">0 · ATTIVA SYSEX</button><button id="dm1">1 · CHI SEI?</button><button id="dm2">2 · CHIEDI SUONO TRACCIA ATTIVA</button><button id="dm3">3 · PROVA ALTRE RICHIESTE</button></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="dm0">0 · ATTIVA SYSEX</button><button id="dm1">1 · CHI SEI?</button><button id="dm2">2 · CHIEDI SUONO TRACCIA ATTIVA</button><button id="dm3">3 · PROVA ALTRE RICHIESTE</button><button id="dmAll">⬇ SCARICA TUTTO IN UN FILE</button><button id="dmClr">SVUOTA</button></div>
   <div id="dmLog" class="hint" style="white-space:pre-wrap;font-family:monospace;max-height:40vh;overflow:auto;background:#000;padding:8px;border:1px solid #333">in attesa…</div>
   <div id="dmList" style="display:flex;flex-direction:column;gap:4px"></div>
  </div></div>
@@ -1517,10 +1517,10 @@ function dmGot(e){
   if(d[1]===0x7E&&d[3]===0x06&&d[4]===0x02){DM.dev=d[6]===0x00?d[7]:d[5];DM.ident=Array.from(d);dmLog('RISPOSTA IDENTITÀ: '+hx(d));return}
   const n=++DM.n,name='takt-dump-'+n+'-'+d.length+'byte.syx';DM.files.push([name,new Uint8Array(d)]);
   if(d[1]===0x00&&d[2]===0x20&&d[3]===0x3C)DM.dev=d[4];
-  dmLog('ARRIVATO #'+n+': '+d.length+' byte · inizio '+hx(d.slice(0,16)));dmList()
+  if(n<=5||n%20===0)dmLog('ARRIVATO #'+n+': '+d.length+' byte · inizio '+hx(d.slice(0,16)));$('dmInfo').textContent=n+' messaggi';dmList()
 }
-function dmList(){$('dmList').innerHTML=DM.files.map((f,i)=>`<button data-i="${i}" style="text-align:left">⬇ SCARICA ${f[0]}</button>`).join('');
-  $('dmList').querySelectorAll('button').forEach(b=>b.onclick=()=>{const f=DM.files[+b.dataset.i],u=URL.createObjectURL(new Blob([f[1]],{type:'application/octet-stream'})),a=document.createElement('a');a.href=u;a.download=f[0];a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)})}
+function dmList(){$('dmList').innerHTML=DM.files.slice(-3).map((f,i)=>`<button data-i="${i}" style="text-align:left">⬇ SCARICA ${f[0]}</button>`).join('');
+  $('dmList').querySelectorAll('button').forEach(b=>b.onclick=()=>{const f=DM.files[+b.dataset.i+Math.max(0,DM.files.length-3)],u=URL.createObjectURL(new Blob([f[1]],{type:'application/octet-stream'})),a=document.createElement('a');a.href=u;a.download=f[0];a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)})}
 async function dmOpen(){
   if(DM.acc)return true;
   try{DM.acc=await navigator.requestMIDIAccess({sysex:true})}catch(e){dmLog('PERMESSO SYSEX NEGATO: '+e.message);return false}
@@ -1536,6 +1536,9 @@ function dmSend(b,label){try{DM.out.send(b);dmLog('INVIATO '+label+': '+hx(b))}c
 function dmInit(){
   $('dmB').onclick=()=>$('dmP').classList.add('on');$('dmX').onclick=()=>$('dmP').classList.remove('on');
   $('dm0').onclick=dmOpen;
+  $('dmClr').onclick=()=>{DM.files=[];DM.n=0;dmList();dmLog('svuotato')};
+  $('dmAll').onclick=()=>{if(!DM.files.length){dmLog('niente da scaricare');return}const tot=DM.files.reduce((a,f)=>a+f[1].length,0),u8=new Uint8Array(tot);let o=0;DM.files.forEach(f=>{u8.set(f[1],o);o+=f[1].length});
+    const u=URL.createObjectURL(new Blob([u8],{type:'application/octet-stream'})),a=document.createElement('a');a.href=u;a.download='takt-dump-tutto-'+DM.files.length+'msg.syx';a.click();setTimeout(()=>URL.revokeObjectURL(u),3000);dmLog('scaricato: '+DM.files.length+' messaggi, '+tot+' byte')};
   $('dm1').onclick=async()=>{if(!await dmOpen())return;dmSend([0xF0,0x7E,0x7F,0x06,0x01,0xF7],'identità')};
   $('dm2').onclick=async()=>{if(!await dmOpen())return;dmSend([...HDR(),0x6B,S.hand,0xF7],'suono traccia '+(S.hand+1)+' (dispositivo '+(DM.dev??12).toString(16)+')')};
   $('dm3').onclick=async()=>{if(!await dmOpen())return;for(const id of [0x60,0x61,0x62,0x63,0x68,0x69,0x6A,0x6B,0x6F]){dmSend([...HDR(),id,0x00,0xF7],'richiesta 0x'+id.toString(16));await new Promise(r=>setTimeout(r,700))}dmLog('fine prove')}
