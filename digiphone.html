@@ -184,9 +184,10 @@ button,select,input{font:inherit;color:inherit}
 #mix .mb #mxPrep.wait{animation:blink .4s steps(2) infinite}
 @keyframes blink{50%{background:#3a2a00;color:#ffd23f}}
 /* v25: traccia attiva nel mixer, segnalino rosso leggero */
-.st.ac .bar{box-shadow:inset 0 0 0 2px rgba(255,60,60,.55)}
-.st.ac .led::after{content:'';position:absolute;left:50%;bottom:1px;width:14px;height:3px;margin-left:-7px;border-radius:2px;background:rgba(255,60,60,.75)}
-.st .led{position:relative}
+.st.ac .bar .n{color:#fff;text-shadow:0 0 5px rgba(255,50,50,.95),0 0 11px rgba(255,40,40,.75),0 0 20px rgba(255,30,30,.45)}
+.st.ac.mu .bar .n,.st.ac.sm .bar .n{color:#9a6a6a}
+.st.ac .bar .nm span{text-shadow:0 0 5px rgba(255,50,50,.95),0 0 11px rgba(255,40,40,.7)}
+.st.ac.fx .bar .nm span{text-shadow:0 0 4px rgba(255,255,255,.6)}
 /* v21: verde = mute globali, viola = mute di pattern (cambiano tutti insieme); lampo delle tracce dal Mac */
 .ms.pv .st .led span{background:radial-gradient(circle,#efe0ff 0%,#b57bff 50%,#8a4fe0 100%);box-shadow:0 0 9px 2px rgba(181,123,255,.7)}
 .ms.pv .st.mu .led span{background:#1f1f1f;box-shadow:inset 0 1px 3px #000}
@@ -291,7 +292,7 @@ button,select,input{font:inherit;color:inherit}
 </div>
 <script>
 'use strict';
-const VER='v25';
+const VER='v26';
 /* ---------- memoria (stesse chiavi dell'app grande, così sul Mac si condividono) ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('dv.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dv.'+k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
