@@ -130,7 +130,7 @@ input[type=range]{width:100%;accent-color:var(--fg)}
 .key.hand{background:#1a0f0f;border-color:var(--red);box-shadow:0 0 12px 2px rgba(255,42,42,.5),0 0 28px rgba(255,42,42,.22)}
 .led{width:100%;height:9px;background:var(--off);border-radius:2px 2px 0 0;transition:background .08s}
 .led.g{background:var(--green);box-shadow:0 0 6px rgba(63,191,74,.45)}
-.led.m{background:var(--mag);box-shadow:0 0 6px rgba(255,47,208,.45)}
+.led.m{background:#b57bff;box-shadow:0 0 6px rgba(181,123,255,.5)}
 .key .n{font-family:'VT323';font-size:32px;line-height:.85;margin-top:2px}
 .key.mut .n,.key.mut .nm{color:#4a4a4a}
 .key .nm{font-family:'VT323';font-size:27px;color:#ececec;text-align:center;line-height:.85;max-width:100%;padding:0 3px;overflow:hidden;white-space:nowrap}
@@ -474,7 +474,7 @@ function renderGridNow(){
   document.querySelectorAll('#pages button').forEach(b=>b.classList.toggle('on',b.dataset.p===S.page));
   const H=S.hand,mx=S.view==='mx';
   document.querySelectorAll('#grid .cell').forEach(c=>{const t=+c.dataset.t,ch=S.ch[t],p=c.dataset.p,i=+c.dataset.i,cc=PAGES[p][i][1];const v=getV(ch,cc);
-    c.classList.toggle('hc',t===H);c.classList.toggle('mt',!!(S.gm[t]||S.pm[t])||!ch);c.classList.toggle('unk',cc>=0&&v==null);
+    c.classList.toggle('hc',t===H);c.classList.toggle('mt',isMut(t)||!ch);c.classList.toggle('unk',cc>=0&&v==null);
     const ms=S.maps.filter(M=>M.dst.ch===ch&&M.dst.cc===cc);c.classList.toggle('mp',ms.length>0);
     if(mx){const b=c.firstChild;if(cc<0||v==null){b.style.cssText='width:0';c.title='';return}
       const e=EN(cc,t),f=e?Math.min(v,e.length-1)/(e.length-1):v/127;
@@ -632,12 +632,15 @@ function buildKeys(){
   };
 }
 function saveMutes(){store.set('gm',S.gm);store.set('pm',S.pm)}
-function ledClass(t){return S.gm[t]?'':S.pm[t]?'m':'g'}
+/* come DigiPhone: verde = mute globali, viola = mute di pattern (cambiano tutte insieme, in base all'ultimo mute arrivato o dato) */
+let PMODE=!!store.get('pmode',false);const setPMODE=v=>{PMODE=v;store.set('pmode',v)};
+const isMut=t=>!!(S.gm[t]||(PMODE&&S.pm[t]));
+function ledClass(t){return S.gm[t]?'':PMODE?(S.pm[t]?'':'m'):'g'}
 function renderKeys(){
   saveMutes();
   keyEls.forEach((d,t)=>{
     d.classList.toggle('hand',t===S.hand);
-    const mut=S.gm[t]||S.pm[t];d.classList.toggle('mut',mut);
+    const mut=isMut(t);d.classList.toggle('mut',mut);
     d.querySelector('.led').className='led '+ledClass(t);
     d.querySelector('.nm').textContent=S.names[t];
     d.querySelector('.mb').classList.toggle('on',S.gm[t]);
@@ -648,8 +651,8 @@ function renderKeys(){
   updateRack();
 }
 function renderKeyState(t){const st=keyEls[t].querySelector('.st');
-    st.textContent=S.gm[t]?'MUTE':S.pm[t]?'P.MUTE':S.solo===t?'SOLO':(S.ch[t]?'':'NO CH');
-    st.style.color=S.gm[t]?'#7a7a7a':S.pm[t]?'var(--mag)':S.solo===t?'var(--cyan)':'var(--fg)';}
+    st.textContent=S.gm[t]?'MUTE':(PMODE&&S.pm[t])?'P.MUTE':S.solo===t?'SOLO':(S.ch[t]?'':'NO CH');
+    st.style.color=S.gm[t]?'#7a7a7a':(PMODE&&S.pm[t])?'#b57bff':S.solo===t?'var(--cyan)':'var(--fg)';}
 /* lampo con bloom */
 const HT=Array(16).fill(0),HI=Array.from({length:16},()=>[]); // ultimo colpo e intervalli di ogni traccia (dal ponte)
 function hitRec(t){if(t<0||t>15)return;const n=performance.now();if(HT[t]&&n-HT[t]<8000){HI[t].push(n-HT[t]);if(HI[t].length>8)HI[t].shift()}HT[t]=n}
@@ -657,8 +660,8 @@ function flash(t){hitRec(t);
   if(telOut&&S.ch[t])toTel([0x90|(S.ch[t]-1),60,100]);/* DigiPhone: lampo della traccia */
   const led=keyEls[t]&&keyEls[t].querySelector('.led');if(!led)return;
   const cls=ledClass(t);
-  const col=cls==='g'?'#9dff9f':cls==='m'?'#ff9cf0':'#6a6a6a';
-  const glow=cls==='g'?'rgba(80,255,100,.9)':cls==='m'?'rgba(255,60,220,.9)':'rgba(200,200,200,.35)';
+  const col=cls==='g'?'#9dff9f':cls==='m'?'#e0ccff':'#6a6a6a';
+  const glow=cls==='g'?'rgba(80,255,100,.9)':cls==='m'?'rgba(181,123,255,.9)':'rgba(200,200,200,.35)';
   led.animate([{background:col,boxShadow:`0 0 14px 4px ${glow}`},{boxShadow:`0 0 4px 0 ${glow}`}],{duration:160,easing:'ease-out'});
 }
 function setHand(t){S.hand=(t+16)%16;renderKeys();renderGrid();mcUI();if(LRN.on)renderMx();if(FXP.c&&$('fxp').classList.contains('on'))renderFxp()}
@@ -676,7 +679,7 @@ function onTel(e){
   if((st&0xF0)!==0xB0)return;
   const ch=(st&15)+1,cc=d[1],v=d[2],ts=tracksOfCh(ch);
   $('mOut').textContent=`TEL CH${ch} CC${cc}=${v}`;
-  if(cc===94||cc===110){const a=cc===94?S.gm:S.pm;ts.forEach(t=>a[t]=v>0);renderKeys();return}
+  if(cc===94||cc===110){const a=cc===94?S.gm:S.pm;setPMODE(cc===110);ts.forEach(t=>a[t]=v>0);renderKeys();return}
   if(!ts.length&&ch!==S.fxCh)return;
   setV(ch,cc,v);
   if(!telRaf)telRaf=requestAnimationFrame(()=>{telRaf=0;renderGrid()});
@@ -686,8 +689,8 @@ function sendRaw(bytes,label){if(!outP)return;try{outP.send(bytes);ok(label);if(
 function sendCC(ch,cc,v){if(!ch)return;if(S.glob&&GL.snap&&cc!==94&&cc!==110){const c=GL.snap[ch]||(GL.snap[ch]={});if(!(cc in c))c[cc]=getV(ch,cc)??null;GL.touched.add(ch+':'+cc)}sendRaw([0xB0|(ch-1),cc,v],`CH${ch} CC${cc}=${v}`)}
 function noteOn(ch,n,v){if(ch)sendRaw([0x90|(ch-1),n,v],`CH${ch} NOTE ${n}`)}
 function noteOff(ch,n){if(ch)sendRaw([0x80|(ch-1),n,0],`CH${ch} OFF ${n}`)}
-function setGM(t,on,send){S.gm[t]=on;if(send)sendCC(S.ch[t],94,on?1:0);renderKeys()}
-function setPM(t,on,send){S.pm[t]=on;if(send)sendCC(S.ch[t],110,on?1:0);renderKeys()}
+function setGM(t,on,send){if(send)setPMODE(false);S.gm[t]=on;if(send)sendCC(S.ch[t],94,on?1:0);renderKeys()}
+function setPM(t,on,send){if(send)setPMODE(true);S.pm[t]=on;if(send)sendCC(S.ch[t],110,on?1:0);renderKeys()}
 /* solo: il Takt non ce l'ha, l'app muta tutte le altre tracce e al ritorno rimette i mute di prima */
 function setSolo(t){
   if(S.solo===t){
@@ -793,8 +796,8 @@ function onMidi(e){
   if(cc===98||cc===99){warn('nrpn','LE MANOPOLE MANDANO NRPN INVECE DEI CC. Sul Takt: SETTINGS › MIDI CONFIG › PORT CONFIG › PARAM OUTPUT = CC, poi PROJECT › SAVE');return}
   if(!ts.length){if(ch===S.fxCh){setV(ch,cc,v);if(LRN.on)learnDst({ch,cc})}else warn('ch',`LE MANOPOLE MANDANO SUL CANALE ${ch}, CHE L'APP NON ASSEGNA A NESSUNA TRACCIA. Sul Takt: SETTINGS › MIDI CONFIG › PORT CONFIG › OUTPUT CH = TRACK; CHANNELS › tracce 1–13 = CH 1–13, traccia 16 = CH 16, 14 e 15 = OFF, AUTO CHANNEL = 14, FX CONTROL CH = ${S.fxCh}. Poi PROJECT › SAVE (oppure correggi i canali in ⚙)`);return}
   if(cc!==6&&cc!==38){unwarn('ch');unwarn('nrpn')}
-  if(cc===94){ts.forEach(t=>S.gm[t]=v>0);renderKeys();return}
-  if(cc===110){ts.forEach(t=>S.pm[t]=v>0);renderKeys();return}
+  if(cc===94){setPMODE(false);ts.forEach(t=>S.gm[t]=v>0);renderKeys();return}
+  if(cc===110){setPMODE(true);ts.forEach(t=>S.pm[t]=v>0);renderKeys();return}
   if(LRN.on){learnDst({ch,cc});}
   const t=ts[0];globMirror(ch,cc,v,getV(ch,cc));setV(ch,cc,v);machLearn(t,cc,v);if(WARN.unk)unwarn('unk');
   /* il Takt non manda nulla quando premi TRK+numero: la traccia attiva la capisce dalla prima manopola che giri */
@@ -897,7 +900,7 @@ async function verify(){
       for(const t of pl){
         const ch=S.ch[t];
         if(!ch){vAdd(t===13||t===14?2:0,`T${t+1} SUONA MA NELL'APP NON HA CANALE: niente mute, solo ed effetti per lei`,t===13||t===14?'Normale se usi i canali 14 e 15 per AUTO e FX':'In ⚙ dai a T'+(t+1)+' il suo canale e sul Takt CHANNELS › TRACCIA '+(t+1)+' = lo stesso canale');continue}
-        if(S.gm[t]||S.pm[t])continue;
+        if(isMut(t))continue;
         vUI('PROVO T'+(t+1)+' (CH '+ch+')…');tried++;
         const iv=HI[t].length?HI[t].reduce((a,b)=>a+b,0)/HI[t].length:1000;
         const win=Math.min(4000,Math.max(700,iv*1.7));
@@ -1184,7 +1187,7 @@ function actMark(){const fxd=[];FXA.forEach(a=>a.dst.forEach(d=>fxd.push(d)));co
 function activeUI(){clearTimeout(actT);actT=setTimeout(()=>{
   const fxd=[];FXA.forEach(a=>a.dst.forEach(d=>fxd.push(d)));
   const on=new Set([...ACT.keys()].map(M=>M.dst.ch).concat(fxd.map(d=>d[0])));
-  keyEls.forEach((d,t)=>{const st=d.querySelector('.st');if(on.has(S.ch[t])&&S.ch[t]&&!S.gm[t]&&!S.pm[t]){st.textContent='FX';st.style.color='var(--acc)'}else renderKeyState(t)});
+  keyEls.forEach((d,t)=>{const st=d.querySelector('.st');if(on.has(S.ch[t])&&S.ch[t]&&!isMut(t)){st.textContent='FX';st.style.color='var(--acc)'}else renderKeyState(t)});
   renderGrid();
 },16)}
 
