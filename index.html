@@ -1519,7 +1519,7 @@ function dmGot(e){
   if(d[1]===0x00&&d[2]===0x20&&d[3]===0x3C)DM.dev=d[4];
   if(n<=5||n%20===0)dmLog('ARRIVATO #'+n+': '+d.length+' byte · inizio '+hx(d.slice(0,16)));$('dmInfo').textContent=n+' messaggi';dmList()
 }
-const DMP={FREQ:[74,0,0],RESO:[75,2,0],ATK:[79,26,0],DEC:[81,30,0],PAN:[90,42,0]};
+const DMP={TUNE:[16,-22],SLOT:[19,-15],E:[20,-10],F:[21,-8],G:[22,-6],SLEV:[23,-4],TYPE:[76,-2],FREQ:[74,0],RESO:[75,2],ENV:[77,4],FATK:[70,8],FDEC:[71,10],FSUS:[72,12],FREL:[73,14],ATK:[79,26],HOLD:[80,28],DEC:[81,30],SUS:[82,32],REL:[83,34],CHR:[12,36],DEL:[84,38],REV:[85,40],PAN:[90,42],VOL:[89,44],BR:[54,54],SRR:[55,56],OVER:[57,60],SPD:[102,-86],FADE:[104,-70],STRT:[107,-46],DEPT:[109,-30]};
 function dmUnpack(m){const p=m.subarray(10),out=new Uint8Array(Math.floor(p.length/8)*7);let o=0;for(let g=0;g+7<p.length;g+=8){const h=p[g];for(let k=0;k<7;k++)out[o++]=p[g+1+k]|(((h>>(6-k))&1)?0x80:0)}return out}
 function dmApply(){
   const idx=Math.max(1,Math.min(128,+$('dmPat').value||1))-1;store.set('dmPat',idx+1);
@@ -1528,6 +1528,7 @@ function dmApply(){
   const u=dmUnpack(f);if(u.length<105000){dmLog('messaggio troppo corto: '+u.length);return}
   let n=0;const lines=[];
   for(let t=0;t<16;t++){const ch=S.ch[t];if(!ch)continue;const base=89264+1109*t,row=[];
+    {const lv=u[89116+2*t];if(lv<=127){setV(ch,95,lv);row.push('LEV='+lv);n++}}
     for(const k in DMP){const [cc,off]=DMP[k],v=u[base+off];if(v>127)continue;setV(ch,cc,v);row.push(k+'='+v);n++}
     if(t<2||t===15)lines.push('T'+(t+1)+' '+row.join(' '))}
   renderGrid();renderKeys&&renderKeys();ok('LETTI DAL TAKT: '+n+' valori (pattern '+(idx+1)+')');dmLog('LETTI '+n+' valori dal pattern '+(idx+1)+':\n'+lines.join('\n'))
