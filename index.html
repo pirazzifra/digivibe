@@ -268,6 +268,13 @@ body.slm #fxs>.lb:first-child{color:var(--acc)}body.slm #mcs{border-left:3px sol
   <div id="pzList" style="display:flex;flex-direction:column;gap:4px"></div>
   <div style="display:flex;gap:8px"><button id="pzNew">+ SALVA COME NUOVO</button></div>
  </div></div>
+ <div id="dmP" class="pop"><div class="popIn">
+  <div style="display:flex;align-items:center;gap:10px"><b style="font-weight:normal;font-size:16px">DUMP DAL TAKT (prova)</b><span id="dmInfo" class="hint"></span><button id="dmX" style="margin-left:auto;font-size:12px;padding:3px 10px">CHIUDI</button></div>
+  <div class="hint" style="line-height:1.7">Prova per vedere se il Takt manda i suoi dati SysEx. Chrome chiederà il permesso. Premi 1, poi 2. In più, sul Takt puoi fare SETTINGS › SYSEX › SEND e scegliere SOUND o PATTERN: tutto quello che arriva compare qui sotto e si può scaricare.</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="dm0">0 · ATTIVA SYSEX</button><button id="dm1">1 · CHI SEI?</button><button id="dm2">2 · CHIEDI SUONO TRACCIA ATTIVA</button><button id="dm3">3 · PROVA ALTRE RICHIESTE</button></div>
+  <div id="dmLog" class="hint" style="white-space:pre-wrap;font-family:monospace;max-height:40vh;overflow:auto;background:#000;padding:8px;border:1px solid #333">in attesa…</div>
+  <div id="dmList" style="display:flex;flex-direction:column;gap:4px"></div>
+ </div></div>
  <div id="hd">
   <span id="logo">DIGIVIBE</span>
   <span><span class="lb">MIDI</span><i class="dot" id="mDot"></i><span id="mName">—</span></span>
@@ -277,7 +284,7 @@ body.slm #fxs>.lb:first-child{color:var(--acc)}body.slm #mcs{border-left:3px sol
    <span><button id="pzB" title="Pezzi: salva e carica i valori del Takt">PEZZO <b id="pzN" style="font-weight:normal">—</b> ▾</button></span>
    <span id="vwS"><span class="lb">VISTA</span><button id="vwP" title="Una pagina alla volta, tutte le 16 tracce (la pagina segue la manopola che giri sul Takt)">PAGINA</button><button id="vwM" title="Tutti i parametri di tutte le tracce, a barrette (passa col mouse per leggere il valore)">MATRICE</button></span>
    <span><button id="globB" title="Modalità globale (clic sulla placca del controller): tutto va su tutte le tracce, L2 = passa basso, R2 = passa alto; spegnendola torna tutto com'era">☰ GLOBALE</button></span>
-  <span class="r"><button id="verB" title="Controlla che tutte le impostazioni del Takt e dell'app siano giuste">✓ VERIFICA</button><button id="lrnB">● IMPARA</button><button id="syncB" title="Manda al Takt lo stato dei mute che vedi qui (l'app li ricorda tra un avvio e l'altro)">INVIA MUTE</button><button id="setB" title="Impostazioni" style="font-size:15px">⚙</button></span>
+  <span class="r"><button id="verB" title="Controlla che tutte le impostazioni del Takt e dell'app siano giuste">✓ VERIFICA</button><button id="lrnB">● IMPARA</button><button id="syncB" title="Manda al Takt lo stato dei mute che vedi qui (l'app li ricorda tra un avvio e l'altro)">INVIA MUTE</button><button id="dmB" title="Prova: chiede un dump SysEx al Takt">DUMP</button><button id="setB" title="Impostazioni" style="font-size:15px">⚙</button></span>
  </div>
 
  <div id="warn"></div>
@@ -1489,6 +1496,7 @@ function buildSettings(){
   $('setX').onclick=()=>$('set').classList.remove('on');
   $('set').onclick=e=>{if(e.target.id==='set')$('set').classList.remove('on')};
   $('syncB').onclick=sendMutes;
+  dmInit();
   $('pzB').onclick=()=>{pzRender();$('pzP').classList.add('on')};$('pzX').onclick=()=>$('pzP').classList.remove('on');
   $('pzP').onclick=e=>{if(e.target.id==='pzP')$('pzP').classList.remove('on')};
   $('pzNew').onclick=pzNew;$('pzList').onclick=pzAct;pzName();
@@ -1499,6 +1507,39 @@ soloUI();
 /* vecchi collegamenti delle levette (senza direzione) tolti: ora ogni direzione si impara a parte */
 if(!store.get('mig4dir',false)){S.maps=S.maps.filter(M=>!(M.src.k==='ax'&&!M.src.d));store.set('maps',S.maps);store.set('mig4dir',true)}
 initMidi();bridgeConnect();requestAnimationFrame(pollPad);
+
+/* ---------- prova DUMP SysEx dal Takt ---------- */
+const DM={acc:null,inp:null,out:null,dev:null,n:0,files:[]};
+const hx=a=>Array.from(a,x=>x.toString(16).padStart(2,'0')).join(' ');
+function dmLog(t){const e=$('dmLog');e.textContent+=(e.textContent==='in attesa…'?'':'\n')+t;e.scrollTop=e.scrollHeight}
+function dmGot(e){
+  const d=e.data;if(d[0]!==0xF0)return;
+  if(d[1]===0x7E&&d[3]===0x06&&d[4]===0x02){DM.dev=d[6]===0x00?d[7]:d[5];DM.ident=Array.from(d);dmLog('RISPOSTA IDENTITÀ: '+hx(d));return}
+  const n=++DM.n,name='takt-dump-'+n+'-'+d.length+'byte.syx';DM.files.push([name,new Uint8Array(d)]);
+  if(d[1]===0x00&&d[2]===0x20&&d[3]===0x3C)DM.dev=d[4];
+  dmLog('ARRIVATO #'+n+': '+d.length+' byte · inizio '+hx(d.slice(0,16)));dmList()
+}
+function dmList(){$('dmList').innerHTML=DM.files.map((f,i)=>`<button data-i="${i}" style="text-align:left">⬇ SCARICA ${f[0]}</button>`).join('');
+  $('dmList').querySelectorAll('button').forEach(b=>b.onclick=()=>{const f=DM.files[+b.dataset.i],u=URL.createObjectURL(new Blob([f[1]],{type:'application/octet-stream'})),a=document.createElement('a');a.href=u;a.download=f[0];a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)})}
+async function dmOpen(){
+  if(DM.acc)return true;
+  try{DM.acc=await navigator.requestMIDIAccess({sysex:true})}catch(e){dmLog('PERMESSO SYSEX NEGATO: '+e.message);return false}
+  const nm=(outP&&outP.name)||(inP&&inP.name)||'';
+  for(const i of DM.acc.inputs.values())if(i.name===nm||i.name===(inP&&inP.name)){DM.inp=i}
+  for(const o of DM.acc.outputs.values())if(o.name===nm||o.name===(outP&&outP.name)){DM.out=o}
+  if(DM.inp){DM.inp.onmidimessage=dmGot;await DM.inp.open().catch(()=>{})}
+  if(DM.out)await DM.out.open().catch(()=>{});
+  dmLog('SYSEX '+(DM.inp&&DM.out?'ATTIVO su '+DM.out.name:'NON TROVO LA PORTA ('+nm+')'));$('dmInfo').textContent=DM.out?DM.out.name:'';return !!(DM.inp&&DM.out)
+}
+const HDR=()=>[0xF0,0x00,0x20,0x3C,DM.dev??0x0C,0x00];
+function dmSend(b,label){try{DM.out.send(b);dmLog('INVIATO '+label+': '+hx(b))}catch(e){dmLog('ERRORE INVIO: '+e.message)}}
+function dmInit(){
+  $('dmB').onclick=()=>$('dmP').classList.add('on');$('dmX').onclick=()=>$('dmP').classList.remove('on');
+  $('dm0').onclick=dmOpen;
+  $('dm1').onclick=async()=>{if(!await dmOpen())return;dmSend([0xF0,0x7E,0x7F,0x06,0x01,0xF7],'identità')};
+  $('dm2').onclick=async()=>{if(!await dmOpen())return;dmSend([...HDR(),0x6B,S.hand,0xF7],'suono traccia '+(S.hand+1)+' (dispositivo '+(DM.dev??12).toString(16)+')')};
+  $('dm3').onclick=async()=>{if(!await dmOpen())return;for(const id of [0x60,0x61,0x62,0x63,0x68,0x69,0x6A,0x6B,0x6F]){dmSend([...HDR(),id,0x00,0xF7],'richiesta 0x'+id.toString(16));await new Promise(r=>setTimeout(r,700))}dmLog('fine prove')}
+}
 </script>
 </body>
 </html>
