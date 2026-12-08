@@ -206,14 +206,16 @@ button,select,input{font:inherit;color:inherit}
 #top{gap:6px;padding:6px 8px}
 #top #mixB{min-width:72px;height:34px;font-size:14px;border:2px solid #fff}
 #top #mB{font-size:19px;height:34px;min-width:38px}
-#top #panic{height:34px;min-width:36px;font-size:17px}
 #scn button{width:auto;min-width:36px;padding:0 8px;height:34px;font-size:11px}
-#cst{display:flex;gap:4px;flex:none}
+#cst{display:flex;gap:4px;flex:none;margin-left:auto}#scn{flex:none}
+#top #bts{flex:none;height:34px;width:150px;gap:8px;border-radius:8px;padding:0 10px}#top #bts svg{width:18px;height:18px}#top #bts b{font-size:12px}#top #bts small{display:none}
+#low:empty{display:none}
 #cst b{display:flex;align-items:center;gap:5px;height:22px;padding:0 7px;border:1px solid var(--line);border-radius:6px;font-weight:normal;font-size:9px;color:#ddd}
 #cst i{width:7px;height:7px;border-radius:50%;background:#444}
 #cst s{text-decoration:none}
 #cst b.ok i{background:var(--green);box-shadow:0 0 5px var(--green)}
 #cst b.half i{background:#ffd23f}
+#cst b.gone{display:none}
 #cst b.ko{color:#ff6a6a;border-color:var(--red);background:#2a0c0c}#cst b.ko s{text-decoration:line-through}#cst b.ko i{background:var(--red)}
 @media (orientation:portrait){#cst s{display:none}#cst b{padding:0 5px}#top{gap:4px;padding:6px 6px}#top #mixB{min-width:46px;font-size:12px}#scn{min-width:0}#scn button{flex:1 1 0;min-width:0;padding:0 2px;font-size:9px;overflow:hidden}}
 #bpm{font-size:24px;min-width:34px}
@@ -268,16 +270,15 @@ button,select,input{font:inherit;color:inherit}
 <div id="top">
   <button class="tb" id="mixB" title="Mixer delle 32 tracce">MIX</button>
   <span id="scn"><button data-s="0">1</button><button data-s="1">2</button><button data-s="2">3</button></span>
-  <span id="cst"><b id="cTk"><i></i><s>TAKT</s></b><b id="cTn"><i></i><s>TONE</s></b><b id="cCk"><i></i><s>CLOCK</s></b></span>
+  <span id="cst"><b id="cTk"><i></i><s>TAKT</s></b><b id="cTn"><i></i><s>TONE</s></b><b id="cNo" class="gone"><i></i><s>NESSUNA MACCHINA</s></b><b id="cCk"><i></i><s>CLOCK</s></b></span>
   <span id="bpm">---</span>
-  <button class="tb" id="panic" title="Tieni premuto: riporta tutto ai valori di partenza"><i></i>↺</button>
   <button class="tb" id="mB" title="Impostazioni, scene e verifica">⚙</button>
 </div>
 <div id="trk"><div class="g" data-m="tk"></div><div class="g" data-m="tn"></div></div>
 <div id="msg"></div>
 <div id="disc" hidden></div>
 <div id="pads"></div>
-<div id="low"><div id="beat"><i></i><i></i><i></i><i></i><span>--</span></div><div id="bts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><b></b><small></small></div></div>
+<div id="low"><div id="bts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><b></b><small></small></div></div>
 <div id="vp" hidden><div><h3>VERIFICA PRIMA DEL LIVE</h3><div id="vpB"></div><div class="row"><button class="tb" id="vpR">RICONTROLLA</button><button class="tb" id="vpX">CHIUDI</button></div></div></div>
 <div id="master">
   <div class="mh"><span class="tt" id="mT">PAGINE</span><button class="tb" id="vfB">VERIFICA</button><button class="tb" id="fs" title="Schermo intero">⛶</button><button class="tb" id="edB">MODIFICA</button><button class="tb" id="mX">✕</button></div>
@@ -292,7 +293,7 @@ button,select,input{font:inherit;color:inherit}
 </div>
 <script>
 'use strict';
-const VER='v29';
+const VER='v30';
 /* ---------- memoria (stesse chiavi dell'app grande, così sul Mac si condividono) ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('dv.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dv.'+k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
@@ -403,12 +404,12 @@ const TAPS=[];$('bpm').onclick=()=>{const now=performance.now();if(now-CK.ext<30
   if(TAPS.length>=2){const iv=(TAPS[TAPS.length-1]-TAPS[0])/(TAPS.length-1);bpm=clamp(60000/iv,40,240);bpmShow=Math.round(bpm);store.set('lastBpm',Math.round(bpm));bpmUI();say('TAP TEMPO: '+Math.round(bpm)+' BPM')}else say('TAP TEMPO: continua a battere sul numero');buzz(8)};
 /* collegamenti sempre visibili: acceso = c'è, rosso barrato = manca */
 const clockOn=()=>performance.now()-CK.ext<300;
-function connUI(){for(const [id,m] of [['cTk','tk'],['cTn','tn']]){const M=MC[m];$(id).className=M.out&&M.inp?'ok':M.out?'half':'ko'}
-  $('cCk').className=clockOn()?'ok':'ko';const any=!!(MC.tk.out||MC.tn.out);
+function connUI(){for(const [id,m] of [['cTk','tk'],['cTn','tn']]){const M=MC[m];$(id).className=M.out&&M.inp?'ok':M.out?'half':'gone'}
+  $('cCk').className=clockOn()?'ok':'ko';const any=!!(MC.tk.out||MC.tn.out);$('cNo').className=any||!midi?'gone':'ko';
   document.querySelectorAll('#trk .g').forEach(g=>g.classList.toggle('off',any&&!MC[g.dataset.m].out))}
 /* battuta: 4 quadratini + numero (o posizione nel pattern se ne hai detto la lunghezza nell'ingranaggio) */
 let PLEN=store.get('padPatLen',0);
-function beatUI(n){const e=$('beat'),ok=CK.run&&clockOn()&&CK.bar,b=ok?Math.floor(Math.max(0,n)/24):-1,bar=Math.floor(b/4)+1;
+function beatUI(n){const e=$('beat');if(!e)return;const ok=CK.run&&clockOn()&&CK.bar,b=ok?Math.floor(Math.max(0,n)/24):-1,bar=Math.floor(b/4)+1;
   e.querySelectorAll('i').forEach((q,i)=>q.classList.toggle('on',ok&&b%4===i));
   e.querySelector('span').textContent=!ok?'--':PLEN?((bar-1)%PLEN+1)+'/'+PLEN:'BATT '+bar}
 const tickers=new Set();
@@ -513,6 +514,10 @@ let SCN=(()=>{if(store.get('padLibV',0)<29){store.set('padLibV',29);store.set('p
   return DEFSCN.map(a=>a.slice())})();
 let scene=clamp(store.get('padScene',0),0,2);
 const LAND=matchMedia('(orientation:landscape)');
+function placeBts(){const b=$('bts');if(LAND.matches)$('top').insertBefore(b,$('scn'));else $('low').appendChild(b)}
+placeBts();LAND.addEventListener('change',placeBts);
+/* v30: schermo intero al primo tocco (se non è già un'app installata) */
+if(!matchMedia('(display-mode:fullscreen),(display-mode:standalone)').matches)window.addEventListener('pointerdown',()=>{const d=document.documentElement;if(!document.fullscreenElement&&d.requestFullscreen)d.requestFullscreen({navigationUI:'hide'}).catch(()=>{})},{once:true});
 const PST={};for(const id in LIB)PST[id]={id,d:LIB[id],m:LIB[id].m,on:false,lat:false,pid:null,x:.5,y:.5,txt:'',keys:new Set()};
 
 /* ---------- back to state: 1° tocco salva valori delle macchine ed effetti tenuti, 2° tocco rimette tutto e si riarma ---------- */
@@ -819,12 +824,9 @@ const drEnd=e=>{if(DRP&&e.pointerId===DRP.pid)DRP=null;if(!DR||e.pointerId!==DR.
 window.addEventListener('pointerup',drEnd);window.addEventListener('pointercancel',drEnd);
 
 /* ---------- panico: tieni premuto ---------- */
-let pT=0,pRaf=0;const pb=$('panic');
+
 function panicAll(){Object.values(PST).forEach(stopPad);Object.keys(OWN).forEach(k=>{const o=OWN[k];ccForce(o.m,o.ch,o.c,o.base);delete OWN[k]});
   for(const m in MC)MC[m].ch.forEach(c=>{if(c){noteOff(m,c,NOTE);send(m,[0xB0|(c-1),123,0]);if(m==='tn')bend(m,c,8192)}});say('Tutto riportato ai valori di partenza')}
-pb.addEventListener('pointerdown',e=>{e.preventDefault();pT=performance.now();const run=()=>{const f=Math.min(1,(performance.now()-pT)/600);pb.querySelector('i').style.width=f*100+'%';if(f>=1){panicAll();pT=0;pb.querySelector('i').style.width='0';return}if(pT)pRaf=requestAnimationFrame(run)};run()});
-const pUp=()=>{pT=0;cancelAnimationFrame(pRaf);pb.querySelector('i').style.width='0'};
-pb.addEventListener('pointerup',pUp);pb.addEventListener('pointerleave',pUp);pb.addEventListener('pointercancel',pUp);
 $('fs').onclick=()=>{const d=document;if(d.fullscreenElement)d.exitFullscreen();else d.documentElement.requestFullscreen&&d.documentElement.requestFullscreen().catch(()=>{})};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)panicAll();else keepAwake()});
 
