@@ -293,7 +293,7 @@ button,select,input{font:inherit;color:inherit}
 </div>
 <script>
 'use strict';
-const VER='v30';
+const VER='v31';
 /* ---------- memoria (stesse chiavi dell'app grande, così sul Mac si condividono) ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('dv.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dv.'+k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
@@ -517,7 +517,8 @@ const LAND=matchMedia('(orientation:landscape)');
 function placeBts(){const b=$('bts');if(LAND.matches)$('top').insertBefore(b,$('scn'));else $('low').appendChild(b)}
 placeBts();LAND.addEventListener('change',placeBts);
 /* v30: schermo intero al primo tocco (se non è già un'app installata) */
-if(!matchMedia('(display-mode:fullscreen),(display-mode:standalone)').matches)window.addEventListener('pointerdown',()=>{const d=document.documentElement;if(!document.fullscreenElement&&d.requestFullscreen)d.requestFullscreen({navigationUI:'hide'}).catch(()=>{})},{once:true});
+function lockLand(){try{const o=screen.orientation;if(o&&o.lock)o.lock('landscape').catch(()=>{})}catch(e){}}
+window.addEventListener('pointerdown',async()=>{const d=document.documentElement;const std=matchMedia('(display-mode:fullscreen),(display-mode:standalone)').matches;if(!std&&!document.fullscreenElement&&d.requestFullscreen){try{await d.requestFullscreen({navigationUI:'hide'})}catch(e){}}lockLand()},{once:true});lockLand();
 const PST={};for(const id in LIB)PST[id]={id,d:LIB[id],m:LIB[id].m,on:false,lat:false,pid:null,x:.5,y:.5,txt:'',keys:new Set()};
 
 /* ---------- back to state: 1° tocco salva valori delle macchine ed effetti tenuti, 2° tocco rimette tutto e si riarma ---------- */
@@ -873,7 +874,7 @@ async function mixTurn(){const e=$('mix');e.classList.remove('rot');if(!PORT.mat
 function mixOpen(){MX.open=true;mixBuild();$('mix').classList.add('open');keepAwake();mixTurn();
   const nc=['tk','tn'].filter(m=>!MC[m].out).map(m=>MC[m].name);mixMsg(nc.length===2?'PROVA: nessuna macchina collegata, il mixer non manda niente':MIXHINT,nc.length===2);requestAnimationFrame(mixLoop)}
 function mixClose(){MX.open=false;$('mix').classList.remove('open','rot');
-  if(MX.lock){try{screen.orientation.unlock()}catch(e){}MX.lock=false}if(MX.fs){MX.fs=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}$('mixBig').classList.remove('on');trkUI();stateMsg()}
+  if(MX.lock){lockLand();MX.lock=false}if(MX.fs){MX.fs=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}$('mixBig').classList.remove('on');trkUI();stateMsg()}
 $('mixB').onclick=mixOpen;$('mixPad').onclick=mixClose;$('mixOn').onclick=()=>mixMsg(MIXHINT);
 const keyOf=e=>{const s=e.closest('.st');if(!s)return null;const [m,t]=s.dataset.k.split(':');return {m,t:+t,el:s,k:s.dataset.k}};
 function sendMute(m,t){const ch=MC[m].ch[t];if(ch)ccForce(m,ch,94,gOf(m,ch))}
