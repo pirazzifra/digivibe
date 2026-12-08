@@ -293,7 +293,7 @@ button,select,input{font:inherit;color:inherit}
 </div>
 <script>
 'use strict';
-const VER='v31';
+const VER='v32';
 /* ---------- memoria (stesse chiavi dell'app grande, così sul Mac si condividono) ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('dv.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dv.'+k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
@@ -518,7 +518,7 @@ function placeBts(){const b=$('bts');if(LAND.matches)$('top').insertBefore(b,$('
 placeBts();LAND.addEventListener('change',placeBts);
 /* v30: schermo intero al primo tocco (se non è già un'app installata) */
 function lockLand(){try{const o=screen.orientation;if(o&&o.lock)o.lock('landscape').catch(()=>{})}catch(e){}}
-window.addEventListener('pointerdown',async()=>{const d=document.documentElement;const std=matchMedia('(display-mode:fullscreen),(display-mode:standalone)').matches;if(!std&&!document.fullscreenElement&&d.requestFullscreen){try{await d.requestFullscreen({navigationUI:'hide'})}catch(e){}}lockLand()},{once:true});lockLand();
+window.addEventListener('pointerdown',async()=>{const d=document.documentElement;const std=matchMedia('(display-mode:fullscreen)').matches;if(!std&&!document.fullscreenElement&&d.requestFullscreen){try{await d.requestFullscreen({navigationUI:'hide'})}catch(e){}}lockLand()},{once:true});lockLand();
 const PST={};for(const id in LIB)PST[id]={id,d:LIB[id],m:LIB[id].m,on:false,lat:false,pid:null,x:.5,y:.5,txt:'',keys:new Set()};
 
 /* ---------- back to state: 1° tocco salva valori delle macchine ed effetti tenuti, 2° tocco rimette tutto e si riarma ---------- */
@@ -536,10 +536,8 @@ function btsBack(){const s=SNAP;SNAP=null;Object.values(PST).forEach(p=>{if(p.on
 let sayT=0;function say(t,w,q){const e=$('msg');const nw=e.textContent!==t;e.textContent=t;e.className=w?'warn':'';if(!q||(w&&nw)){e.classList.add('show');clearTimeout(sayT);sayT=setTimeout(()=>e.classList.remove('show'),2500)}}
 function stateMsg(){const on=Object.values(PST).filter(p=>p.on);
   if(!on.length){say(MC.tk.out||MC.tn.out?VER+(LATCH?' · LATCH acceso: i pad restano accesi, ritocca per spegnere':' · tieni un pad · doppio tocco = resta acceso · 1 2 3 = scene'):VER+' · PROVA: nessuna macchina collegata, i pad si vedono ma non mandano niente',!(MC.tk.out||MC.tn.out),1);return}
-  if(on.some(p=>!MC[p.m].out)){say('PROVA: '+[...new Set(on.filter(p=>!MC[p.m].out).map(p=>MC[p.m].name))].join(' e ')+' non collegato, solo a schermo',1,1);return}
-  const g=[...new Set(on.flatMap(p=>guesses(p).map(c=>MC[p.m].name+' CC'+c)))];
-  const tr=p=>{const cs=p.subs?p.subs.map(q=>q.ch):[p.ch];return MC[p.m].ch.map((c,i)=>cs.includes(c)&&c?i+1:0).filter(Boolean).join(' ')};
-  say(on.map(p=>sgOf(p.id)+' > TRK '+tr(p)+(p.lat?' (tenuto)':'')).join(' · ')+(g.length?' · '+g.join(', ')+' da valore neutro':''),g.length>0,1)}
+  /* pad in uso: nessuna scritta a schermo */
+  const e=$('msg');e.textContent='';e.className='';e.classList.remove('show')}
 function tabUI(){const M=MC[tab];document.documentElement.style.setProperty('--mc',tab==='tk'?'var(--tk)':'var(--tn)')}
 const snLab=i=>SN[i]?SN[i].slice(0,5).toUpperCase():String(i+1);
 function scnUI(){document.querySelectorAll('#scn button').forEach(b=>{const i=+b.dataset.s;b.textContent=snLab(i);b.classList.toggle('on',i===scene);b.classList.toggle('fx',i!==scene&&SCN[i].some(id=>PST[id].on))})}
@@ -939,7 +937,10 @@ async function verCheck(loud){try{const r=await fetch('digiphone.html?c='+Date.n
 async function verUpdate(){panicAll();say('Aggiorno…');try{await fetch('digiphone.html',{cache:'reload'});await fetch('digiphone.webmanifest',{cache:'reload'})}catch(e){}location.reload()}
 $('ver').onclick=()=>{if(NEWV)verUpdate();else verCheck(true)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});
-verUI();setTimeout(verCheck,1500);
+/* all'apertura, se la copia in memoria è vecchia, si aggiorna da sola (una volta sola, mai durante l'uso) */
+async function verBoot(){await verCheck();if(!NEWV||Object.values(PST).some(p=>p.on))return;
+  try{if(sessionStorage.getItem('dv.upd')===NEWV)return;sessionStorage.setItem('dv.upd',NEWV)}catch(e){return}verUpdate()}
+verUI();setTimeout(verBoot,600);
 
 LAND.addEventListener('change',()=>{if(MX.open){if(PORT.matches){if(!MX.lock)$('mix').classList.add('rot')}else $('mix').classList.remove('rot')}renderPads();if($('master').classList.contains('open'))mRender()});
 tickers.add(n=>{const e=$('bts');if(SNAP){const hi=((n%24)+24)%24<10;if(hi!==e.classList.contains('hi'))e.classList.toggle('hi',hi)}if(n%24===0)beatUI(n)});
