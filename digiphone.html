@@ -264,6 +264,37 @@ button,select,input{font:inherit;color:inherit}
  #msg{position:fixed;left:50%;bottom:72px;transform:translateX(-50%);z-index:4;background:#000e;border:1px solid var(--line);border-radius:6px;padding:5px 10px;display:none;max-width:80vw}
  #msg.show{display:block}
 }
+/* v34: bloom dei led un po' piu raccolto (il lampo sul colpo resta pieno) */
+.st .led span{box-shadow:0 0 6px 1px rgba(43,255,85,.55)}
+.st.so .led span{box-shadow:0 0 6px 1px rgba(42,212,255,.55)}
+.ms.pv .st .led span{box-shadow:0 0 6px 1px rgba(181,123,255,.5)}
+.ms.pv .st.so .led span{box-shadow:0 0 6px 1px rgba(42,212,255,.55)}
+.st.mu .led span,.ms.pv .st.mu .led span{box-shadow:inset 0 1px 3px #000}
+.st.sm .led span,.ms.pv .st.sm .led span{box-shadow:none}
+.st.play .led span,.ms.pv .st.play .led span{box-shadow:0 0 16px 6px rgba(255,255,255,.55)}
+/* v34: numeri grandi nel mixer, traccia attiva = luce rossa sotto il numero bianco */
+.st .bar .n{top:2px;font-size:28px;line-height:30px}
+.st .bar .ic{top:36px}
+.st.unk:not(.ac):not(.mu):not(.sm) .bar .n{color:#cfcfcf}
+.st.ac .bar .ic{display:none}
+.st.ac .bar{box-shadow:inset 0 14px 14px -8px rgba(255,35,30,.55)}
+.st.ac .bar .n{top:0;height:36px;line-height:34px;color:#fff;text-shadow:0 0 3px rgba(120,0,0,.9);background:radial-gradient(ellipse 75% 60% at 50% 45%,rgba(255,45,35,.95) 0%,rgba(255,30,25,.6) 55%,rgba(255,20,20,0) 100%)}
+.st.ac.mu .bar .n,.st.ac.sm .bar .n{color:#b98a8a}
+.st.ac .bar .nm span{text-shadow:0 0 3px #000}
+.st.ac.fx .bar .nm span,.st.ac.mu .bar .nm span,.st.ac.sm .bar .nm span{text-shadow:none}
+/* v34: una macchina sola = tutto lo spazio a lei, banchi da 8 */
+#trk .g.gone,.ms.gone{display:none}
+.ms.solo1 .st[data-k$=":8"]{margin-left:16px}
+/* v34: numero della traccia sempre, anche col nome */
+#trk button{height:46px;padding-top:9px}
+#trk button em{font-style:normal;position:absolute;left:0;right:0;top:6px;text-align:center;font-family:VT323,monospace;font-size:14px;line-height:12px;color:#d0d0d0}
+#trk button.mu em{color:#666}
+#trk button em+u{margin-top:9px;font-size:20px}
+#trk button.hit em{top:3px}
+#trk button.hit em+u{margin-top:0;font-size:17px}
+/* v34: bordo traccia scelta/raggiunta anche sul Tone */
+#trk .g[data-m] button.on{border:2px solid var(--red)}
+#trk .g[data-m] button.hit{border:2px solid #fff}
 </style>
 </head>
 <body>
@@ -293,7 +324,7 @@ button,select,input{font:inherit;color:inherit}
 </div>
 <script>
 'use strict';
-const VER='v33';
+const VER='v34';
 /* ---------- memoria (stesse chiavi dell'app grande, così sul Mac si condividono) ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('dv.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dv.'+k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
@@ -406,7 +437,7 @@ const TAPS=[];$('bpm').onclick=()=>{const now=performance.now();if(now-CK.ext<30
 const clockOn=()=>performance.now()-CK.ext<300;
 function connUI(){for(const [id,m] of [['cTk','tk'],['cTn','tn']]){const M=MC[m];$(id).className=M.out&&M.inp?'ok':M.out?'half':'gone'}
   $('cCk').className=clockOn()?'ok':'ko';const any=!!(MC.tk.out||MC.tn.out);$('cNo').className=any||!midi?'gone':'ko';
-  document.querySelectorAll('#trk .g').forEach(g=>g.classList.toggle('off',any&&!MC[g.dataset.m].out))}
+  document.querySelectorAll('#trk .g').forEach(g=>{g.classList.toggle('off',any&&!MC[g.dataset.m].out);g.classList.toggle('gone',any&&!MC[g.dataset.m].out)})}
 /* battuta: 4 quadratini + numero (o posizione nel pattern se ne hai detto la lunghezza nell'ingranaggio) */
 let PLEN=store.get('padPatLen',0);
 function beatUI(n){const e=$('beat');if(!e)return;const ok=CK.run&&clockOn()&&CK.bar,b=ok?Math.floor(Math.max(0,n)/24):-1,bar=Math.floor(b/4)+1;
@@ -545,7 +576,7 @@ function latchUI(){}
 $('scn').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;scene=+b.dataset.s;renderPads();say('SCENA '+(scene+1)+(SN[scene]?' · '+SN[scene]:''))});
 function fxOn(m,c){return c?Object.values(PST).filter(p=>p.on&&p.m===m&&(p.subs?p.subs.some(q=>q.ch===c):p.ch===c)):[]}
 function trkUI(){for(const m of ['tk','tn']){const M=MC[m],g=document.querySelector(`#trk .g[data-m="${m}"]`);if(!g)continue;
-  g.innerHTML=M.ch.map((c,i)=>{const f=fxOn(m,c);return `<button data-m="${m}" data-t="${i}" class="${i===M.hand||M.sel.has(i)?'on':''}${c?'':' no'}${f.length?' hit':''}${c&&muOf(m,c)?' mu':''}"><u>${nameOf(m,i)||i+1}</u>${f.length?`<span class="tag">${f.length>1?f.length+'FX':sgOf(f[0].id)}</span>`:''}</button>`}).join('');g.classList.toggle('pv',!!PM[m])}
+  g.innerHTML=M.ch.map((c,i)=>{const f=fxOn(m,c);return `<button data-m="${m}" data-t="${i}" class="${i===M.hand||M.sel.has(i)?'on':''}${c?'':' no'}${f.length?' hit':''}${c&&muOf(m,c)?' mu':''}">${nameOf(m,i)?`<em>${i+1}</em>`:''}<u>${nameOf(m,i)||i+1}</u>${f.length?`<span class="tag">${f.length>1?f.length+'FX':sgOf(f[0].id)}</span>`:''}</button>`}).join('');g.classList.toggle('pv',!!PM[m])}
   padsOff();if(typeof SCN!=='undefined')scnUI();connUI()}
 function saveSel(m){store.set('padSel_'+m,[...MC[m].sel]);store.set(m==='tk'?'padHand':'padHandTn',MC[m].hand)}
 function selMsg(m){const l=actIdx(m);say(MC[m].name+(l.length>1?' · TRACCE ATTIVE T'+l.map(i=>i+1).join(', T')+' · tocco = una sola':' · traccia attiva T'+(l[0]+1)))}
@@ -846,7 +877,7 @@ function mixBuild(){$('mixS').innerHTML=['tk','tn'].map(m=>`<div class="ms" data
   MC[m].ch.map((c,t)=>`<div class="st" data-k="${m}:${t}"><button class="led" aria-label="mute o solo ${MC[m].name} traccia ${t+1}"><span></span></button>`+
    `<div class="bar"><div class="f"></div><div class="l"></div><div class="me"></div><div class="n">${t+1}</div><div class="ic"><i></i></div><div class="nm"><span></span></div></div></div>`).join('')+'</div>').join('');MX.dirty=true}
 function mixUI(){if(!MX.open)return;const now=performance.now();if(++MX.fr%12===0)MX.dirty=true;
-  for(const m of ['tk','tn']){const M=MC[m],side=$('mixS').querySelector(`.ms[data-m="${m}"]`);if(!side)continue;side.classList.toggle('nc',!M.out);
+  for(const m of ['tk','tn']){const M=MC[m],side=$('mixS').querySelector(`.ms[data-m="${m}"]`);if(!side)continue;side.classList.toggle('nc',!M.out);const other=!!MC[m==='tk'?'tn':'tk'].out;side.classList.toggle('gone',!M.out&&other);side.classList.toggle('solo1',!!M.out&&!other);
     const act=actIdx(m);
     side.querySelectorAll('.st').forEach((e,t)=>{const ch=M.ch[t],k=m+':'+t;
       MX.lv[m][t]*=.9;const fresh=now-MX.mt<500;MX.dv[m][t]=Math.max(fresh?MX.mv[m][t]:0,MX.dv[m][t]*.86);const meter=fresh?MX.dv[m][t]:MX.lv[m][t];
