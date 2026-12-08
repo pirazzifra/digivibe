@@ -292,7 +292,7 @@ button,select,input{font:inherit;color:inherit}
 </div>
 <script>
 'use strict';
-const VER='v28';
+const VER='v29';
 /* ---------- memoria (stesse chiavi dell'app grande, così sul Mac si condividono) ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('dv.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dv.'+k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
@@ -504,11 +504,11 @@ KN.forEach(([id,m,c,fx,sg,name,px,bi])=>{const pb=c<0,span=pb?16383:127,stay=STA
  show(p){const v=p.cur;p.kn=v/span;const pv=Math.round((v-8192)/128);p.vx=pb?(pv>0?'+':'')+pv:bi?((v-64>0?'+':'')+(v-64)):String(v)},
  stop(p){if(pb){bend(p.m,p.ch,8192);return}if(stay){const k=p.m+':'+p.tc+':'+c;if(OWN[k])OWN[k].base=p.cur;(K[p.m][p.tc]||(K[p.m][p.tc]={}))[c]=p.cur;saveK()}}}});
 /* v27: restano solo manopole singole BIT, SRR, DELAY, REVERB e DRIVE per Takt e Tone: gli altri effetti tornano uno alla volta */
-{const KEEP=new Set(['kbit','ksrr','kdel','krev','kovr','tbit','tsrr','tdel','trev','tovr']);for(const id of Object.keys(LIB))if(!KEEP.has(id))delete LIB[id]}
+{const KEEP=new Set(['kbit','ksrr','kdel','krev','kovr','tbit','tsrr','tdel','trev','tovr','tchr']);for(const id of Object.keys(LIB))if(!KEEP.has(id))delete LIB[id]}
 const DEFSCN_OLD=[['rpt','rol','cru','was','gat','tap','flt','del'],['nflt','ndel','nwas','ncru','ngat','ntap','nmod','ndrv'],['kbit','krev','kdel','kfrq','tvol','tpan','tmw','tpb']];
-const DEFSCN=[['kbit','ksrr','kdel','krev','kovr'],['tbit','tsrr','tdel','trev','tovr'],['kbit','ksrr','kdel','krev','kovr','tbit','tsrr','tdel','trev','tovr']];
+const DEFSCN=[['kbit','ksrr','kdel','krev','kovr'],['tbit','tsrr','tovr','tchr','tdel','trev'],['kbit','ksrr','kdel','krev','kovr','tbit','tsrr','tovr','tchr','tdel','trev']];
 const MAXS=11;// + il pad back to state// riquadri al massimo per scena
-let SCN=(()=>{if(store.get('padLibV',0)<28){store.set('padLibV',28);store.set('padScenes',null)}const v=store.get('padScenes',null);if(Array.isArray(v)&&v.length===3)return v.map(a=>(a||[]).filter(id=>LIB[id]).slice(0,MAXS));
+let SCN=(()=>{if(store.get('padLibV',0)<29){store.set('padLibV',29);store.set('padScenes',null)}const v=store.get('padScenes',null);if(Array.isArray(v)&&v.length===3)return v.map(a=>(a||[]).filter(id=>LIB[id]).slice(0,MAXS));
   const o=store.get('padOrder',null);if(Array.isArray(o)){const l=o.filter(id=>LIB[id]);return [0,1,2].map(i=>{const a=l.slice(i*12,i*12+12);return a.length?a:DEFSCN[i].slice()})}
   return DEFSCN.map(a=>a.slice())})();
 let scene=clamp(store.get('padScene',0),0,2);
