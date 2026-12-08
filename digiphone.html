@@ -293,7 +293,7 @@ button,select,input{font:inherit;color:inherit}
 </div>
 <script>
 'use strict';
-const VER='v32';
+const VER='v33';
 /* ---------- memoria (stesse chiavi dell'app grande, così sul Mac si condividono) ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('dv.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dv.'+k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
@@ -934,7 +934,7 @@ let NEWV=null;
 function verUI(){const e=$('ver');e.textContent=NEWV?'NUOVA '+NEWV+' · TOCCA PER AGGIORNARE':VER;e.className=NEWV?'new':''}
 async function verCheck(loud){try{const r=await fetch('digiphone.html?c='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const VER='(v\d+)'/);
   NEWV=m&&m[1]!==VER?m[1]:null;verUI();if(loud&&!NEWV)say(VER+' · è già l\'ultima versione')}catch(e){if(loud)say('Niente rete: non posso controllare gli aggiornamenti',1)}}
-async function verUpdate(){panicAll();say('Aggiorno…');try{await fetch('digiphone.html',{cache:'reload'});await fetch('digiphone.webmanifest',{cache:'reload'})}catch(e){}location.reload()}
+async function verUpdate(){panicAll();say('Aggiorno…');try{await fetch('digiphone.html',{cache:'reload'});await fetch('digiphone.webmanifest',{cache:'reload'})}catch(e){}location.replace('digiphone.html?v='+NEWV+'&t='+Date.now())}
 $('ver').onclick=()=>{if(NEWV)verUpdate();else verCheck(true)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});
 /* all'apertura, se la copia in memoria è vecchia, si aggiorna da sola (una volta sola, mai durante l'uso) */
