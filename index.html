@@ -875,7 +875,7 @@ function bridgeConnect(){
   $('bDot').className='dot wait';$('bName').textContent='';
   try{ws=new WebSocket(S.bUrl)}catch(e){bridgeRetry();return}
   ws.onopen=()=>{$('bDot').className='dot ok';$('bName').textContent=''};
-  ws.onmessage=e=>{W.bmsg=performance.now();onBridge(e.data)};
+  ws.onmessage=e=>{if(String(e.data).startsWith('{"m":"tn"')){onToneBridge(e.data);return}W.bmsg=performance.now();onBridge(e.data)};
   ws.onclose=()=>bridgeRetry();ws.onerror=()=>{};
 }
 /* ponte collegato ma zitto da più di 3 s: lo dico (di solito Overbridge o la scheda audio del Takt si sono scollegati: riavvia il ponte) */
@@ -912,6 +912,16 @@ function onBridge(raw){
     for(let i=0;i<16;i++){const v=+a[i]||0;VU.t[i]=Math.min(1,sc===127?v/127:v);if(VU.t[i]>VU.lv[i])VU.lv[i]=VU.t[i];const d=vdb(VU.t[i]);if(d>VU.pk[i])VU.pk[i]=d;if(VU.t[i]>=0.99)VU.clip[i]=true}
   }
 }
+/* ponte del Digitone (stessa scheda a 42 ingressi): colpi e livelli vanno al telefono dentro il SysEx privato del Tone.
+   Canali del Tone come in DigiPhone: traccia n = canale n (1-15), traccia 16 senza canale */
+const TN_CH=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,0],TB={t:0,lv:Array(16).fill(0),ts:Array(16).fill(-1),tt:0};
+const toTelTn=b=>{if(telOut)try{telOut.send([0xF0,0x7D,0x01,b[0]&0x7F,...b.slice(1),0xF7])}catch(e){}};
+function onToneBridge(raw){let m;try{m=JSON.parse(raw)}catch(e){return}
+  const now=performance.now();if(m.type==='hit'||m.type==='lv')TB.t=now;
+  if(m.type==='hit'&&Array.isArray(m.tracks)){m.tracks.forEach(t=>{const ch=TN_CH[t];if(ch)toTelTn([0x90|(ch-1),60,100])})}
+  else if(m.type==='lv'&&Array.isArray(m.levels)){
+    for(let i=0;i<16;i++)TB.lv[i]=Math.max(Math.min(1,+m.levels[i]||0),TB.lv[i]*0.86);
+    if(now-TB.tt>40){TB.tt=now;for(let i=0;i<16;i++){const ch=TN_CH[i];if(!ch)continue;const v=Math.round(vdb(TB.lv[i])*127);if(v!==TB.ts[i]||v>0){TB.ts[i]=v;toTelTn([0xA0|(ch-1),0,v])}}}}}
 const BV={lv:null,t:0,s0:0,s1:0,n:0}; /* indovina se il ponte conta le tracce da 0 o da 1 confrontando colpi e livelli */
 function setBaseSeen(b){if(S.baseSeen!==b){S.baseSeen=b;store.set('baseSeen',b)}}
 /* VU: sale subito, scende morbido; picco tenuto 1 s poi cade. Scala in dB da -48 a 0 */
@@ -939,25 +949,34 @@ function getV(ch,cc){return S.vc[ch]?S.vc[ch][cc]:undefined}
 function setV(ch,cc,v){(S.vc[ch]||(S.vc[ch]={}))[cc]=v}
 
 /* ---------- controller (DualSense) ---------- */
-/* croce ◀ ▶ = traccia precedente/successiva (tenuta scorre sempre più veloce) · ▲ = solo · ▼ = mute · led del microfono = solo (WebHID) */
+/* croce ◀ ▶ = traccia precedente/successiva (tenuta scorre sempre più veloce), anche sul telefono · ▲ ▼ = scena di DigiPhone
+   effetti di DigiPhone (9/12): il Mac gira i tasti al telefono in un SysEx privato F0 7D 03 <comando> ... F7
+     01 n su/giù = pad n (0-7) della scena: □ ✕ ○ △ L1 R1 L2 R2 · 02 levetta x y (0-127, 64 = centro) · 03 L3 = resta acceso
+     04 R3 = TORNA · 05 OPTIONS = SALVA STATO · 06 0/1 = scena prima/dopo · 07 0/1 = traccia prima/dopo */
 const TP={dev:null};
 async function tpOpen(d){try{if(!d.opened)await d.open();TP.dev=d;micLed(S.solo>=0)}catch(e){}}
 async function tpAsk(){if(!navigator.hid)return;try{const ds=await navigator.hid.requestDevice({filters:[{vendorId:0x054C}]});if(ds&&ds[0])tpOpen(ds[0])}catch(e){}}
 async function tpInit(){if(!navigator.hid)return;try{const d=(await navigator.hid.getDevices()).find(x=>x.vendorId===0x054C);if(d)tpOpen(d);else tpAsk()}catch(e){}}
 /* led del microfono acceso quando c'è un solo (solo via USB) */
 function micLed(on){const d=TP.dev;if(!d||!d.opened)return;try{const r=new Uint8Array(47);r[1]=1;r[8]=on?1:0;d.sendReport(2,r).catch(()=>{})}catch(e){}}
-const GP={prev:[],on:null,rep:{}};
+const GP={prev:[],on:null,rep:{},st:[[64,64],[64,64]]};
+const telGp=a=>{if(telOut)try{telOut.send([0xF0,0x7D,0x03,...a,0xF7])}catch(e){}};
+const GPAD=[2,0,1,3,4,5,6,7];// □ ✕ ○ △ L1 R1 L2 R2 → pad 1-8 della scena
+const stk=v=>{v=+v||0;if(Math.abs(v)<0.12)return 64;return Math.max(0,Math.min(127,Math.round((v+1)*63.5)))};
 /* freccia tenuta: un passo subito, poi dopo 350 ms ripete, sempre più veloce (da 160 a 45 ms) */
 function padRepeat(i,on,d){const r=GP.rep;const n=performance.now();
   if(!on){delete r[i];return}
-  if(!r[i]){r[i]={t0:n,next:n+350};setHand(S.hand+d);return}
-  if(n>=r[i].next){setHand(S.hand+d);const k=Math.min(1,(n-r[i].t0-350)/1500);r[i].next=n+160-115*k}}
+  if(!r[i]){r[i]={t0:n,next:n+350};setHand(S.hand+d);telGp([7,d>0?1:0]);return}
+  if(n>=r[i].next){setHand(S.hand+d);telGp([7,d>0?1:0]);const k=Math.min(1,(n-r[i].t0-350)/1500);r[i].next=n+160-115*k}}
 function muteHand(){const t=S.hand;if(!S.ch[t]){ok('T'+(t+1)+' senza canale: niente mute');return}setGM(t,!S.gm[t],true);ok((S.gm[t]?'MUTE ':'TOLTO MUTE ')+'T'+(t+1))}
 function pollPad(){
   const pads=navigator.getGamepads?navigator.getGamepads():[];const p=[...pads].find(x=>x);
   if(p){
     const b=p.buttons.map(x=>x.value),pr=GP.prev,pressed=i=>(b[i]||0)>0.5,down=i=>pressed(i)&&!((pr[i]||0)>0.5);
-    padRepeat(14,pressed(14),-1);padRepeat(15,pressed(15),1);if(down(12))setSolo(S.hand);if(down(13))muteHand();
+    padRepeat(14,pressed(14),-1);padRepeat(15,pressed(15),1);if(down(12))telGp([6,0]);if(down(13))telGp([6,1]);
+    GPAD.forEach((bi,n)=>{const was=(pr[bi]||0)>0.5,is=pressed(bi);if(is!==was)telGp([1,n,is?1:0])});
+    if(down(10))telGp([3]);if(down(11))telGp([4]);if(down(9))telGp([5]);
+    [[0,1],[2,3]].forEach(([ax,ay],s)=>{const x=stk(p.axes[ax]),y=stk(-(p.axes[ay]||0)),o=GP.st[s];if(x!==o[0]||y!==o[1]){GP.st[s]=[x,y];telGp([2,s,x,y])}});
     GP.prev=b;
   }
   const on=!!p;if(on!==GP.on){GP.on=on;$('pDot').className='dot'+(on?' ok':'');$('padName').textContent=on&&/054c|dualsense|wireless controller/i.test(p.id)?'DUALSENSE':'CONTROLLER';$('padName').title=on?p.id:''}

@@ -1,5 +1,5 @@
 /* Ponte audio di Digivibe per Mac.
-   Legge dalla scheda audio che Overbridge crea per il Digitakt II (42 ingressi: ch 1-2 Main, poi tracce 1-16 in stereo
+   Legge dalla scheda audio che Overbridge crea per il Digitakt II (o per il Digitone II con --device Digitone: stessa disposizione) (42 ingressi: ch 1-2 Main, poi tracce 1-16 in stereo
    da ch 3-4 in avanti), riconosce i colpi di ogni traccia e scrive sull'uscita standard una riga JSON per messaggio:
      {"type":"info","base":0,...}              una volta all'avvio (le tracce sono contate da 0)
      {"type":"hit","tracks":[0,3]}             colpi appena arrivati
@@ -131,7 +131,7 @@ int main(int argc, char **argv) {
   AudioDeviceID dev = 0; char name[256] = ""; int chans = 0; long long lastSt = 0;
   while (!(dev = find_device(part, 0, name, sizeof name, &chans))) {
     long long t = now_ms();
-    if (t - lastSt > 5000) { status("scheda audio del Digitakt non trovata: apri Overbridge e collega il Takt"); lastSt = t; }
+    if (t - lastSt > 5000) { char m[200]; snprintf(m, sizeof m, "scheda audio %s non trovata: apri Overbridge e collega la macchina", part); status(m); lastSt = t; }
     sleep(1);
   }
 

@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const { checkForUpdate } = require('./updater');
 
 const WS_PORT = 8765;
-let win = null, wss = null, helper = null, quitting = false, restartTimer = null;
+let win = null, wss = null, quitting = false;
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) app.quit();
@@ -24,30 +24,38 @@ function broadcast(line) {
   if (!wss) return;
   for (const c of wss.clients) if (c.readyState === 1) c.send(line);
 }
-function startHelper() {
-  if (quitting || helper) return;
+/* due ponti: Digitakt (righe così come sono) e Digitone (stessa scheda a 42 ingressi; le sue righe portano "m":"tn") */
+const helpers = { tk: null, tn: null }, restartTimers = {};
+const HELP_ARGS = { tk: [], tn: ['--device', 'Digitone'] };
+function startHelper(k = 'tk') {
+  if (quitting || helpers[k]) return;
   const p = helperPath();
-  if (!p) { broadcast(JSON.stringify({ type: 'status', msg: 'ponte non incluso in questa versione' })); return; }
-  helper = spawn(p, [], { stdio: ['ignore', 'pipe', 'pipe'] });
+  if (!p) { if (k === 'tk') broadcast(JSON.stringify({ type: 'status', msg: 'ponte non incluso in questa versione' })); return; }
+  const h = helpers[k] = spawn(p, HELP_ARGS[k], { stdio: ['ignore', 'pipe', 'pipe'] });
   let buf = '';
-  helper.stdout.on('data', d => {
+  h.stdout.on('data', d => {
     buf += d.toString('utf8');
     let i;
-    while ((i = buf.indexOf('\n')) >= 0) { const l = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (l) { lastInfo(l); broadcast(l); } }
+    while ((i = buf.indexOf('\n')) >= 0) {
+      let l = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (!l) continue;
+      if (k === 'tn') l = l.replace(/^\{/, '{"m":"tn",');
+      lastInfo(l, k); broadcast(l);
+    }
   });
-  helper.stderr.on('data', d => console.error('[ponte]', d.toString().trim()));
-  helper.on('error', e => { console.error('[ponte] errore', e.message); helper = null; scheduleRestart(3000); });
-  helper.on('exit', code => { helper = null; if (!quitting) scheduleRestart(code === 2 ? 1000 : 3000); });
+  h.stderr.on('data', d => console.error('[ponte ' + k + ']', d.toString().trim()));
+  h.on('error', e => { console.error('[ponte ' + k + '] errore', e.message); helpers[k] = null; scheduleRestart(k, 3000); });
+  h.on('exit', code => { helpers[k] = null; if (!quitting) scheduleRestart(k, code === 2 ? 1000 : 3000); });
 }
-function scheduleRestart(ms) { clearTimeout(restartTimer); restartTimer = setTimeout(startHelper, ms); }
+function scheduleRestart(k, ms) { clearTimeout(restartTimers[k]); restartTimers[k] = setTimeout(() => startHelper(k), ms); }
 /* chi si collega dopo l'avvio riceve subito l'ultimo "info" */
-let infoLine = null;
-function lastInfo(l) { if (l.includes('"type":"info"')) infoLine = l; }
+const infoLines = {};
+function lastInfo(l, k) { if (l.includes('"type":"info"')) infoLines[k] = l; }
 
 function startBridge() {
   wss = new WebSocketServer({ host: '127.0.0.1', port: WS_PORT });
-  wss.on('connection', ws => { if (infoLine) ws.send(infoLine); });
-  wss.on('listening', startHelper);
+  wss.on('connection', ws => { for (const k in infoLines) ws.send(infoLines[k]); });
+  wss.on('listening', () => { startHelper('tk'); startHelper('tn'); });
   wss.on('error', e => {
     /* porta occupata: di solito c'è ancora il vecchio ponte Python acceso. L'app si collega a quello. */
     console.error('[ws]', e.code || e.message);
@@ -95,5 +103,5 @@ app.whenReady().then(() => {
   app.on('activate', () => { if (!win) createWindow(); });
 });
 
-app.on('before-quit', () => { quitting = true; clearTimeout(restartTimer); if (helper) helper.kill(); if (wss) wss.close(); });
+app.on('before-quit', () => { quitting = true; for (const k in helpers) { clearTimeout(restartTimers[k]); if (helpers[k]) helpers[k].kill(); } if (wss) wss.close(); });
 app.on('window-all-closed', () => app.quit());

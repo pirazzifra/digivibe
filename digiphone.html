@@ -324,7 +324,7 @@ button,select,input{font:inherit;color:inherit}
 </div>
 <script>
 'use strict';
-const VER='v35';
+const VER='v36';
 /* ---------- memoria (stesse chiavi dell'app grande, così sul Mac si condividono) ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('dv.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dv.'+k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
@@ -373,6 +373,7 @@ const wrapTn=b=>[0xF0,0x7D,0x01,b[0]&0x7F,...b.slice(1),0xF7];
 function linkIn(e){const d=e.data;
   if(d[0]===0xF0){
     if(d[1]===0x7D&&d[2]===0x01&&d.length>=6)onMidi('tn',{data:Uint8Array.from([d[3]|0x80,...Array.from(d).slice(4,d.length-1)]),timeStamp:e.timeStamp});
+    else if(d[1]===0x7D&&d[2]===0x03)gpIn(Array.from(d).slice(3,d.length-1));
     else if(d[1]===0x7D&&d[2]===0x02){LINK.seen=performance.now();const t=!!(d[3]&1);if(t!==LINK.tone||(t&&!MC.tn.out)){LINK.tone=t;pickPorts()}}
     return}
   onMidi('tk',e)}
@@ -779,6 +780,29 @@ function up(ev){PT.delete(ev.pointerId);
   if(p.dbl){p.lat=true;p.dbl=false;buzz([10,40,10]);padUI(p);stateMsg();p.upT=0;p.wasTap=false;return}
   stopPad(p);p.upT=performance.now();p.wasTap=tap}
 padsEl.addEventListener('pointerup',up);padsEl.addEventListener('pointercancel',up);
+/* controller collegato al Mac (9/12): Digi Mac gira i tasti in F0 7D 03 <comando> ... F7
+   01 n su/giù = pad n della scena (□ ✕ ○ △ L1 R1 L2 R2) · 02 s x y = levetta s (0 sx, 1 dx) sugli assi del 1° o 2° effetto tenuto
+   03 = resta acceso (L3) · 04 = TORNA (R3) · 05 = SALVA STATO (OPTIONS) · 06 0/1 = scena · 07 0/1 = traccia attiva */
+const GPH=[];
+function gpIn(a){const c=a[0];
+  if(c===1){const n=a[1];
+    if(a[2]){const id=pageIds()[n],p=id&&PST[id];if(!p||p.pid!=null)return;p.pid='gp';p.gpN=n;p.downT=performance.now();p.moved=false;
+      if(p.on)doGrab(p);else{if(p.m!==tab){tab=p.m;store.set('padTab',tab);tabUI()}startPad(p)}
+      p.hx=rawOf(p,p.x);p.hy=rawOf(p,p.y);GPH.push(p);padUI(p)}
+    else{const i=GPH.findIndex(q=>q.gpN===n);if(i<0)return;const p=GPH.splice(i,1)[0];p.pid=null;if(!p.on)return;
+      const tap=performance.now()-p.downT<250&&!p.moved;
+      if(p.lat){if(tap&&!p.gpLat)stopPad(p);p.gpLat=false;return}
+      stopPad(p)}
+    return}
+  if(c===2){const p=GPH[a[1]];if(!p||!p.on)return;const sx=clamp((a[2]-64)/63,-1,1),sy=clamp((a[3]-64)/63,-1,1);
+    p.rx=sx>=0?p.hx+(1-p.hx)*sx:p.hx+p.hx*sx;p.ry=sy>=0?p.hy+(1-p.hy)*sy:p.hy+p.hy*sy;
+    const cf=cfgOf(p.id);if(!p.d.k&&(cf.lo>0||cf.hi<100)){const lo=cf.lo/100,hi=cf.hi/100;p.x=lo+(hi-lo)*p.rx;p.y=lo+(hi-lo)*p.ry}else{p.x=p.rx;p.y=p.ry}
+    if(sx||sy)p.moved=true;doMove(p);padUI(p);return}
+  if(c===3){const h=GPH.filter(p=>p.on);if(!h.length){say('L3: TIENI PREMUTO UN EFFETTO');return}h.forEach(p=>{p.lat=true;p.gpLat=true;padUI(p)});buzz([10,40,10]);stateMsg();return}
+  if(c===4){SNAP?btsBack():say('NESSUNO STATO SALVATO',1);return}
+  if(c===5){btsSave();return}
+  if(c===6){scene=(scene+(a[1]?1:2))%3;renderPads();say('SCENA '+(scene+1)+(SN[scene]?' · '+SN[scene]:''));return}
+  if(c===7){const M=MC[tab];M.hand=(M.hand+(a[1]?1:15))%16;store.set(tab==='tk'?'padHand':'padHandTn',M.hand);trkSoon();handFlash(tab,M.hand)}}
 document.addEventListener('contextmenu',e=>e.preventDefault());
 
 /* ---------- schermata delle pagine e modifica ---------- */
