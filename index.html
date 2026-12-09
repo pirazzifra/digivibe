@@ -214,7 +214,7 @@ body.vmx #pages{display:none}
  <div id="pat"><div id="patN"><span class="lb">BATTUTA</span><span id="patBar">1</span><span id="patOf">/4</span><span id="patSub">· 1 · 1</span></div><div id="pgs"></div></div>
  <div id="mid">
   <div id="scr">
-   <div id="scrHd"><span id="hTag">T1</span><span id="hName">T1</span><span id="hCh" style="color:var(--dim)">CH 1</span><div id="pages"></div><span id="scrHint">LA PAGINA SEGUE LA MANOPOLA CHE GIRI SUL TAKT · CLIC SU UNA COLONNA = TRACCIA ATTIVA · ROTELLA SU UNA CASELLA = MANDA CC</span></div>
+   <div id="scrHd"><span id="hTag">T1</span><span id="hName">T1</span><span id="hCh" style="color:var(--dim)">CH 1</span><div id="pages"></div><span id="scrHint">la pagina segue la manopola che giri sul Takt o sul Tone · CLIC SU UNA COLONNA = TRACCIA ATTIVA · ROTELLA SU UNA CASELLA = MANDA CC</span></div>
    <div id="grid"></div>
   </div>
  </div>
@@ -267,7 +267,7 @@ const S={
   gm:store.get('gm',Array(16).fill(false)),   // mute globale (CC94), ricordato tra un avvio e l'altro
   pm:store.get('pm',Array(16).fill(false)),   // mute di pattern (CC110)
   lastBpm:store.get('lastBpm',0),
-  vc:{}, // canale -> {cc: valore conosciuto}
+  vc:{}, vcTn:{}, // canale -> {cc: valore conosciuto} (Takt / Tone)
   bUrl:store.get('bUrl','ws://127.0.0.1:8765'),
   bBase:store.get('bBase','auto'),baseSeen:store.get('baseSeen',null),
   thr:store.get('thr',30),
@@ -286,39 +286,56 @@ const PAGES={
   MOD:[['SPD',102],['MULT',103],['FADE',104],['DEST',105],['WAVE',106],['STRT',107],['MODE',108],['DEPT',109]]
 };
 const CC2CELL={};Object.entries(PAGES).forEach(([p,a])=>a.forEach(([k,cc],i)=>CC2CELL[cc]=[p,i]));
+/* Digitone II (CC da midi.guide / pencilresearch): stesse pagine del Takt. Nella griglia ogni parametro del Tone usa il CC "virtuale"
+   del Takt con lo stesso significato (icone, disegni del filtro e dell'inviluppo); in entrata e in uscita si traduce col CC vero del Tone */
+const PAGES_TN={
+  TRIG:[['NOTE',3],['VEL',4],['LEN',5],['F.TRG',13],['L.TRG',14],['P.TIM',9],['PORT',65],['—',-3]],
+  SRC:[['A',40],['B',41],['C',42],['D',43],['E',44],['F',45],['G',46],['H',47]],
+  FLTR:PAGES.FLTR,AMP:PAGES.AMP,FX:PAGES.FX,MOD:PAGES.MOD};
+const TN_V2R={74:16,75:17,76:18,77:24,70:20,71:21,72:22,73:23,79:84,80:85,81:86,82:87,83:88,90:89,89:90,54:78,57:81,55:79,56:80,84:30,85:31,12:29,25:82};
+const TN_R2V={};Object.entries(TN_V2R).forEach(([v,r])=>TN_R2V[r]=+v);[3,4,5,13,14,9,65,40,41,42,43,44,45,46,47,95,102,103,104,105,106,107,108,109].forEach(c=>TN_R2V[c]=c);
+const CC2CELL_TN={};Object.entries(PAGES_TN).forEach(([p,a])=>a.forEach(([k,cc],i)=>CC2CELL_TN[cc]=[p,i]));
+const TLAB={FMT:['ALGO','RAT C','RAT A','RAT B','HARM','DTUN','FDBK','MIX'],FMD:['TUNE','S.TIM','S.DEP','ALGO','C.WAV','AB.WV','FDBK','FOLD'],
+  WAV:['TUN1','WAV1','PD1','LEV1','TUN2','WAV2','PD2','LEV2'],SWM:['TUNE','SWRM','DTUN','MIX','M.OCT','M.WAV','ANIM','N.MOD']};
+const isTn=()=>HANDM==='tn',PG=()=>isTn()?PAGES_TN:PAGES,C2C=()=>isTn()?CC2CELL_TN:CC2CELL,GH=()=>isTn()?TN.hand:S.hand;
+const GCH=t=>isTn()?TN_CH[t]:S.ch[t];
+function gV(ch,cc){if(!isTn())return getV(ch,cc);const o=S.vcTn[ch];return o?o[cc]:undefined}
+function gSet(t,cc,v){if(!isTn()){setV(S.ch[t],cc,v);sendCC(S.ch[t],cc,v);return}const ch=TN_CH[t];if(!ch)return;(S.vcTn[ch]||(S.vcTn[ch]={}))[cc]=v;sendTn(t,TN_V2R[cc]??cc,v)}
+const gMut=t=>isTn()?(TN.gm[t]||(TN.pmode&&TN.pm[t])):isMut(t),gName=t=>isTn()?TN.names[t]:S.names[t];
 
 /* ---------- interfaccia ---------- */
 /* banco: vista PAGINA (una pagina, 16 tracce in colonna sopra i tasti) o MATRICE (tutte le pagine, barrette) */
 const GB={view:'',page:''};
-function cellHTML(p,i,t){const [k,cc]=PAGES[p][i];
+function cellHTML(p,i,t){const [k,cc]=PG()[p][i];
   return `<div class="cell${BIP.has(cc)?' bip':''}${DRAW[cc]?' draw':''}" data-p="${p}" data-i="${i}" data-t="${t}" style="grid-column:${t+2}" title="T${t+1} · ${k} · CC ${cc}"><i class="ax"></i>${cc>=0?`<i class="pi">${picon(cc)}</i>`:''}${DRAW[cc]?'<svg class="cv" preserveAspectRatio="none"></svg>':''}<div class="l w"><i>${k}</i><span>--</span><em></em></div><div class="l k"><i>${k}</i><span>--</span><em></em></div></div>`}
 function buildGrid(){
   const g=$('grid');GB.view=S.view;GB.page=S.page;g.className=S.view==='mx'?'gmx':'gpg';
   document.body.classList.toggle('vmx',S.view==='mx');
   let h='';
   if(S.view==='mx'){
-    let r=1;Object.entries(PAGES).forEach(([p,a])=>{
+    let r=1;Object.entries(PG()).forEach(([p,a])=>{
       h+=`<b class="pgl" data-p="${p}" style="grid-row:${r} / span ${a.length}">${p}</b>`;
       a.forEach(([k,cc],i)=>{for(let t=0;t<16;t++)h+=`<div class="cell mxc" data-p="${p}" data-i="${i}" data-t="${t}" style="grid-column:${t+2};grid-row:${r+i}"><i class="b"></i></div>`});
       r+=a.length;h+=`<i class="gap" style="grid-row:${r}"></i>`;r++;});
   }else{
-    PAGES[S.page].forEach(([k,cc],i)=>{h+=`<b class="pl" style="grid-row:${i+1}">${k}</b>`;for(let t=0;t<16;t++)h+=cellHTML(S.page,i,t).replace('style="grid-column:',`style="grid-row:${i+1};grid-column:`)});
+    PG()[S.page].forEach(([k,cc],i)=>{h+=`<b class="pl" style="grid-row:${i+1}">${k}</b>`;for(let t=0;t<16;t++)h+=cellHTML(S.page,i,t).replace('style="grid-column:',`style="grid-row:${i+1};grid-column:`)});
   }
   g.innerHTML=h;
 }
+function buildPagesBtn(){$('pages').innerHTML=Object.keys(PG()).map(p=>`<button data-p="${p}">${p}</button>`).join('')}
 function buildPages(){
-  $('pages').innerHTML=Object.keys(PAGES).map(p=>`<button data-p="${p}">${p}</button>`).join('');
+  buildPagesBtn();
   $('pages').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.page=b.dataset.p;renderGrid()};
   $('grid').addEventListener('click',e=>{const c=e.target.closest('.cell');if(!c)return;const t=+c.dataset.t;
-    if(t!==S.hand)setHand(t)});
+    if(t!==GH())isTn()?setHandTn(t):setHand(t)});
   $('grid').addEventListener('wheel',e=>{
     const c=e.target.closest('.cell');if(!c)return;e.preventDefault();
-    const [k,cc]=PAGES[c.dataset.p][+c.dataset.i];if(cc<0)return;
+    const [k,cc]=PG()[c.dataset.p][+c.dataset.i];if(cc<0)return;
     const t=+c.dataset.t;
     const EN=c=>window.EN(c,t);
     /* due dita sul trackpad del Mac: verso l'alto = più, verso il basso = meno; i parametri a scelta vanno a scatti */
     if(e.deltaY===0)return;
-    const mx=EN(cc)?EN(cc).length-1:127,cur=getV(S.ch[t],cc)??(EN(cc)?0:64);
+    const mx=EN(cc)?EN(cc).length-1:127,cur=gV(GCH(t),cc)??(EN(cc)?0:64);
     let st;
     if(e.deltaMode!==0){st=(e.deltaY>0?1:-1)*(e.shiftKey&&!EN(cc)?8:1)} // rotella del mouse: uno scatto alla volta
     else{
@@ -332,7 +349,7 @@ function buildPages(){
       WH.acc+=e.deltaY*(EN(cc)?1/40:e.shiftKey?1:0.25);st=Math.trunc(WH.acc);WH.acc-=st;if(!st)return;
     }
     const v=Math.max(0,Math.min(mx,cur+st));if(v===cur)return;
-    setV(S.ch[t],cc,v);sendCC(S.ch[t],cc,v);S.page=c.dataset.p;renderGrid();flashCell(cc,t);
+    gSet(t,cc,v);S.page=c.dataset.p;renderGrid();flashCell(cc,t);
   },{passive:false});
 }
 const WH={last:0,prev:0,dec:0,inert:false,acc:0,cc:-1};
@@ -341,12 +358,12 @@ const BIP=new Set([16,90,77,109]); // valori con lo zero al centro (64)
 /* CC 20–22 cambiano significato con la machine (manuale Digitakt II / midi.guide) */
 const MLAB={ONE:['START','LEN','LOOP'],WRP:['SEG','S.MOD','BARS'],STR:['START','LEN','BARS'],RPI:['START','LEN','BARS'],SLC:['SLICE','S.LEN','—'],GRD:['SLICE','S.LEN','GRID']};
 const BARS=['1','2','4','8'],MENUM={WRP:{20:['1/32','1/16','1/8'],21:['REV','R.LP','F.LP','FWD'],22:BARS},STR:{22:BARS},RPI:{22:BARS},GRD:{22:['4','8','16','32','64']}};
-function EN(cc,t=S.hand){const m=MENUM[S.mc[t].m];return m&&m[cc]||ENUM[cc]}
-function cellName(p,i,t=S.hand){const m=S.mc[t].m;return p==='SRC'&&i>=4&&i<=6&&MLAB[m]?MLAB[m][i-4]:PAGES[p][i][0]}
+function EN(cc,t=GH()){if(isTn())return cc===65?['OFF','ON']:ENUM[cc];const m=MENUM[S.mc[t].m];return m&&m[cc]||ENUM[cc]}
+function cellName(p,i,t=GH()){if(isTn())return p==='SRC'&&TLAB[TN.mc[t]]?TLAB[TN.mc[t]][i]:PG()[p][i][0];const m=S.mc[t].m;return p==='SRC'&&i>=4&&i<=6&&MLAB[m]?MLAB[m][i-4]:PG()[p][i][0]}
 const ENUM={56:['PRE','POST'],25:['PRE','POST'],13:['OFF','ON'],14:['OFF','ON'],17:['REV','R.LP','F.LP','FWD']};
-function fmt(cc,v,t=S.hand){if(v==null)return'--';const mm=S.mc[t].m;const EN=c=>window.EN(c,t);if(cc===20&&(mm==='SLC'||mm==='GRD'))return v===0?'NOTE':String(v);if(cc===22&&mm==='ONE')return v===0?'OFF':String(v);if(EN(cc))return EN(cc)[Math.min(v,EN(cc).length-1)];if(BIP.has(cc))return(v-64>0?'+':'')+(v-64);return String(v)}
+function fmt(cc,v,t=GH()){if(v==null)return'--';const mm=isTn()?'':S.mc[t].m;const EN=c=>window.EN(c,t);if(cc===20&&(mm==='SLC'||mm==='GRD'))return v===0?'NOTE':String(v);if(cc===22&&mm==='ONE')return v===0?'OFF':String(v);if(EN(cc))return EN(cc)[Math.min(v,EN(cc).length-1)];if(BIP.has(cc))return(v-64>0?'+':'')+(v-64);return String(v)}
 /* riempimento: da 0 al massimo dal basso; con zero al centro in orizzontale (sinistra negativi, destra positivi) */
-function fillClip(cc,v,t=S.hand){const EN=c=>window.EN(c,t);
+function fillClip(cc,v,t=GH()){const EN=c=>window.EN(c,t);
   if(v==null)return'inset(100% 0 0 0)';
   if(EN(cc))return'inset(100% 0 0 0)'; // valori a scelta (PRE/POST, ON/OFF…): solo la scritta, senza riempimento, come sul Takt
   if(BIP.has(cc)){const d=(v-64)/64*50;return d>=0?`inset(0 ${50-d}% 0 50%)`:`inset(0 50% 0 ${50+d}%)`}
@@ -355,19 +372,19 @@ function fillClip(cc,v,t=S.hand){const EN=c=>window.EN(c,t);
 let RGq=0;
 function renderGrid(){if(!RGq)RGq=requestAnimationFrame(()=>{RGq=0;renderGridNow()})} // al massimo un disegno per fotogramma
 function renderGridNow(){
-  if(GB.view!==S.view||(S.view!=='mx'&&GB.page!==S.page))buildGrid();
+  if(GB.view!==S.view||GB.m!==HANDM||(S.view!=='mx'&&GB.page!==S.page)){GB.m=HANDM;buildGrid();buildPagesBtn()}
   document.querySelectorAll('#pages button').forEach(b=>b.classList.toggle('on',b.dataset.p===S.page));
-  const H=S.hand,mx=S.view==='mx';
-  document.querySelectorAll('#grid .cell').forEach(c=>{const t=+c.dataset.t,ch=S.ch[t],p=c.dataset.p,i=+c.dataset.i,cc=PAGES[p][i][1];const v=getV(ch,cc);
-    c.classList.toggle('hc',t===H);c.classList.toggle('mt',isMut(t)||!ch);c.classList.toggle('unk',cc>=0&&v==null);
+  const H=GH(),mx=S.view==='mx';
+  document.querySelectorAll('#grid .cell').forEach(c=>{const t=+c.dataset.t,ch=GCH(t),p=c.dataset.p,i=+c.dataset.i,cc=PG()[p][i][1];const v=gV(ch,cc);
+    c.classList.toggle('hc',t===H);c.classList.toggle('mt',gMut(t)||!ch);c.classList.toggle('unk',cc>=0&&v==null);
     if(mx){const b=c.firstChild;if(cc<0||v==null){b.style.cssText='width:0';c.title='';return}
       const e=EN(cc,t),f=e?Math.min(v,e.length-1)/(e.length-1):v/127;
       b.style.cssText=BIP.has(cc)?(v>=64?`left:50%;width:${(v-64)/63*50}%`:`left:${v/64*50}%;width:${(64-v)/64*50}%`):`left:0;width:${f*100}%`;
-      c.title=`T${t+1} ${S.names[t]} · ${p} ${cellName(p,i,t)} = ${fmt(cc,v,t)}`;return}
+      c.title=`T${t+1} ${gName(t)} · ${p} ${cellName(p,i,t)} = ${fmt(cc,v,t)}`;return}
     const tx=fmt(cc,v,t),ml='';
     c.querySelectorAll('span').forEach(e=>e.textContent=tx);c.querySelectorAll('em').forEach(e=>e.textContent=ml);c.querySelector('.k').style.clipPath=fillClip(cc,v,t);
-    if(DRAW[cc]&&v!=null)drawCell(c,cc,t);const nm=cellName(p,i,t);c.querySelectorAll('.l>i').forEach(e=>e.textContent=nm===PAGES[p][i][0]?'':nm)});
-  $('hTag').textContent='T'+(H+1);$('hName').textContent=S.names[H];$('hCh').textContent=S.ch[H]?'CH '+S.ch[H]:'NESSUN CANALE';
+    if(DRAW[cc]&&v!=null)drawCell(c,cc,t);const nm=cellName(p,i,t);c.querySelectorAll('.l>i').forEach(e=>e.textContent=nm===PG()[p][i][0]?'':nm)});
+  $('hTag').textContent=(isTn()?'TONE ':'')+'T'+(H+1);$('hName').textContent=gName(H);$('hCh').textContent=GCH(H)?'CH '+GCH(H):'NESSUN CANALE';
 }
 /* ---------- icone 9x9 dei parametri (valore sconosciuto = grande al centro, poi piccola in alto a destra) ---------- */
 const PI={
@@ -415,7 +432,7 @@ function picon(cc){const a=PI[PIC[cc]]||PI.lev;let r='';a.forEach((row,y)=>{for(
 const FENV=[70,71,72,73],AENV=[79,80,81,82,83];
 const DRAW={54:'px',57:'px',55:'px',84:'px',85:'px',12:'px',74:'f',75:'f',76:'f',70:'fe',71:'fe',72:'fe',73:'fe',79:'ae',80:'ae',81:'ae',82:'ae',83:'ae'};
 function filterPath(ch,W,H){
-  const fc=getV(ch,74)??127,rs=getV(ch,75)??0,ty=getV(ch,76)??0;
+  const fc=gV(ch,74)??127,rs=gV(ch,75)??0,ty=gV(ch,76)??0;
   const Q=0.6+rs/127*7,t=ty/127,N=60;let d='';
   for(let k=0;k<=N;k++){
     const x=k/N,w=Math.pow(2,(x-fc/127)*9); /* asse delle frequenze logaritmico, 9 ottave */
@@ -428,7 +445,7 @@ function filterPath(ch,W,H){
 }
 function envPts(ch,ccs,W,H){
   /* segmenti in proporzione ai valori; il sustain è un tratto fisso */
-  const v=cc=>getV(ch,cc)??(cc===72||cc===82?100:20);
+  const v=cc=>gV(ch,cc)??(cc===72||cc===82?100:20);
   const amp=ccs.length===5,sus=v(amp?82:72)/127,seg=[];
   const A=v(ccs[0])+2,Hd=amp?v(80)+2:0,D=v(amp?81:71)+2,Rl=v(amp?83:73)+2,S=40;
   const tot=A+Hd+D+S+Rl,sx=W/tot,top=3,bot=H-2,y=l=>bot-(bot-top)*l;
@@ -477,13 +494,13 @@ const PXF={
     if(v>0)pxFill(P,inside,v);pxLine(P,...tip,...bl);pxLine(P,...tip,...br);
     for(let i=0;i<32;i++){const t=i/32*Math.PI*2;P.on(PXC+Math.cos(t)*7.5,18.5+Math.sin(t)*2)}return P}};
 function drawCell(c,cc,t){
-  const sv=c.querySelector('.cv');if(!sv)return;const ch=S.ch[t];
-  if(DRAW[cc]==='px'){const v=getV(ch,cc);if(v==null)return;const P=PXF[cc](v);
+  const sv=c.querySelector('.cv');if(!sv)return;const ch=GCH(t);
+  if(DRAW[cc]==='px'){const v=gV(ch,cc);if(v==null)return;const P=PXF[cc](v);
     sv.setAttribute('viewBox',`0 0 ${PXN} ${PXN}`);sv.setAttribute('preserveAspectRatio','xMidYMid meet');sv.setAttribute('shape-rendering','crispEdges');
     let r='';P.m.forEach(k=>{const [x,y]=k.split(',');r+=`<rect x="${x}" y="${y}" width="1" height="1"/>`});sv.innerHTML=`<g fill="#f2f2f2">${r}</g>`;return}
   const W=Math.max(40,c.clientWidth),H=Math.max(20,c.clientHeight-16);sv.setAttribute('viewBox',`0 0 ${W} ${H}`);
   if(DRAW[cc]==='f'){
-    const d=filterPath(ch,W,H),fx=((getV(ch,74)??127)/127)*W;
+    const d=filterPath(ch,W,H),fx=((gV(ch,74)??127)/127)*W;
     sv.innerHTML=`<path d="${d} L${W} ${H} L0 ${H}Z" fill="rgba(242,242,242,.12)"/><path d="${d}" fill="none" stroke="#f2f2f2" stroke-width="1.5"/>`+(cc===74?`<line x1="${fx}" x2="${fx}" y1="0" y2="${H}" stroke="#7a7a7a" stroke-dasharray="2 2"/>`:'');
   }else{
     const {p,seg}=envPts(ch,DRAW[cc]==='ae'?AENV:FENV,W,H);
@@ -492,7 +509,7 @@ function drawCell(c,cc,t){
     sv.innerHTML=`<polygon points="${p.map(q=>q.map(z=>z.toFixed(1)).join(',')).join(' ')} ${W},${H} 0,${H}" fill="rgba(242,242,242,.08)"/>`+line(0,p.length-1,'#5a5a5a',1.2)+line(me[1],me[2],'#f2f2f2',2);
   }
 }
-function flashCell(cc,t=S.hand){const pc=CC2CELL[cc];if(!pc)return;const go=()=>{const c=document.querySelector(`#grid .cell[data-p="${pc[0]}"][data-i="${pc[1]}"][data-t="${t}"]`);if(!c)return;c.classList.remove('fl');void c.offsetWidth;c.classList.add('fl')};RGq?requestAnimationFrame(go):go()}
+function flashCell(cc,t=GH()){const pc=C2C()[cc];if(!pc)return;const go=()=>{const c=document.querySelector(`#grid .cell[data-p="${pc[0]}"][data-i="${pc[1]}"][data-t="${t}"]`);if(!c)return;c.classList.remove('fl');void c.offsetWidth;c.classList.add('fl')};RGq?requestAnimationFrame(go):go()}
 
 const keyEls=[],keyTn=[];
 /* tasti del Digitone: uguali a quelli del Takt (nome, machine, M, S, mute di pattern, traccia attiva, livello) */
@@ -508,7 +525,8 @@ function setSoloTn(t){SOLOT=performance.now();
   else{if(!TN_CH[t]){ok('Tone T'+(t+1)+' senza canale: niente solo');return}if(TN.solo<0)TN.soloPrev=TN.gm.slice();TN.solo=t;
     for(let u=0;u<16;u++){if(!TN_CH[u])continue;TN.gm[u]=u!==t;sendTn(u,94,TN.gm[u]?1:0)}ok('solo Tone T'+(t+1))}
   renderKeysTn()}
-function setHandTn(t){HANDM='tn';TN.hand=(t+16)%16;renderKeys();renderKeysTn()}
+const stepHand=d=>HANDM==='tn'?setHandTn(TN.hand+d):setHand(S.hand+d);
+function setHandTn(t){HANDM='tn';TN.hand=(t+16)%16;renderKeys();renderKeysTn();renderGrid()}
 function buildKeysTn(){const k=$('keysTn');k.innerHTML='';keyTn.length=0;
   for(let i=0;i<16;i++){const d=document.createElement('div');d.className='key';d.dataset.t=i;
     d.innerHTML=`<div class="led"></div><span class="hd"><span class="n">${i+1}</span><span class="nm"></span></span><span class="st"></span><span class="mc" title="Machine della traccia sul Tone: le frecce la cambiano (FMT FMD WAV SWM)"><i data-d="-1">‹</i><b>—</b><i data-d="1">›</i></span><span class="bt"><span class="mb">M</span><span class="sb">S</span></span><div class="me"><div class="mf"></div><div class="pk"></div></div><div class="cl"></div>`;
@@ -592,7 +610,12 @@ const isTel=p=>{const n=store.get('telName','');return !/digitakt|digitone/i.tes
 const telBlink=()=>{const e=$('tDot');if(e&&e.animate)e.animate([{background:'#fff',boxShadow:'0 0 10px 3px #fff'},{}],{duration:140})};
 let telBT=0;const toTel=b=>{if(telOut)try{telOut.send(b);if(b[0]<0xA0&&performance.now()-telBT>120){telBT=performance.now();telBlink()}}catch(e){}};
 /* Tone → telefono: stesso involucro. Sulla porta del telefono i canali di Takt e Tone si sovrappongono, così il Tone viaggia dentro un SysEx privato (0x7D = uso libero) */
-function onTone(e){const d=e.data,st=d[0];if((st&0xF0)===0xB0&&(d[1]===94||d[1]===110)&&!(TN.solo>=0||performance.now()-SOLOT<600)){const t=TN_CH.indexOf((st&15)+1);if(t>=0){if(d[1]===94){TN.pmode=false;TN.gm[t]=d[2]>0}else{TN.pmode=true;TN.pm[t]=d[2]>0}renderKeysTn()}}if(st>=0xF0||!telOut)return;try{telOut.send([0xF0,0x7D,0x01,st&0x7F,...Array.from(d).slice(1),0xF7])}catch(x){}}
+/* manopole del Tone: come per il Takt, la griglia passa al Tone, salta alla pagina del parametro e segue la traccia */
+function toneKnob(ch,cc,v){const t=TN_CH.indexOf(ch),vc=TN_R2V[cc];if(t<0||vc==null)return;
+  (S.vcTn[ch]||(S.vcTn[ch]={}))[vc]=v;if(CC2CELL_TN[vc])S.page=CC2CELL_TN[vc][0];
+  if(HANDM!=='tn'||TN.hand!==t){setHandTn(t);ok('TRACCIA DAL TONE: T'+(t+1));const k=keyTn[t];if(k&&k.animate)k.animate([{outline:'4px solid #fff',outlineOffset:'3px',filter:'brightness(1.6)'},{outline:'4px solid rgba(255,255,255,0)',outlineOffset:'3px',filter:'brightness(1)'}],{duration:1100,easing:'ease-out'})}
+  renderGrid();if(CC2CELL_TN[vc])flashCell(vc,t)}
+function onTone(e){const d=e.data,st=d[0];if((st&0xF0)===0xB0&&d[1]!==94&&d[1]!==110)toneKnob((st&15)+1,d[1],d[2]);if((st&0xF0)===0xB0&&(d[1]===94||d[1]===110)&&!(TN.solo>=0||performance.now()-SOLOT<600)){const t=TN_CH.indexOf((st&15)+1);if(t>=0){if(d[1]===94){TN.pmode=false;TN.gm[t]=d[2]>0}else{TN.pmode=true;TN.pm[t]=d[2]>0}renderKeysTn()}}if(st>=0xF0||!telOut)return;try{telOut.send([0xF0,0x7D,0x01,st&0x7F,...Array.from(d).slice(1),0xF7])}catch(x){}}
 const toneOn=()=>!!(toneIn&&toneOut);
 function telHello(){if(telOut)try{telOut.send([0xF0,0x7D,0x02,toneOn()?1:0,0xF7])}catch(e){}}
 setInterval(telHello,2000);
@@ -734,7 +757,7 @@ function onMidi(e){
   const t=ts[0];setV(ch,cc,v);if(WARN.unk)unwarn('unk');
   /* il Takt non manda nulla quando premi TRK+numero: la traccia attiva la capisce dalla prima manopola che giri */
   if(CC2CELL[cc])S.page=CC2CELL[cc][0];
-  if(S.hand!==t&&cc!==6&&cc!==38){setHand(t);ok('TRACCIA DAL TAKT: T'+(t+1));const k=keyEls[t];if(k&&k.animate)k.animate([{outline:'4px solid #fff',outlineOffset:'3px',filter:'brightness(1.6)'},{outline:'4px solid rgba(255,255,255,0)',outlineOffset:'3px',filter:'brightness(1)'}],{duration:1100,easing:'ease-out'})}else renderGrid();
+  if((S.hand!==t||HANDM!=='tk')&&cc!==6&&cc!==38){setHand(t);ok('TRACCIA DAL TAKT: T'+(t+1));const k=keyEls[t];if(k&&k.animate)k.animate([{outline:'4px solid #fff',outlineOffset:'3px',filter:'brightness(1.6)'},{outline:'4px solid rgba(255,255,255,0)',outlineOffset:'3px',filter:'brightness(1)'}],{duration:1100,easing:'ease-out'})}else renderGrid();
   if(CC2CELL[cc])flashCell(cc,t)
 }
 function clockTick(){
@@ -1010,8 +1033,8 @@ const stk=v=>{v=+v||0;if(Math.abs(v)<0.12)return 64;return Math.max(0,Math.min(1
 /* freccia tenuta: un passo subito, poi dopo 350 ms ripete, sempre più veloce (da 160 a 45 ms) */
 function padRepeat(i,on,d){const r=GP.rep;const n=performance.now();
   if(!on){delete r[i];return}
-  if(!r[i]){r[i]={t0:n,next:n+350};setHand(S.hand+d);telGp([7,d>0?1:0]);return}
-  if(n>=r[i].next){setHand(S.hand+d);telGp([7,d>0?1:0]);const k=Math.min(1,(n-r[i].t0-350)/1500);r[i].next=n+160-115*k}}
+  if(!r[i]){r[i]={t0:n,next:n+350};stepHand(d);telGp([7,d>0?1:0]);return}
+  if(n>=r[i].next){stepHand(d);telGp([7,d>0?1:0]);const k=Math.min(1,(n-r[i].t0-350)/1500);r[i].next=n+160-115*k}}
 function muteHand(){const t=S.hand;if(!S.ch[t]){ok('T'+(t+1)+' senza canale: niente mute');return}setGM(t,!S.gm[t],true);ok((S.gm[t]?'MUTE ':'TOLTO MUTE ')+'T'+(t+1))}
 function pollPad(){
   const pads=navigator.getGamepads?navigator.getGamepads():[];const p=[...pads].find(x=>x);
@@ -1031,8 +1054,8 @@ function pollPad(){
 addEventListener('keydown',e=>{
   if(e.target.closest('input,select'))return;
   if(e.code==='Space'){e.preventDefault()}
-  else if(e.key==='ArrowLeft')setHand(S.hand-1);
-  else if(e.key==='ArrowRight')setHand(S.hand+1);
+  else if(e.key==='ArrowLeft')stepHand(-1);
+  else if(e.key==='ArrowRight')stepHand(1);
   else if(e.key==='s'||e.key==='S')setSolo(S.hand);
   else if(e.key==='Escape'){$('set').classList.remove('on')}
 });
