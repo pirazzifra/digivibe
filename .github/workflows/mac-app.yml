@@ -1,6 +1,6 @@
-name: App Mac (Digivibe)
+name: App Mac (Digi Mac)
 
-# Si avvia a mano da GitHub: Actions > "App Mac (Digivibe)" > Run workflow.
+# Si avvia a mano da GitHub: Actions > "App Mac (Digi Mac)" > Run workflow.
 # Alla fine, in fondo alla pagina dell'esecuzione, trovi i file .dmg da scaricare.
 on:
   workflow_dispatch:
@@ -30,12 +30,12 @@ jobs:
       - name: Controlla che il ponte sia dentro l'app
         run: |
           ls -la mac/dist
-          APP=$(find mac/dist -name "Digivibe.app" -maxdepth 2 | head -1)
+          APP=$(find mac/dist -name "Digi Mac.app" -maxdepth 2 | head -1)
           echo "app: $APP"
           file "$APP/Contents/Resources/ponte"
           codesign -dv "$APP" 2>&1 | head -5
       - uses: actions/upload-artifact@v4
         with:
-          name: Digivibe-mac
+          name: Digi-Mac
           path: mac/dist/*.dmg
           if-no-files-found: error

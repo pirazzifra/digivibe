@@ -1,4 +1,4 @@
-// Digivibe per Mac: finestra a schermo intero con l'app, permessi già concessi e ponte audio incluso.
+// Digi Mac: finestra a schermo intero con l'app, permessi già concessi e ponte audio incluso.
 const { app, BrowserWindow, session, Menu, powerSaveBlocker, globalShortcut } = require('electron');
 const { spawn } = require('child_process');
 const path = require('path');
@@ -57,7 +57,7 @@ function startBridge() {
 /* ---------- finestra ---------- */
 function createWindow() {
   win = new BrowserWindow({
-    width: 1440, height: 900, backgroundColor: '#000000', title: 'Digivibe',
+    width: 1440, height: 900, backgroundColor: '#000000', title: 'Digi Mac',
     autoHideMenuBar: true,
     webPreferences: { backgroundThrottling: false, contextIsolation: true, nodeIntegration: false, spellcheck: false }
   });
