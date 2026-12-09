@@ -10,7 +10,7 @@
   "scripts": {
     "prepare-www": "node scripts/prepare.js",
     "start": "npm run prepare-www && electron .",
-    "dist": "npm run prepare-www && electron-builder --mac dmg --arm64 --x64"
+    "dist": "npm run prepare-www && electron-builder --mac dmg --arm64 && electron-builder --mac dmg --x64"
   },
   "dependencies": {
     "ws": "^8.18.0"
