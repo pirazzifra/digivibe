@@ -1108,6 +1108,8 @@ function dmLog(t){const e=$('dmLog');e.textContent+=(e.textContent==='in attesa�
 function dmGot(e){
   const d=e.data;if(d[0]!==0xF0)return;
   if(d[1]===0x7E&&d[3]===0x06&&d[4]===0x02){DM.dev=d[6]===0x00?d[7]:d[5];DM.ident=Array.from(d);dmLog('RISPOSTA IDENTITÀ: '+hx(d));return}
+  /* messaggi di servizio (Overbridge, dispositivo 0x10, piccoli): non fanno parte del dump, li conto e basta */
+  if(d[1]===0x00&&d[2]===0x20&&d[3]===0x3C&&d[4]!==0x14&&d[4]!==0x15){DM.skip=(DM.skip||0)+1;$('dmInfo').textContent=DM.n+' messaggi · '+DM.skip+' di servizio ignorati';return}
   const n=++DM.n,name=(d[1]===0x00&&d[2]===0x20&&d[3]===0x3C&&d[4]!==0x14?'tone':'takt')+'-dump-'+n+'-'+d.length+'byte.syx';DM.files.push([name,new Uint8Array(d)]);
   if(d[1]===0x00&&d[2]===0x20&&d[3]===0x3C&&d[4]===0x14)DM.dev=d[4];
   if(n<=5||n%20===0)dmLog('ARRIVATO #'+n+': '+d.length+' byte · inizio '+hx(d.slice(0,16)));$('dmInfo').textContent=n+' messaggi';dmList()
@@ -1129,7 +1131,7 @@ function dmApply(){
 }
 /* trascina un file .syx (dump del progetto) sulla finestra: Digi Mac lo legge come se arrivasse dalla macchina.
    Digitakt II = intestazione F0 00 20 3C 14; per il Digitone II la mappa dei parametri non c'è ancora (serve un suo file) */
-const TK_DEV=0x14;
+const TK_DEV=0x14,TN_DEV=0x15;
 function dmSplit(buf){const b=new Uint8Array(buf),out=[];let i=0;while(i<b.length){if(b[i]!==0xF0){i++;continue}let j=i+1;while(j<b.length&&b[j]!==0xF7)j++;out.push(b.slice(i,Math.min(j+1,b.length)));i=j+1}return out}
 async function dropSyx(files){
   for(const file of files){if(!/\.syx$/i.test(file.name)){ok('NON È UN FILE .SYX: '+file.name);continue}
