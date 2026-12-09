@@ -1,0 +1,41 @@
+name: App Mac (Digivibe)
+
+# Si avvia a mano da GitHub: Actions > "App Mac (Digivibe)" > Run workflow.
+# Alla fine, in fondo alla pagina dell'esecuzione, trovi i file .dmg da scaricare.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['mac-v*']
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Compila il ponte audio (Apple Silicon + Intel)
+        run: bash mac/helper/build.sh
+      - name: Prova il riconoscimento dei colpi
+        run: |
+          gcc -O2 -Wall -o /tmp/test_dsp mac/helper/test_dsp.c -lm
+          /tmp/test_dsp
+      - name: Installa
+        working-directory: mac
+        run: npm install --no-audit --no-fund
+      - name: Costruisci l'app
+        working-directory: mac
+        run: npm run dist
+      - name: Controlla che il ponte sia dentro l'app
+        run: |
+          ls -la mac/dist
+          APP=$(find mac/dist -name "Digivibe.app" -maxdepth 2 | head -1)
+          echo "app: $APP"
+          file "$APP/Contents/Resources/ponte"
+          codesign -dv "$APP" 2>&1 | head -5
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Digivibe-mac
+          path: mac/dist/*.dmg
+          if-no-files-found: error

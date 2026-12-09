@@ -1,0 +1,42 @@
+{
+  "name": "digivibe",
+  "productName": "Digivibe",
+  "version": "1.0.0",
+  "description": "Digivibe per Mac: app live per il Digitakt II con il ponte audio incluso",
+  "main": "main.js",
+  "author": "Francesco Pirazzi",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "prepare-www": "node scripts/prepare.js",
+    "start": "npm run prepare-www && electron .",
+    "dist": "npm run prepare-www && electron-builder --mac dmg --arm64 --x64"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@fontsource/silkscreen": "^5.1.0",
+    "@fontsource/vt323": "^5.1.0",
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.francescopirazzi.digivibe",
+    "productName": "Digivibe",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "www/**/*", "package.json"],
+    "extraResources": [{ "from": "helper/ponte", "to": "ponte" }],
+    "afterPack": "scripts/afterpack.js",
+    "mac": {
+      "target": ["dmg"],
+      "category": "public.app-category.music",
+      "identity": null,
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Digivibe legge l'audio delle tracce dal Digitakt (Overbridge) per far lampeggiare i tasti traccia.",
+        "NSLocalNetworkUsageDescription": "Digivibe comunica solo con questo Mac."
+      }
+    },
+    "dmg": { "title": "Digivibe", "writeUpdateInfo": false }
+  }
+}
