@@ -24,3 +24,6 @@ Monitor live di Digitakt e Digitone: app che si apre con un doppio clic: finestr
 - Nome Digi Mac; controller accanto alle macchine in testata; DIGIPHONE al posto di TELEFONO.
 - Tolti dal codice tutti gli effetti (rack, stutter, finestre, IMPARA, GLOBALE), la PLACCA e la riga IN/OUT (ora dentro ✓ VERIFICA). Restano controller (croce ◀ ▶ traccia, ▲ solo, ▼ mute), monitor delle macchine, mute, pezzi, DigiPhone.
 - Livello per traccia come nel mixer di DigiPhone: barra a destra, lineetta sul picco più alto, quadratino rosso di clipping; picchi e clipping si azzerano quando premi PLAY sul Takt.
+
+## Aggiornamenti
+Dalla 1.1.0 l'app, all'apertura, controlla se su GitHub › Releases c'è una versione più nuova e ti chiede con un clic "Aggiorna ora / Più tardi". Mai durante l'uso. Per pubblicare una versione nuova: alzare `version` in `mac/package.json` e lanciare il workflow (crea da solo la release mac-vX.Y.Z). La 1.1.0 va installata a mano una volta; dalle successive si aggiorna da sola.

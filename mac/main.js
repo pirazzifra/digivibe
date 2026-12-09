@@ -4,6 +4,7 @@ const { spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 const { WebSocketServer } = require('ws');
+const { checkForUpdate } = require('./updater');
 
 const WS_PORT = 8765;
 let win = null, wss = null, helper = null, quitting = false, restartTimer = null;
@@ -89,6 +90,7 @@ app.whenReady().then(() => {
   powerSaveBlocker.start('prevent-display-sleep');
   startBridge();
   createWindow();
+  setTimeout(() => checkForUpdate(win), 6000);
   globalShortcut.register('CommandOrControl+Alt+I', () => { if (win) win.webContents.toggleDevTools(); });
   app.on('activate', () => { if (!win) createWindow(); });
 });
