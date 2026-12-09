@@ -1108,8 +1108,8 @@ function dmLog(t){const e=$('dmLog');e.textContent+=(e.textContent==='in attesa�
 function dmGot(e){
   const d=e.data;if(d[0]!==0xF0)return;
   if(d[1]===0x7E&&d[3]===0x06&&d[4]===0x02){DM.dev=d[6]===0x00?d[7]:d[5];DM.ident=Array.from(d);dmLog('RISPOSTA IDENTITÀ: '+hx(d));return}
-  const n=++DM.n,name='takt-dump-'+n+'-'+d.length+'byte.syx';DM.files.push([name,new Uint8Array(d)]);
-  if(d[1]===0x00&&d[2]===0x20&&d[3]===0x3C)DM.dev=d[4];
+  const n=++DM.n,name=(d[1]===0x00&&d[2]===0x20&&d[3]===0x3C&&d[4]!==0x14?'tone':'takt')+'-dump-'+n+'-'+d.length+'byte.syx';DM.files.push([name,new Uint8Array(d)]);
+  if(d[1]===0x00&&d[2]===0x20&&d[3]===0x3C&&d[4]===0x14)DM.dev=d[4];
   if(n<=5||n%20===0)dmLog('ARRIVATO #'+n+': '+d.length+' byte · inizio '+hx(d.slice(0,16)));$('dmInfo').textContent=n+' messaggi';dmList()
 }
 const DMP={TUNE:[16,-22],SLOT:[19,-15],E:[20,-10],F:[21,-8],G:[22,-6],SLEV:[23,-4],TYPE:[76,-2],FREQ:[74,0],RESO:[75,2],ENV:[77,4],FATK:[70,8],FDEC:[71,10],FSUS:[72,12],FREL:[73,14],ATK:[79,26],HOLD:[80,28],DEC:[81,30],SUS:[82,32],REL:[83,34],CHR:[12,36],DEL:[84,38],REV:[85,40],PAN:[90,42],VOL:[89,44],BR:[54,54],SRR:[55,56],OVER:[57,60],SPD:[102,-86],FADE:[104,-70],STRT:[107,-46],DEPT:[109,-30]};
@@ -1155,6 +1155,8 @@ async function dmOpen(){
   for(const i of DM.acc.inputs.values())if(i.name===nm||i.name===(inP&&inP.name)){DM.inp=i}
   for(const o of DM.acc.outputs.values())if(o.name===nm||o.name===(outP&&outP.name)){DM.out=o}
   if(DM.inp){DM.inp.onmidimessage=dmGot;await DM.inp.open().catch(()=>{})}
+  /* anche il Digitone: il suo dump arriva qui allo stesso modo (SYSEX › SEND › ACTIVE PROJECT › USB) */
+  for(const i of DM.acc.inputs.values())if(/digitone/i.test(i.name)){DM.inpTn=i;i.onmidimessage=dmGot;await i.open().catch(()=>{});dmLog('ASCOLTO ANCHE IL DIGITONE: '+i.name)}
   if(DM.out)await DM.out.open().catch(()=>{});
   dmLog('SYSEX '+(DM.inp&&DM.out?'ATTIVO su '+DM.out.name:'NON TROVO LA PORTA ('+nm+')'));$('dmInfo').textContent=DM.out?DM.out.name:'';return !!(DM.inp&&DM.out)
 }
