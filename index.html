@@ -87,6 +87,7 @@ button{cursor:pointer;background:#141414;border:2px solid var(--line)}
 .cell .w em{color:var(--acc)}
 body.solo #scr{border-color:var(--cyan);box-shadow:0 0 22px rgba(42,212,255,.3)}
 .key .bt .mb{cursor:default}
+body.drop::after{content:'RILASCIA IL FILE .SYX DEL PROGETTO';position:fixed;inset:12px;border:3px dashed var(--fg);background:rgba(0,0,0,.75);color:var(--fg);display:flex;align-items:center;justify-content:center;font-size:28px;z-index:999;pointer-events:none}
 .cell.fl::after{content:'';position:absolute;inset:0;border:1px solid var(--fg);pointer-events:none;animation:fl 140ms ease-out 1 forwards}
 @keyframes fl{0%{opacity:1}100%{opacity:0}}
 #side{width:330px;display:flex;flex-direction:column;gap:10px}
@@ -512,6 +513,10 @@ function drawCell(c,cc,t){
 function flashCell(cc,t=GH()){const pc=C2C()[cc];if(!pc)return;const go=()=>{const c=document.querySelector(`#grid .cell[data-p="${pc[0]}"][data-i="${pc[1]}"][data-t="${t}"]`);if(!c)return;c.classList.remove('fl');void c.offsetWidth;c.classList.add('fl')};RGq?requestAnimationFrame(go):go()}
 
 const keyEls=[],keyTn=[];
+/* nome traccia: doppio clic e scrivi (Invio = salva, Esc = annulla) */
+function editName(el,cur,done){el.contentEditable='true';el.textContent=cur;el.focus();document.getSelection().selectAllChildren(el);
+  const end=keep=>{el.contentEditable='false';el.onkeydown=el.onblur=null;if(keep)done(el.textContent.trim());else el.textContent=cur};
+  el.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();end(true)}else if(e.key==='Escape')end(false)};el.onblur=()=>end(true)}
 /* tasti del Digitone: uguali a quelli del Takt (nome, machine, M, S, mute di pattern, traccia attiva, livello) */
 const TMACH=['','FMT','FMD','WAV','SWM'],TMNAME={FMT:'FM TONE',FMD:'FM DRUM',WAV:'WAVETONE',SWM:'SWARMER'};
 const TN={gm:store.get('gmTn',Array(16).fill(false)),pm:store.get('pmTn',Array(16).fill(false)),pmode:false,solo:-1,soloPrev:null,hand:0,
@@ -537,13 +542,13 @@ function buildKeysTn(){const k=$('keysTn');k.innerHTML='';keyTn.length=0;
     const ar=e.target.closest('.mc i');if(ar){const j=TMACH.indexOf(TN.mc[t]);TN.mc[t]=TMACH[((j<0?0:j)+(+ar.dataset.d)+TMACH.length)%TMACH.length];store.set('mcTn',TN.mc);renderKeysTn();ok('Tone T'+(t+1)+' MACHINE '+(TMNAME[TN.mc[t]]||'NESSUNA'));return}
     setHandTn(t)};
   k.ondblclick=e=>{const nm=e.target.closest('.nm');if(!nm)return;const t=+nm.closest('.key').dataset.t;
-    const v=prompt('Nome traccia Tone '+(t+1),TN.names[t]);if(v!=null){TN.names[t]=v.trim().slice(0,10)||('T'+(t+1));store.set('namesTn',TN.names);renderKeysTn()}};
+    editName(nm,TN.names[t],v=>{TN.names[t]=v.slice(0,10)||('T'+(t+1));store.set('namesTn',TN.names);renderKeysTn();renderGrid()})};
   renderKeysTn()}
 function ledTn(t){return TN.gm[t]?'':TN.pmode?(TN.pm[t]?'':'m'):'g'}
 function renderKeysTn(){store.set('gmTn',TN.gm);store.set('pmTn',TN.pm);
   keyTn.forEach((d,t)=>{const nc=!TN_CH[t],mut=TN.gm[t]||(TN.pmode&&TN.pm[t]);
     d.classList.toggle('hand',HANDM==='tn'&&t===TN.hand);d.classList.toggle('mut',mut);
-    d.querySelector('.led').className='led '+ledTn(t);d.querySelector('.nm').textContent=TN.names[t];
+    d.querySelector('.led').className='led '+ledTn(t);{const n=d.querySelector('.nm');if(n.contentEditable!=='true')n.textContent=TN.names[t]}
     d.querySelector('.mb').classList.toggle('on',TN.gm[t]);d.querySelector('.sb').classList.toggle('on',TN.solo===t);
     const mm=TN.mc[t],me=d.querySelector('.mc');me.classList.toggle('no',!mm);me.querySelector('b').textContent=mm||'—';
     const st=d.querySelector('.st');st.textContent=TN.gm[t]?'MUTE':(TN.pmode&&TN.pm[t])?'P.MUTE':TN.solo===t?'SOLO':(nc?'NO CH':'');
@@ -565,7 +570,7 @@ function buildKeys(){
   };
   k.ondblclick=e=>{
     const nm=e.target.closest('.nm');if(!nm)return;const t=+nm.closest('.key').dataset.t;
-    const v=prompt('Nome traccia '+(t+1),S.names[t]);if(v!=null){S.names[t]=v.trim().slice(0,10)||('T'+(t+1));store.set('names',S.names);renderKeys();renderGrid()}
+    editName(nm,S.names[t],v=>{S.names[t]=v.slice(0,10)||('T'+(t+1));store.set('names',S.names);renderKeys();renderGrid()})
   };
 }
 function saveMutes(){store.set('gm',S.gm);store.set('pm',S.pm)}
@@ -579,7 +584,7 @@ function renderKeys(){
     d.classList.toggle('hand',HANDM==='tk'&&t===S.hand);
     const mut=isMut(t);d.classList.toggle('mut',mut);
     d.querySelector('.led').className='led '+ledClass(t);
-    d.querySelector('.nm').textContent=S.names[t];
+    {const n=d.querySelector('.nm');if(n.contentEditable!=='true')n.textContent=S.names[t]}
     d.querySelector('.mb').classList.toggle('on',S.gm[t]);
     d.querySelector('.sb').classList.toggle('on',S.solo===t);
     const mm=S.mc[t].m,me=d.querySelector('.mc');me.classList.toggle('no',!mm);me.querySelector('b').textContent=mm||'—';me.title=(MNAME[mm]||'Nessuna machine')+' · frecce = cambia machine';
@@ -669,12 +674,18 @@ function pzRender(){
   $('pzInfo').textContent=vcCount(S.vc)+' VALORI CONOSCIUTI ORA';
   $('pzList').innerHTML=PZ.list.length?PZ.list.map(p=>`<div class="pzr${p.id===PZ.cur?' on':''}" data-id="${p.id}"><b>${p.name.replace(/</g,'')}</b><span>${vcCount(p.vc)} VALORI</span><button data-a="load">CARICA</button><button data-a="upd" title="Sostituisce i valori salvati con quelli conosciuti adesso">AGGIORNA</button><button data-a="ren">RINOMINA</button><button data-a="del">✕</button></div>`).join(''):'<span class="hint">Nessun pezzo salvato.</span>';
 }
-function pzNew(){const n=prompt('Nome del pezzo','PEZZO '+(PZ.list.length+1));if(n==null)return;
+/* finestrella per scrivere un testo (l'app Mac non ha prompt) */
+function askText(title,def){return new Promise(res=>{const w=document.createElement('div');w.className='pop on';
+  w.innerHTML='<div class="popIn" style="max-width:420px"><b style="font-weight:normal;font-size:16px"></b><input type="text" style="font-size:18px;padding:6px;background:#000;color:var(--fg);border:2px solid var(--fg)"><div style="display:flex;gap:8px;justify-content:flex-end"><button data-k="0">ANNULLA</button><button data-k="1">OK</button></div></div>';
+  w.querySelector('b').textContent=title;const i=w.querySelector('input');i.value=def||'';document.body.appendChild(w);i.focus();i.select();
+  const end=v=>{w.remove();res(v)};w.onclick=e=>{const b=e.target.closest('button');if(b)end(b.dataset.k==='1'?i.value:null)};
+  i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')end(i.value);else if(e.key==='Escape')end(null)}})}
+async function pzNew(){const n=await askText('Nome del pezzo','PEZZO '+(PZ.list.length+1));if(n==null)return;
   const p=Object.assign({id:Date.now().toString(36),name:n.trim().slice(0,24)||'PEZZO'},pzSnap());PZ.list.push(p);PZ.cur=p.id;pzStore();pzName();pzRender();ok('PEZZO SALVATO: '+p.name+' · '+vcCount(p.vc)+' VALORI')}
-function pzAct(e){const b=e.target.closest('button');if(!b)return;const id=b.closest('.pzr').dataset.id,p=PZ.list.find(x=>x.id===id);if(!p)return;const a=b.dataset.a;
+async function pzAct(e){const b=e.target.closest('button');if(!b)return;const id=b.closest('.pzr').dataset.id,p=PZ.list.find(x=>x.id===id);if(!p)return;const a=b.dataset.a;
   if(a==='load')pzLoad(p);
   else if(a==='upd'){if(!confirm('Sostituire i valori di "'+p.name+'" con quelli conosciuti adesso ('+vcCount(S.vc)+')?'))return;Object.assign(p,pzSnap());PZ.cur=p.id;pzStore();pzName();pzRender();ok('PEZZO AGGIORNATO: '+p.name)}
-  else if(a==='ren'){const n=prompt('Nuovo nome',p.name);if(n==null)return;p.name=n.trim().slice(0,24)||p.name;pzStore();pzName();pzRender()}
+  else if(a==='ren'){const n=await askText('Nuovo nome',p.name);if(n==null)return;p.name=n.trim().slice(0,24)||p.name;pzStore();pzName();pzRender()}
   else if(a==='del'){if(!confirm('Cancellare il pezzo "'+p.name+'"?'))return;PZ.list=PZ.list.filter(x=>x!==p);if(PZ.cur===id)PZ.cur=null;pzStore();pzName();pzRender()}
 }
 /* carica: valori, mute e machine nell'app, poi manda tutto al Takt a piccoli gruppi (il Takt non perde messaggi) */
@@ -1116,6 +1127,25 @@ function dmApply(){
     if(t<2||t===15)lines.push('T'+(t+1)+' '+row.join(' '))}
   renderGrid();renderKeys&&renderKeys();ok('LETTI DAL TAKT: '+n+' valori (pattern '+(idx+1)+')');dmLog('LETTI '+n+' valori dal pattern '+(idx+1)+':\n'+lines.join('\n'))
 }
+/* trascina un file .syx (dump del progetto) sulla finestra: Digi Mac lo legge come se arrivasse dalla macchina.
+   Digitakt II = intestazione F0 00 20 3C 14; per il Digitone II la mappa dei parametri non c'è ancora (serve un suo file) */
+const TK_DEV=0x14;
+function dmSplit(buf){const b=new Uint8Array(buf),out=[];let i=0;while(i<b.length){if(b[i]!==0xF0){i++;continue}let j=i+1;while(j<b.length&&b[j]!==0xF7)j++;out.push(b.slice(i,Math.min(j+1,b.length)));i=j+1}return out}
+async function dropSyx(files){
+  for(const file of files){if(!/\.syx$/i.test(file.name)){ok('NON È UN FILE .SYX: '+file.name);continue}
+    const msgs=dmSplit(await file.arrayBuffer());if(!msgs.length){ok('NESSUN MESSAGGIO SYSEX IN '+file.name);continue}
+    const el=msgs.filter(m=>m[1]===0x00&&m[2]===0x20&&m[3]===0x3C),dev=el.length?el[0][4]:null;
+    $('dmP').classList.add('on');dmLog('FILE '+file.name+': '+msgs.length+' messaggi, macchina 0x'+(dev==null?'??':dev.toString(16)));
+    if(dev!==TK_DEV){dmLog('Questo non è un dump del Digitakt II: se è del Digitone II la mappa dei parametri non c\'è ancora. Mandami il file e la aggiungo.');ok('FILE .SYX NON DEL TAKT: LETTURA DEL TONE ANCORA DA FARE');continue}
+    DM.files=DM.files.filter(f=>!(f[1].length>1000&&f[1][6]===0x50));msgs.forEach((m,i)=>DM.files.push([file.name+'#'+(i+1),m]));DM.n=DM.files.length;$('dmInfo').textContent=DM.n+' messaggi';
+    const pats=msgs.filter(m=>m.length>1000&&m[6]===0x50).map(m=>m[9]+1);
+    dmLog('PATTERN NEL FILE: '+(pats.length?pats.length+' ('+pats.slice(0,8).join(', ')+(pats.length>8?'…':'')+')':'nessuno'));
+    if(pats.length&&!pats.includes(+$('dmPat').value))$('dmPat').value=pats[0];
+    if(pats.length)dmApply();}
+}
+addEventListener('dragover',e=>{if([...(e.dataTransfer?.types||[])].includes('Files')){e.preventDefault();document.body.classList.add('drop')}});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drop')});
+addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('drop');const fs=[...(e.dataTransfer?.files||[])];if(fs.length)dropSyx(fs)});
 function dmList(){$('dmList').innerHTML=DM.files.slice(-3).map((f,i)=>`<button data-i="${i}" style="text-align:left">⬇ SCARICA ${f[0]}</button>`).join('');
   $('dmList').querySelectorAll('button').forEach(b=>b.onclick=()=>{const f=DM.files[+b.dataset.i+Math.max(0,DM.files.length-3)],u=URL.createObjectURL(new Blob([f[1]],{type:'application/octet-stream'})),a=document.createElement('a');a.href=u;a.download=f[0];a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)})}
 async function dmOpen(){
