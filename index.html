@@ -98,11 +98,15 @@ body.solo #scr{border-color:var(--cyan);box-shadow:0 0 22px rgba(42,212,255,.3)}
 input[type=range]{width:100%;accent-color:var(--fg)}
 #raw{font-family:'VT323';font-size:15px;color:#9a9a9a;word-break:break-all;max-height:48px;overflow:hidden;line-height:1}
 /* keys */
-#keysWrap{border-top:2px solid var(--line);background:#000;padding:8px 36px 10px calc(36px + var(--lab) + 6px);display:flex;flex-direction:column;gap:6px}
+#keysWrap{border-top:2px solid var(--line);background:#000;padding:6px 20px 10px;display:flex;flex-direction:row;gap:22px}
+.kblk{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.kh{display:flex;align-items:center;gap:10px;font-size:12px;color:#e8e8e8}.kh i{flex:1;height:1px;background:#333}
+.key .hd{display:flex;align-items:baseline;gap:6px;max-width:100%;min-width:0;margin-top:2px}.key .hd .nm{min-width:0}
+.key.tn{cursor:default}.key.tn .hd{flex-direction:column;align-items:center;gap:0}
 #leg{display:flex;gap:16px;font-size:12px;color:var(--dim);align-items:center;flex-wrap:wrap}
 #leg span{display:flex;gap:5px;align-items:center}
 #leg i{width:10px;height:4px;display:inline-block}
-#keys{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:6px;height:156px}
+#keys,#keysTn{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:6px;height:196px}
 #leg{margin-left:calc(-1 * (16px + var(--lab) + 6px))}
 .key{display:flex;flex-direction:column;align-items:center;gap:2px;padding:0 0 5px;background:#111;border:2px solid #262626;border-radius:4px;min-width:0;cursor:pointer;user-select:none;position:relative}
 .key.hand{background:#1a0f0f;border-color:var(--red);box-shadow:0 0 12px 2px rgba(255,42,42,.5),0 0 28px rgba(255,42,42,.22)}
@@ -112,7 +116,7 @@ input[type=range]{width:100%;accent-color:var(--fg)}
 .key .n{font-family:'VT323';font-size:32px;line-height:.85;margin-top:2px}
 .key.mut .n,.key.mut .nm{color:#4a4a4a}
 .key .nm{font-family:'VT323';font-size:27px;color:#ececec;text-align:center;line-height:.85;max-width:100%;padding:0 3px;overflow:hidden;white-space:nowrap}
-.key .st{font-size:12px;height:13px}
+.key .st{font-size:10px;height:11px;line-height:11px}
 .key .mc{font-family:'VT323';font-size:25px;line-height:.9;color:var(--acc);display:flex;align-items:center;gap:4px;margin-top:2px}
 .key .mc i{font-style:normal;cursor:pointer;padding:0 4px;color:var(--acc)}.key .mc i:hover{color:var(--fg)}
 .key .mc b{font-weight:normal;min-width:34px;text-align:center}.key .mc.no b,.key .mc.no i{color:#4a4a4a}.key.mut .mc b{color:#7a4a1f}
@@ -215,7 +219,8 @@ body.vmx #pages{display:none}
   </div>
  </div>
  <div id="keysWrap">
-  <div id="keys"></div>
+  <div class="kblk"><div class="kh"><span>DIGITAKT</span><i></i></div><div id="keys"></div></div>
+  <div class="kblk"><div class="kh"><span>DIGITONE</span><i></i></div><div id="keysTn"></div></div>
  </div>
 </div>
 
@@ -489,12 +494,20 @@ function drawCell(c,cc,t){
 }
 function flashCell(cc,t=S.hand){const pc=CC2CELL[cc];if(!pc)return;const go=()=>{const c=document.querySelector(`#grid .cell[data-p="${pc[0]}"][data-i="${pc[1]}"][data-t="${t}"]`);if(!c)return;c.classList.remove('fl');void c.offsetWidth;c.classList.add('fl')};RGq?requestAnimationFrame(go):go()}
 
-const keyEls=[];
+const keyEls=[],keyTn=[];
+/* tasti del Digitone (solo monitor): led verde = suona, spento = mute (CC 94 dal Tone), livello dal ponte */
+const TN={gm:Array(16).fill(false),pk:Array(16).fill(0),clip:Array(16).fill(false),v:Array(16).fill(0)};
+function buildKeysTn(){const k=$('keysTn');k.innerHTML='';keyTn.length=0;
+  for(let i=0;i<16;i++){const d=document.createElement('div');d.className='key tn';d.title='Digitone T'+(i+1)+(TN_CH[i]?' · CH '+TN_CH[i]:' · senza canale');
+    d.innerHTML=`<div class="led"></div><span class="hd"><span class="n">${i+1}</span><span class="nm">${TN_CH[i]?'':'NO CH'}</span></span><div class="me"><div class="mf"></div><div class="pk"></div></div><div class="cl"></div>`;
+    k.appendChild(d);keyTn.push(d)}renderKeysTn()}
+function renderKeysTn(){keyTn.forEach((d,i)=>{const mu=TN.gm[i]||!TN_CH[i];d.classList.toggle('mut',mu);d.querySelector('.led').className='led'+(mu?'':' g')})}
+function flashTn(t){const d=keyTn[t];if(!d||TN.gm[t])return;d.querySelector('.led').animate([{background:'#9dff9f',boxShadow:'0 0 14px 4px rgba(80,255,100,.9)'},{boxShadow:'0 0 4px 0 rgba(80,255,100,.9)'}],{duration:160,easing:'ease-out'})}
 function buildKeys(){
   const k=$('keys');k.innerHTML='';
   for(let i=0;i<16;i++){
     const d=document.createElement('div');d.className='key';d.dataset.t=i;
-    d.innerHTML=`<div class="led"></div><span class="n">${i+1}</span><span class="nm"></span><span class="st"></span><span class="mc" title="Machine della traccia sul Takt: le frecce la cambiano (ONE WRP STR RPI SLC GRD). Servono per i nomi dei parametri nella griglia"><i data-d="-1">‹</i><b>—</b><i data-d="1">›</i></span><span class="bt"><span class="mb">M</span><span class="sb">S</span></span>`;d.insertAdjacentHTML('beforeend','<div class="me"><div class="mf"></div><div class="pk"></div></div><div class="cl"></div>');
+    d.innerHTML=`<div class="led"></div><span class="hd"><span class="n">${i+1}</span><span class="nm"></span></span><span class="st"></span><span class="mc" title="Machine della traccia sul Takt: le frecce la cambiano (ONE WRP STR RPI SLC GRD). Servono per i nomi dei parametri nella griglia"><i data-d="-1">‹</i><b>—</b><i data-d="1">›</i></span><span class="bt"><span class="mb">M</span><span class="sb">S</span></span>`;d.insertAdjacentHTML('beforeend','<div class="me"><div class="mf"></div><div class="pk"></div></div><div class="cl"></div>');
     k.appendChild(d);keyEls.push(d);
   }
   k.onclick=e=>{
@@ -551,7 +564,7 @@ const isTel=p=>{const n=store.get('telName','');return !/digitakt|digitone/i.tes
 const telBlink=()=>{const e=$('tDot');if(e&&e.animate)e.animate([{background:'#fff',boxShadow:'0 0 10px 3px #fff'},{}],{duration:140})};
 let telBT=0;const toTel=b=>{if(telOut)try{telOut.send(b);if(b[0]<0xA0&&performance.now()-telBT>120){telBT=performance.now();telBlink()}}catch(e){}};
 /* Tone → telefono: stesso involucro. Sulla porta del telefono i canali di Takt e Tone si sovrappongono, così il Tone viaggia dentro un SysEx privato (0x7D = uso libero) */
-function onTone(e){const d=e.data,st=d[0];if(st>=0xF0||!telOut)return;try{telOut.send([0xF0,0x7D,0x01,st&0x7F,...Array.from(d).slice(1),0xF7])}catch(x){}}
+function onTone(e){const d=e.data,st=d[0];if((st&0xF0)===0xB0&&d[1]===94){const t=TN_CH.indexOf((st&15)+1);if(t>=0){TN.gm[t]=d[2]>0;renderKeysTn()}}if(st>=0xF0||!telOut)return;try{telOut.send([0xF0,0x7D,0x01,st&0x7F,...Array.from(d).slice(1),0xF7])}catch(x){}}
 const toneOn=()=>!!(toneIn&&toneOut);
 function telHello(){if(telOut)try{telOut.send([0xF0,0x7D,0x02,toneOn()?1:0,0xF7])}catch(e){}}
 setInterval(telHello,2000);
@@ -918,7 +931,7 @@ const TN_CH=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,0],TB={t:0,lv:Array(16).fill(0)
 const toTelTn=b=>{if(telOut)try{telOut.send([0xF0,0x7D,0x01,b[0]&0x7F,...b.slice(1),0xF7])}catch(e){}};
 function onToneBridge(raw){let m;try{m=JSON.parse(raw)}catch(e){return}
   const now=performance.now();if(m.type==='hit'||m.type==='lv')TB.t=now;
-  if(m.type==='hit'&&Array.isArray(m.tracks)){m.tracks.forEach(t=>{const ch=TN_CH[t];if(ch)toTelTn([0x90|(ch-1),60,100])})}
+  if(m.type==='hit'&&Array.isArray(m.tracks)){m.tracks.forEach(t=>{flashTn(t);const ch=TN_CH[t];if(ch)toTelTn([0x90|(ch-1),60,100])})}
   else if(m.type==='lv'&&Array.isArray(m.levels)){
     for(let i=0;i<16;i++)TB.lv[i]=Math.max(Math.min(1,+m.levels[i]||0),TB.lv[i]*0.86);
     if(now-TB.tt>40){TB.tt=now;for(let i=0;i<16;i++){const ch=TN_CH[i];if(!ch)continue;const v=Math.round(vdb(TB.lv[i])*127);if(v!==TB.ts[i]||v>0){TB.ts[i]=v;toTelTn([0xA0|(ch-1),0,v])}}}}}
@@ -927,7 +940,7 @@ function setBaseSeen(b){if(S.baseSeen!==b){S.baseSeen=b;store.set('baseSeen',b)}
 /* VU: sale subito, scende morbido; picco tenuto 1 s poi cade. Scala in dB da -48 a 0 */
 const VU={ts:Array(16).fill(-1),t:Array(16).fill(0),lv:Array(16).fill(0),pk:Array(16).fill(0),clip:Array(16).fill(false),el:null};
 /* picco = lineetta ferma sul livello più alto ricevuto; clipping = quadratino rosso (0 dB), restano finché non premi PLAY sul Takt */
-function peakReset(){VU.pk.fill(0);VU.clip.fill(false)}
+function peakReset(){VU.pk.fill(0);VU.clip.fill(false);TN.pk.fill(0);TN.clip.fill(false)}
 const vdb=x=>x<=0.004?0:Math.min(1,(20*Math.log10(x)+48)/48);
 const vcol=x=>x>0.88?'r':x>0.62?'o':''; // verde fino a -18 dB, arancione fino a -6 dB, rosso sopra (come il mixer di DigiPhone)
 (function vuLoop(){
@@ -939,6 +952,9 @@ const vcol=x=>x>0.88?'r':x>0.62?'o':''; // verde fino a -18 dB, arancione fino a
     if(ph>0){p.style.display='block';p.style.bottom='calc('+(ph*100).toFixed(1)+'% - 1px)';p.className='pk '+vcol(ph)}else p.style.display='none';
     c.className='cl'+(VU.clip[i]?' on':'');
   }}
+  keyTn.forEach((k,i)=>{const fresh=performance.now()-TB.t<500,x=fresh?TB.lv[i]:0;TN.v[i]=Math.max(x,TN.v[i]*0.86);const h=vdb(TN.v[i]);if(h>TN.pk[i])TN.pk[i]=h;if(x>=0.99)TN.clip[i]=true;
+    if(!k._e)k._e=[k.querySelector('.mf'),k.querySelector('.pk'),k.querySelector('.cl')];const [f,p,c]=k._e,ph=TN.pk[i];
+    f.style.clipPath='inset('+((1-h)*100).toFixed(1)+'% 0 0 0)';if(ph>0){p.style.display='block';p.style.bottom='calc('+(ph*100).toFixed(1)+'% - 1px)';p.className='pk '+vcol(ph)}else p.style.display='none';c.className='cl'+(TN.clip[i]?' on':'')});
   if(telOut){const n=performance.now();if(n-(VU.tt||0)>40){VU.tt=n;for(let i=0;i<16;i++){const ch=S.ch[i];if(!ch)continue;const v=Math.round(vdb(VU.lv[i])*127);if(v!==VU.ts[i]||v>0){VU.ts[i]=v;toTel([0xA0|(ch-1),0,v])}}}}
   requestAnimationFrame(vuLoop);
 })();
@@ -1016,7 +1032,7 @@ function buildSettings(){
   $('pzNew').onclick=pzNew;$('pzList').onclick=pzAct;pzName();
 }
 
-buildPages();buildKeys();tpInit();buildSettings();buildPat();renderKeys();renderGrid();
+buildPages();buildKeys();buildKeysTn();tpInit();buildSettings();buildPat();renderKeys();renderGrid();
 soloUI();
 initMidi();bridgeConnect();requestAnimationFrame(pollPad);
 
