@@ -544,14 +544,21 @@ function flash(t){hitRec(t);
 function setHand(t){S.hand=(t+16)%16;renderKeys();renderGrid()}
 
 /* ---------- MIDI ---------- */
-let midi=null,inP=null,outP=null,telIn=null,telOut=null,telRaf=0;
+let midi=null,inP=null,outP=null,telIn=null,telOut=null,telRaf=0,toneIn=null,toneOut=null;
 /* telefono in modalità USB MIDI: il Mac inoltra tra DigiPhone e Takt */
 const TELRE=/pixel|android/i;
 const isTel=p=>{const n=store.get('telName','');return !/digitakt|digitone/i.test(p.name)&&(n?p.name===n:TELRE.test(p.name))};
 const telBlink=()=>{const e=$('tDot');if(e&&e.animate)e.animate([{background:'#fff',boxShadow:'0 0 10px 3px #fff'},{}],{duration:140})};
 let telBT=0;const toTel=b=>{if(telOut)try{telOut.send(b);if(b[0]<0xA0&&performance.now()-telBT>120){telBT=performance.now();telBlink()}}catch(e){}};
+/* Tone → telefono: stesso involucro. Sulla porta del telefono i canali di Takt e Tone si sovrappongono, così il Tone viaggia dentro un SysEx privato (0x7D = uso libero) */
+function onTone(e){const d=e.data,st=d[0];if(st>=0xF0||!telOut)return;try{telOut.send([0xF0,0x7D,0x01,st&0x7F,...Array.from(d).slice(1),0xF7])}catch(x){}}
+const toneOn=()=>!!(toneIn&&toneOut);
+function telHello(){if(telOut)try{telOut.send([0xF0,0x7D,0x02,toneOn()?1:0,0xF7])}catch(e){}}
+setInterval(telHello,2000);
 function onTel(e){
   const d=e.data,st=d[0];telBlink();
+  /* messaggi del Tone dal telefono: F0 7D 01 <stato-0x80> <dati…> F7 → vanno al Digitone senza l'involucro */
+  if(st===0xF0){if(d[1]===0x7D&&d[2]===0x01&&d.length>=6&&toneOut){try{toneOut.send([d[3]|0x80,...Array.from(d).slice(4,d.length-1)]);$('mOut').textContent='TEL→TONE CH'+((d[3]&15)+1)}catch(x){ok('errore invio al Tone')}}return}
   if(st>=0xF0||!outP)return;/* clock e start/stop li dà solo il Takt */
   try{outP.send(d)}catch(x){ok('errore invio dal telefono');return}
   if((st&0xF0)!==0xB0)return;
@@ -640,19 +647,25 @@ function pickPorts(){
   if(inP&&inP!==ni)inP.onmidimessage=null;
   inP=ni;outP=no;if(inP){inP.onmidimessage=onMidi;if(inP.connection!=='open')inP.open().catch(()=>{})}
   $('mDot').className='dot'+(inP&&outP?' ok':inP||outP?' wait':'');
-  {const d2=[...midi.inputs.values()].some(x=>/digitone/i.test(x.name)&&x.state!=='disconnected'),o2=[...midi.outputs.values()].some(x=>/digitone/i.test(x.name)&&x.state!=='disconnected');$('mDot2').className='dot'+(d2&&o2?' ok':d2||o2?' wait':'')}
+  {const tn=map=>[...map.values()].find(x=>/digitone/i.test(x.name)&&x.state!=='disconnected')||null;
+   const di=tn(midi.inputs);toneOut=tn(midi.outputs);
+   if(toneIn&&toneIn!==di)toneIn.onmidimessage=null;
+   toneIn=di;if(toneIn){toneIn.onmidimessage=onTone;if(toneIn.connection!=='open')toneIn.open().catch(()=>{})}
+   $('mDot2').className='dot'+(toneIn&&toneOut?' ok':toneIn||toneOut?' wait':'')}
   const tel=map=>[...map.values()].find(p=>isTel(p)&&p.state!=='disconnected')||null;
   const ti=tel(midi.inputs);telOut=tel(midi.outputs);
   if(telIn&&telIn!==ti)telIn.onmidimessage=null;
   telIn=ti;if(telIn){telIn.onmidimessage=onTel;if(telIn.connection!=='open')telIn.open().catch(()=>{})}
   $('mName').textContent=inP&&outP?'':inP||outP?'solo '+(inP?'ingresso':'uscita'):'nessuna porta';$('mName').title=(outP?outP.name:inP?inP.name:'');
   $('tDot').className='dot'+(telIn&&telOut?' ok':telIn||telOut?' wait':'');$('tName').textContent=telIn&&telOut?'':telIn||telOut?'a metà':'';$('tDot').title=telIn&&telOut?telOut.name:telIn||telOut?'collegato a metà · '+(telOut?'solo uscita':'solo ingresso'):'non visto: USB MIDI e cavo';
-  fillPorts();
+  fillPorts();telHello();
   if(changed&&S.sendOnConn)setTimeout(sendMutes,300);
 }
 async function initMidi(){
   if(!navigator.requestMIDIAccess){$('mName').textContent='usa Chrome';return}
-  try{midi=await navigator.requestMIDIAccess({sysex:false});midi.onstatechange=()=>pickPorts();pickPorts()}
+  try{
+    try{midi=await navigator.requestMIDIAccess({sysex:true})}catch(e){midi=await navigator.requestMIDIAccess({sysex:false});warn('sysex','SYSEX negato: il Digitone non passa dal telefono')}
+    midi.onstatechange=()=>pickPorts();pickPorts()}
   catch(e){$('mName').textContent='MIDI negato'}
 }
 

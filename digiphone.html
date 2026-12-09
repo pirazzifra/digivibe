@@ -324,7 +324,7 @@ button,select,input{font:inherit;color:inherit}
 </div>
 <script>
 'use strict';
-const VER='v34';
+const VER='v35';
 /* ---------- memoria (stesse chiavi dell'app grande, così sul Mac si condividono) ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('dv.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dv.'+k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
@@ -367,6 +367,16 @@ const actChs=m=>actIdx(m).map(i=>MC[m].ch[i]);
 
 /* ---------- MIDI ---------- */
 let midi=null;
+/* collegamento via Mac: il telefono vede una sola porta. Il Takt passa com'è, il Tone dentro un SysEx privato F0 7D 01 <stato-0x80> <dati> F7; F0 7D 02 <1 se il Tone c'è> F7 è il "ci sono" del Mac */
+const LINK={on:false,port:null,tone:false,seen:0};
+const wrapTn=b=>[0xF0,0x7D,0x01,b[0]&0x7F,...b.slice(1),0xF7];
+function linkIn(e){const d=e.data;
+  if(d[0]===0xF0){
+    if(d[1]===0x7D&&d[2]===0x01&&d.length>=6)onMidi('tn',{data:Uint8Array.from([d[3]|0x80,...Array.from(d).slice(4,d.length-1)]),timeStamp:e.timeStamp});
+    else if(d[1]===0x7D&&d[2]===0x02){LINK.seen=performance.now();const t=!!(d[3]&1);if(t!==LINK.tone||(t&&!MC.tn.out)){LINK.tone=t;pickPorts()}}
+    return}
+  onMidi('tk',e)}
+setInterval(()=>{if(LINK.on&&LINK.tone&&performance.now()-LINK.seen>6000){LINK.tone=false;pickPorts()}},2000);
 function send(m,b){const o=MC[m].out;if(o)try{o.send(b)}catch(e){}}
 const last={};
 function cc(m,ch,c,v){if(!ch)return;v=clamp(Math.round(v),0,127);const k=m+ch+':'+c;if(last[k]===v)return;last[k]=v;send(m,[0xB0|(ch-1),c,v])}
@@ -382,15 +392,22 @@ function pickPorts(){
   for(const m in MC){const M=MC[m],want=store.get('padOut_'+m,null);
     M.out=want==='none'?null:outs.find(p=>p.id===want)||outs.find(p=>M.re.test(p.name))||null}
   if(!MC.tk.out&&!MC.tn.out&&outs.length===1&&store.get('padOut_tk',null)!=='none')MC.tk.out=outs[0];// una porta sola senza nome noto: la usa per il Takt
+  LINK.on=false;LINK.port=null;
+  if(MC.tk.out&&!MC.tk.re.test(MC.tk.out.name)&&!MC.tn.out&&store.get('padOut_tn',null)!=='none'){// porta del Mac: il Tone viaggia sulla stessa porta
+    LINK.on=true;LINK.port=MC.tk.out;
+    if(LINK.tone&&performance.now()-LINK.seen<6000){const lp=LINK.port;MC.tn.out={id:'link-tn',name:lp.name,send:b=>lp.send(b[0]>=0xF0?b:wrapTn(b))}}}
+  Object.values(MC).forEach(M=>{if(M.inp)M.inp.onmidimessage=null});
   for(const m in MC){const M=MC[m],ni=M.out&&(ins.find(p=>p.name===M.out.name)||ins.find(p=>M.re.test(p.name)))||null;
-    if(M.inp&&M.inp!==ni)M.inp.onmidimessage=null;M.inp=ni;if(ni){ni.onmidimessage=e=>onMidi(m,e);if(ni.connection!=='open')ni.open().catch(()=>{})}
+    M.inp=ni;if(ni&&!(LINK.on&&m==='tn')){ni.onmidimessage=LINK.on?linkIn:(e=>onMidi(m,e));if(ni.connection!=='open')ni.open().catch(()=>{})}
     if(M.out){M.had=true;M.lost=false}else if(M.had&&!M.lost){M.lost=true;discUI(M.name+' SCOLLEGATO · CONTROLLA IL CAVO','tocca per chiudere');buzz([80,60,80]);Object.values(PST).forEach(q=>{if(q.on&&q.m===m)stopPad(q)})}}
   if(!MC.tk.lost&&!MC.tn.lost)discUI(null);
   stateMsg();connUI();if($('master').classList.contains('open')&&ED)mRender();
 }
 async function initMidi(){
   if(!navigator.requestMIDIAccess){say('Questo browser non ha il MIDI: usa Chrome',1);return}
-  try{midi=await navigator.requestMIDIAccess({sysex:false});midi.onstatechange=pickPorts;pickPorts()}
+  try{
+    try{midi=await navigator.requestMIDIAccess({sysex:true})}catch(e){midi=await navigator.requestMIDIAccess({sysex:false});say('Per il Tone via Mac consenti anche i messaggi di sistema (SysEx)',1)}
+    midi.onstatechange=pickPorts;pickPorts()}
   catch(e){say('MIDI negato: consenti il MIDI a questa pagina',1)}
 }
 
