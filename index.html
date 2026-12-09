@@ -738,6 +738,9 @@ const CK={run:false,tick:0,last:0,iv:[],bpm:0};
 function onMidi(e){
   const d=e.data,st=d[0];
   if(st<0xF0||st>=0xF8)toTel(d);
+  /* clock e play/stop del Takt al Tone via USB: così il cavo MIDI tra le macchine non serve più e il Tone non riceve
+     le note e i mute delle tracce del Takt (stessi canali). Passano solo clock, start, continue, stop e posizione */
+  if(toneOut&&(st===0xF8||st===0xFA||st===0xFB||st===0xFC||st===0xF2))try{toneOut.send(d)}catch(x){}
   if(st===0xF8){W.clock=performance.now();clockTick();return}
   if(st===0xFA){W.start=performance.now();setTimeout(quickCheck,0);CK.run=true;CK.tick=-1;CK.iv=[];peakReset();$('run').textContent='▶';$('run').style.color='var(--green)';return}
   if(st===0xFB){W.start=performance.now();CK.run=true;$('run').textContent='▶';$('run').style.color='var(--green)';return}
