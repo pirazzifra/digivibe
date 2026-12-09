@@ -195,9 +195,9 @@ body.vmx #pages{display:none}
   <div style="display:flex;gap:8px"><button id="pzNew">+ SALVA COME NUOVO</button></div>
  </div></div>
  <div id="dmP" class="pop"><div class="popIn">
-  <div style="display:flex;align-items:center;gap:10px"><b style="font-weight:normal;font-size:16px">DUMP DAL TAKT (prova)</b><span id="dmInfo" class="hint"></span><button id="dmX" style="margin-left:auto;font-size:12px;padding:3px 10px">CHIUDI</button></div>
-  <div class="hint" style="line-height:1.7">Prova per vedere se il Takt manda i suoi dati SysEx. Chrome chiederà il permesso. Premi 1, poi 2. In più, sul Takt puoi fare SETTINGS › SYSEX › SEND e scegliere SOUND o PATTERN: tutto quello che arriva compare qui sotto e si può scaricare.</div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="dm0">0 · ATTIVA SYSEX</button><button id="dm1">1 · CHI SEI?</button><button id="dm2">2 · CHIEDI SUONO TRACCIA ATTIVA</button><button id="dm3">3 · PROVA ALTRE RICHIESTE</button><button id="dmAll">⬇ SCARICA TUTTO IN UN FILE</button><button id="dmRead" style="border-color:#6c6;color:#bfb">▶ LEGGI DAL TAKT</button><span style="color:#fff;font-size:13px">PATTERN <input type="number" id="dmPat" min="1" max="128" value="2" style="width:70px;font-size:16px;color:#fff;background:#000;border:2px solid #fff;padding:3px 6px"></span><button id="dmTest" title="Manda al Takt un valore diverso per ogni parametro della traccia 16, per ritrovarli nel dump">🧪 TEST: VALORI DIVERSI SU T16</button><button id="dmClr" style="border-color:#e55;color:#fbb">🗑 SVUOTA TUTTO</button></div>
+  <div style="display:flex;align-items:center;gap:10px"><b style="font-weight:normal;font-size:16px">DUMP DALLE MACCHINE (prova)</b><span id="dmInfo" class="hint"></span><button id="dmX" style="margin-left:auto;font-size:12px;padding:3px 10px">CHIUDI</button></div>
+  <div class="hint" style="line-height:1.7">Riceve il SysEx del Digitakt e del Digitone. Premi 0 per attivarlo, poi sulla macchina SYSEX › SEND › ACTIVE PROJECT › USB: tutto quello che arriva compare qui sotto e si può scaricare. Puoi anche trascinare un file .syx sulla finestra.</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="dm0">0 · ATTIVA SYSEX</button><button id="dm1">1 · CHI SEI?</button><button id="dm2">2 · CHIEDI SUONO TRACCIA ATTIVA</button><button id="dm3">3 · PROVA ALTRE RICHIESTE</button><button id="dmAll">⬇ SCARICA TUTTO IN UN FILE</button><button id="dmRead" style="border-color:#6c6;color:#bfb">▶ LEGGI DAL DUMP</button><span style="color:#fff;font-size:13px">PATTERN <input type="number" id="dmPat" min="1" max="128" value="2" style="width:70px;font-size:16px;color:#fff;background:#000;border:2px solid #fff;padding:3px 6px"></span><button id="dmTest" title="Manda al Takt un valore diverso per ogni parametro della traccia 16, per ritrovarli nel dump">🧪 TEST: VALORI DIVERSI SU T16</button><button id="dmClr" style="border-color:#e55;color:#fbb">🗑 SVUOTA TUTTO</button></div>
   <div id="dmLog" class="hint" style="white-space:pre-wrap;font-family:monospace;max-height:40vh;overflow:auto;background:#000;padding:8px;border:1px solid #333">in attesa…</div>
   <div id="dmList" style="display:flex;flex-direction:column;gap:4px"></div>
  </div></div>
@@ -1117,7 +1117,7 @@ function dmUnpack(m){const p=m.subarray(10),out=new Uint8Array(Math.floor(p.leng
 function dmApply(){
   const idx=Math.max(1,Math.min(128,+$('dmPat').value||1))-1;store.set('dmPat',idx+1);
   const f=DM.files.map(x=>x[1]).find(m=>m.length>1000&&m[6]===0x50&&m[9]===idx);
-  if(!f){dmLog('NON HO ANCORA IL PATTERN '+(idx+1)+': fai prima l\'invio "active project" dal Takt (arrivati: '+DM.files.length+')');return}
+  if(!f){dmLog('NON HO ANCORA IL PATTERN '+(idx+1)+': fai prima l\'invio "active project" dalla macchina (arrivati: '+DM.files.length+')');return}
   const u=dmUnpack(f);if(u.length<105000){dmLog('messaggio troppo corto: '+u.length);return}
   let n=0;const lines=[];
   for(let t=0;t<16;t++){const ch=S.ch[t];if(!ch)continue;const base=89264+1109*t,row=[];
@@ -1125,7 +1125,7 @@ function dmApply(){
     {const lv=u[89116+2*t];if(lv<=127){setV(ch,95,lv);row.push('LEV='+lv);n++}}
     for(const k in DMP){const [cc,off]=DMP[k],v=u[base+off];if(v>127)continue;setV(ch,cc,v);row.push(k+'='+v);n++}
     if(t<2||t===15)lines.push('T'+(t+1)+' '+row.join(' '))}
-  renderGrid();renderKeys&&renderKeys();ok('LETTI DAL TAKT: '+n+' valori (pattern '+(idx+1)+')');dmLog('LETTI '+n+' valori dal pattern '+(idx+1)+':\n'+lines.join('\n'))
+  renderGrid();renderKeys&&renderKeys();ok('LETTI DAL DUMP: '+n+' valori (pattern '+(idx+1)+')');dmLog('LETTI '+n+' valori dal pattern '+(idx+1)+':\n'+lines.join('\n'))
 }
 /* trascina un file .syx (dump del progetto) sulla finestra: Digi Mac lo legge come se arrivasse dalla macchina.
    Digitakt II = intestazione F0 00 20 3C 14; per il Digitone II la mappa dei parametri non c'è ancora (serve un suo file) */
@@ -1136,7 +1136,7 @@ async function dropSyx(files){
     const msgs=dmSplit(await file.arrayBuffer());if(!msgs.length){ok('NESSUN MESSAGGIO SYSEX IN '+file.name);continue}
     const el=msgs.filter(m=>m[1]===0x00&&m[2]===0x20&&m[3]===0x3C),dev=el.length?el[0][4]:null;
     $('dmP').classList.add('on');dmLog('FILE '+file.name+': '+msgs.length+' messaggi, macchina 0x'+(dev==null?'??':dev.toString(16)));
-    if(dev!==TK_DEV){dmLog('Questo non è un dump del Digitakt II: se è del Digitone II la mappa dei parametri non c\'è ancora. Mandami il file e la aggiungo.');ok('FILE .SYX NON DEL TAKT: LETTURA DEL TONE ANCORA DA FARE');continue}
+    if(dev!==TK_DEV){dmLog('Questo non è un dump del Digitakt II: se è del Digitone II la mappa dei parametri non c\'è ancora. Mandami il file e la aggiungo.');ok('DUMP DEL TONE: LETTURA ANCORA DA FARE');continue}
     DM.files=DM.files.filter(f=>!(f[1].length>1000&&f[1][6]===0x50));msgs.forEach((m,i)=>DM.files.push([file.name+'#'+(i+1),m]));DM.n=DM.files.length;$('dmInfo').textContent=DM.n+' messaggi';
     const pats=msgs.filter(m=>m.length>1000&&m[6]===0x50).map(m=>m[9]+1);
     dmLog('PATTERN NEL FILE: '+(pats.length?pats.length+' ('+pats.slice(0,8).join(', ')+(pats.length>8?'…':'')+')':'nessuno'));
