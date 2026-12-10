@@ -239,6 +239,16 @@ button,select,input{font:inherit;color:inherit}
 #pads{padding:0 8px 6px}
 .pad.empty{display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--dim)}
 #low{display:flex;gap:6px;padding:0 8px 8px;height:58px;flex:none}
+#mob{flex:none;display:flex;flex-direction:column;gap:3px;padding:0 6px 6px}#low+#mob{margin-top:-2px}#mob:empty{display:none}
+.mb{position:relative;display:flex;align-items:center;gap:8px;height:34px;border:1.5px solid var(--c);background:var(--bg);padding:0 4px;touch-action:none}
+.mb.tk{--c:var(--tk);--bg:#3a1f08}.mb.tn{--c:var(--tn);--bg:#08283a}.mb.both{--c:#f2f2f2;--bg:linear-gradient(90deg,#3a1f08,#08283a)}.mb.both{background:var(--bg)}
+.mb .tr{flex:none;height:26px;min-width:64px;padding:0 8px;display:flex;align-items:center;justify-content:center;background:var(--c);color:#000;font-size:11px;white-space:nowrap}
+.mb.both .tr{background:#f2f2f2}.mb .ab{font-size:10px;flex:none}.mb .ab.a{color:#b57bff}.mb .ab.b{color:#3fbf4a}
+.mb .fd{position:relative;flex:1;height:100%}.mb .fd i{position:absolute;left:0;right:0;top:50%;height:3px;margin-top:-1.5px;background:rgba(255,255,255,.33)}
+.mb .fd u{position:absolute;left:0;top:50%;height:3px;margin-top:-1.5px;background:#fff}.mb .fd s{position:absolute;top:4px;bottom:4px;width:10px;margin-left:-5px;background:#fff}
+.mb .md{flex:none;width:58px;height:26px;border:1px solid #aaa;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;font-size:13px}
+.mb .md small{font-size:7px;color:#bbb;margin-top:2px}.mb .ask{position:absolute;inset:0;display:flex;gap:4px;background:#000;padding:3px}.mb .ask button{flex:1;background:#111;color:#fff;border:1px solid #fff;font:inherit;font-size:11px}
+@media (orientation:landscape){.mb{height:28px}.mb .tr,.mb .md{height:22px}}
 #beat{display:flex;align-items:center;gap:5px;padding:0 10px;border:1px solid var(--line);border-radius:10px;font-family:VT323,monospace;font-size:21px;flex:none}
 #beat i{width:16px;height:16px;border-radius:3px;background:#242424}
 #beat i.on{background:#fff;box-shadow:0 0 8px rgba(255,255,255,.7)}
@@ -310,6 +320,7 @@ button,select,input{font:inherit;color:inherit}
 <div id="disc" hidden></div>
 <div id="pads"></div>
 <div id="low"><div id="bts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><b></b><small></small></div></div>
+<div id="mob"></div>
 <div id="vp" hidden><div><h3>VERIFICA PRIMA DEL LIVE</h3><div id="vpB"></div><div class="row"><button class="tb" id="vpR">RICONTROLLA</button><button class="tb" id="vpX">CHIUDI</button></div></div></div>
 <div id="master">
   <div class="mh"><span class="tt" id="mT">PAGINE</span><button class="tb" id="vfB">VERIFICA</button><button class="tb" id="fs" title="Schermo intero">⛶</button><button class="tb" id="edB">MODIFICA</button><button class="tb" id="mX">✕</button></div>
@@ -324,7 +335,7 @@ button,select,input{font:inherit;color:inherit}
 </div>
 <script>
 'use strict';
-const VER='v37';
+const VER='v38';
 /* ---------- memoria (stesse chiavi dell'app grande, così sul Mac si condividono) ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('dv.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dv.'+k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
@@ -403,7 +414,7 @@ function pickPorts(){
     M.inp=ni;if(ni&&!(LINK.on&&m==='tn')){ni.onmidimessage=LINK.on?linkIn:(e=>onMidi(m,e));if(ni.connection!=='open')ni.open().catch(()=>{})}
     if(M.out){M.had=true;M.lost=false}else if(M.had&&!M.lost){M.lost=true;discUI(M.name+' SCOLLEGATO · CONTROLLA IL CAVO','tocca per chiudere');buzz([80,60,80]);Object.values(PST).forEach(q=>{if(q.on&&q.m===m)stopPad(q)})}}
   if(!MC.tk.lost&&!MC.tn.lost)discUI(null);
-  stateMsg();connUI();if($('master').classList.contains('open')&&ED)mRender();
+  stateMsg();connUI();moUI();if($('master').classList.contains('open')&&ED)mRender();
 }
 async function initMidi(){
   if(!navigator.requestMIDIAccess){say('Questo browser non ha il MIDI: usa Chrome',1);return}
@@ -788,6 +799,23 @@ const GPH=[];
 /* IMPARA (10/12): il Mac manda la tabella dei tasti imparati (03 08 <json>); se il tasto n ha un effetto imparato, usa quello con le sue opzioni:
    md hold|tog · ts 'sc' (come la scena) o tracce [0-15] · lo/hi 0-127 = intensità · ax/ay 'sc' levetta, 'no' ferma, numero = fisso · sc 1 = solo se l'effetto è nella scena */
 let GL=store.get('padGL',{});
+const glOf=n=>{const v=GL[n];return (Array.isArray(v)?v:v?[v]:[]).filter(b=>b&&LIB[b.id])};
+/* MORPH (10/12): il Mac manda l'elenco (03 0B json) e la posizione (03 0C i v); il dito sul fader manda 04 03 i v, 04 04 i 1/0, il tasto a destra 04 05 i 0/1 */
+let MOS=store.get('padMorph',[]);const MOD={i:-1,asked:{}};
+function toMacB(...b){const lp=LINK.port;if(!lp)return;try{lp.send([0xF0,0x7D,0x04,...b.map(x=>x&127),0xF7])}catch(e){}}
+function moPos(m){const e=document.querySelector(`#mob .mb[data-i="${m.i}"]`);if(!e)return;const f=m.p/127*100;e.querySelector('u').style.width=f+'%';e.querySelector('s').style.left=f+'%'}
+function moUI(){const el=$('mob');const l=LINK.on?MOS.filter(m=>m.show):[];
+  el.innerHTML=l.map(m=>{const cl=m.ms.length>1?'both':m.ms[0]||'tk';const f=m.p/127*100;
+    return `<div class="mb ${cl}" data-i="${m.i}"><span class="tr">${m.tr||'—'}</span><span class="ab a">A</span><span class="fd"><i></i><u style="width:${f}%"></u><s style="left:${f}%"></s></span><span class="ab b">B</span><span class="md">${m.rl==='stay'?'⏸':'↩'}<small>${m.b||''}</small></span></div>`}).join('');}
+function moFromX(e,ev){const r=e.querySelector('.fd').getBoundingClientRect();return Math.round(clamp((ev.clientX-r.left)/r.width,0,1)*127)}
+$('mob').addEventListener('pointerdown',ev=>{const e=ev.target.closest('.mb');if(!e)return;ev.preventDefault();const i=+e.dataset.i,m=MOS.find(q=>q.i===i);if(!m)return;
+  const ab=ev.target.closest('.ask button');if(ab){m.rl=ab.dataset.v;MOD.asked[i]=1;toMacB(5,i,m.rl==='stay'?1:0);moUI();return}
+  if(ev.target.closest('.md')){m.rl=m.rl==='stay'?'back':'stay';MOD.asked[i]=1;toMacB(5,i,m.rl==='stay'?1:0);moUI();return}
+  if(m.rl==='ask'&&!MOD.asked[i]){const d=document.createElement('div');d.className='ask';d.innerHTML='<button data-v="back">↩ TORNA ALLO STACCO</button><button data-v="stay">⏸ RESTA DOVE LASCIO</button>';e.appendChild(d);return}
+  e.setPointerCapture(ev.pointerId);MOD.i=i;MOD.pid=ev.pointerId;keepAwake();buzz(8);toMacB(4,i,1);m.p=moFromX(e,ev);moPos(m);toMacB(3,i,m.p)});
+$('mob').addEventListener('pointermove',ev=>{if(ev.pointerId!==MOD.pid)return;const m=MOS.find(q=>q.i===MOD.i),e=document.querySelector(`#mob .mb[data-i="${MOD.i}"]`);if(!m||!e)return;const v=moFromX(e,ev);if(v!==m.p){m.p=v;moPos(m);toMacB(3,m.i,v)}});
+function moUp(ev){if(ev.pointerId!==MOD.pid)return;const i=MOD.i;MOD.i=-1;MOD.pid=null;toMacB(4,i,0)}
+$('mob').addEventListener('pointerup',moUp);$('mob').addEventListener('pointercancel',moUp);moUI();
 function toMac(k,s){const lp=LINK.port;if(!lp)return;try{lp.send([0xF0,0x7D,0x04,k,...[...s].map(c=>c.charCodeAt(0)&127),0xF7])}catch(e){}}
 function glPress(n,b,on){const p=PST[b.id];if(!p)return;
   if(on){if(b.sc&&!pageIds().includes(b.id))return;
@@ -803,8 +831,11 @@ function glPress(n,b,on){const p=PST[b.id];if(!p)return;
   stopPad(q)}
 function gpIn(a){const c=a[0];
   if(c===8){try{const o=JSON.parse(String.fromCharCode(...a.slice(1)));if(o&&typeof o==='object'){GL=o;store.set('padGL',GL)}}catch(e){}return}
+  if(c===10){glOf(a[1]).forEach(b=>{if(!b.an)return;const p=PST[b.id];if(!p||!p.on||p.gl!==b)return;const o=OV[b.id]||{lo:0,hi:100};p.y=p.ry=clamp((o.lo+(o.hi-o.lo)*a[2]/127)/100,0,1);p.moved=true;doMove(p);padUI(p)});return}
+  if(c===11){try{const l=JSON.parse(String.fromCharCode(...a.slice(1)));if(Array.isArray(l)){MOS=l;store.set('padMorph',MOS);moUI()}}catch(e){}return}
+  if(c===12){const m=MOS.find(q=>q.i===a[1]);if(m&&MOD.i!==a[1]){m.p=a[2];moPos(m)}return}
   if(c===9){toMac(2,JSON.stringify(Object.keys(LIB).map(id=>[id,LIB[id].m,LIB[id].name])).replace(/[\u0080-\uffff]/g,ch=>'\\u'+ch.charCodeAt(0).toString(16).padStart(4,'0')));return}
-  if(c===1&&GL[a[1]]&&LIB[GL[a[1]].id]){glPress(a[1],GL[a[1]],!!a[2]);return}
+  if(c===1&&glOf(a[1]).length){glOf(a[1]).forEach(b=>glPress(a[1],b,!!a[2]));return}
   if(c===1){const n=a[1];
     if(a[2]){const id=pageIds()[n],p=id&&PST[id];if(!p||p.pid!=null)return;p.pid='gp';p.gpN=n;p.downT=performance.now();p.moved=false;
       if(p.on)doGrab(p);else{if(p.m!==tab){tab=p.m;store.set('padTab',tab);tabUI()}startPad(p)}
