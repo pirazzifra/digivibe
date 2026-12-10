@@ -169,6 +169,19 @@ body.vmx #pages{display:none}
 /* settings */
 .pop{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;z-index:9}
 .pop.on{display:flex}
+#lnP .popIn{width:min(1400px,97vw);max-height:94vh;height:90vh;flex-direction:row;gap:18px;padding:16px}
+#lnL{flex:0 0 42%;display:flex;flex-direction:column;gap:10px;min-width:0}#lnSvg{flex:1;display:flex;align-items:center;min-height:0}#lnSvg text{font-family:'Silkscreen',monospace}
+#lnCard{flex:1;border:2px solid var(--fg);overflow:auto;display:flex;flex-direction:column;gap:9px;padding:0 0 14px}
+#lnCard>*:not(.lnH){margin:0 18px}
+.lnH{display:flex;gap:14px;align-items:center;padding-right:12px}.lnH .lnG{width:76px;height:76px;display:flex;align-items:center;justify-content:center;color:#000;font-size:30px;flex:none}
+.lnH small{display:block;font-size:11px}.lnH b{font-family:'VT323';font-weight:normal;font-size:40px;line-height:1;color:#fff}
+.lnTabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#lnCard button{background:#000;border:1px solid #555;padding:7px 10px;font-size:11px;cursor:pointer;color:#d0d0d0}#lnCard button.on{background:var(--fg);color:#000;border-color:var(--fg)}
+.lnR{display:grid;grid-template-columns:150px 1fr;gap:10px;align-items:start}.lnR>span{font-size:11px;color:#a8a8a8;padding-top:9px}.lnR>div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.lnHint{font-size:12px;color:#a8a8a8}.lnT{display:flex;flex-wrap:wrap;gap:3px;flex-basis:100%}.lnT button{padding:5px 7px!important;min-width:30px}
+.lnRg{display:flex;gap:18px;flex:1}.lnRg label{flex:1;display:flex;flex-direction:column;font-size:10px;color:#a8a8a8;gap:2px}.lnRg b{font-family:'VT323';font-weight:normal;font-size:26px;color:#fff}.lnRg input{accent-color:var(--c);width:100%}
+.lnN{width:70px;font-size:16px;background:#000;border:1px solid var(--fg);padding:4px 6px}
+.lnChip{border:1px solid;padding:4px 8px;font-size:10px;display:inline-flex;gap:6px;align-items:center}.lnChip button{padding:1px 5px!important}
 .popIn{background:var(--bg);border:2px solid var(--fg);padding:16px 20px;width:min(640px,94vw);max-height:80vh;overflow:auto;display:flex;flex-direction:column;gap:12px;font-size:13px}
 #pzB{font-size:12px!important;padding:3px 10px!important}#pzN{color:var(--acc)}
 .pzr{display:flex;align-items:center;gap:6px;border:1px solid var(--line);padding:5px 8px}
@@ -194,6 +207,12 @@ body.vmx #pages{display:none}
   <div id="pzList" style="display:flex;flex-direction:column;gap:4px"></div>
   <div style="display:flex;gap:8px"><button id="pzNew">+ SALVA COME NUOVO</button></div>
  </div></div>
+ <div id="lnP" class="pop"><div class="popIn">
+  <div id="lnL"><div style="display:flex;align-items:center;gap:10px"><span style="width:12px;height:12px;background:var(--red);display:inline-block"></span><b style="font-weight:normal;font-size:16px">IMPARA · CONTROLLER</b><button id="lnX" style="margin-left:auto;font-size:12px;padding:3px 10px">FINE</button></div>
+  <div class="hint" style="line-height:1.6">Premi un tasto sul controller (o cliccalo qui): a destra imposti cosa fa. Arancione = Takt, celeste = Tone, grigio = fisso, tratteggiato = libero (fa il pad della scena).</div>
+  <div id="lnSvg"></div></div>
+  <div id="lnCard"></div>
+ </div></div>
  <div id="dmP" class="pop"><div class="popIn">
   <div style="display:flex;align-items:center;gap:10px"><b style="font-weight:normal;font-size:16px">DUMP DALLE MACCHINE (prova)</b><span id="dmInfo" class="hint"></span><button id="dmX" style="margin-left:auto;font-size:12px;padding:3px 10px">CHIUDI</button></div>
   <div class="hint" style="line-height:1.7">Riceve il SysEx del Digitakt e del Digitone. Premi 0 per attivarlo, poi sulla macchina SYSEX › SEND › ACTIVE PROJECT › USB: tutto quello che arriva compare qui sotto e si può scaricare. Puoi anche trascinare un file .syx sulla finestra.</div>
@@ -208,7 +227,7 @@ body.vmx #pages{display:none}
   <span title="DigiPhone: il telefono in USB MIDI sul Mac. Il quadratino lampeggia quando passa un messaggio"><span class="lb">DIGIPHONE</span><i class="dot" id="tDot"></i><span id="tName"></span></span>
   <span><span class="lb">BPM</span><span class="big" id="bpm">---.-</span><span class="big" id="pos" style="font-size:20px;color:var(--dim)">000:0</span><span id="run" style="color:var(--dim)">■</span></span>
    <span><button id="pzB" title="Pezzi: salva e carica i valori del Takt">PEZZO <b id="pzN" style="font-weight:normal">—</b> ▾</button></span>
-  <span class="r"><button id="fsB" title="Schermo intero (Esc per uscire)">⛶ SCHERMO INTERO</button><button id="verB" title="Controlla che tutte le impostazioni del Takt e dell'app siano giuste">✓ VERIFICA</button><button id="dmB" title="Prova: chiede un dump SysEx al Takt">DUMP</button><button id="setB" title="Impostazioni" style="font-size:15px">⚙</button></span>
+  <span class="r"><button id="fsB" title="Schermo intero (Esc per uscire)">⛶ SCHERMO INTERO</button><button id="verB" title="Controlla che tutte le impostazioni del Takt e dell'app siano giuste">✓ VERIFICA</button><button id="lnB" title="Impara: cosa fa ogni tasto del controller">🎮 IMPARA</button><button id="dmB" title="Prova: chiede un dump SysEx al Takt">DUMP</button><button id="setB" title="Impostazioni" style="font-size:15px">⚙</button></span>
  </div>
 
  <div id="warn"></div>
@@ -616,7 +635,7 @@ const telBlink=()=>{const e=$('tDot');if(e&&e.animate)e.animate([{background:'#f
 let telBT=0;const toTel=b=>{if(telOut)try{telOut.send(b);if(b[0]<0xA0&&performance.now()-telBT>120){telBT=performance.now();telBlink()}}catch(e){}};
 /* Tone → telefono: stesso involucro. Sulla porta del telefono i canali di Takt e Tone si sovrappongono, così il Tone viaggia dentro un SysEx privato (0x7D = uso libero) */
 /* manopole del Tone: come per il Takt, la griglia passa al Tone, salta alla pagina del parametro e segue la traccia */
-function toneKnob(ch,cc,v){const t=TN_CH.indexOf(ch),vc=TN_R2V[cc];if(t<0||vc==null)return;
+function toneKnob(ch,cc,v){const t=TN_CH.indexOf(ch),vc=TN_R2V[cc];if(t<0||vc==null)return;lnKnob('tn',t,cc,v);
   (S.vcTn[ch]||(S.vcTn[ch]={}))[vc]=v;if(CC2CELL_TN[vc])S.page=CC2CELL_TN[vc][0];
   if(HANDM!=='tn'||TN.hand!==t){setHandTn(t);ok('TRACCIA DAL TONE: T'+(t+1));const k=keyTn[t];if(k&&k.animate)k.animate([{outline:'4px solid #fff',outlineOffset:'3px',filter:'brightness(1.6)'},{outline:'4px solid rgba(255,255,255,0)',outlineOffset:'3px',filter:'brightness(1)'}],{duration:1100,easing:'ease-out'})}
   renderGrid();if(CC2CELL_TN[vc])flashCell(vc,t)}
@@ -627,6 +646,7 @@ setInterval(telHello,2000);
 function onTel(e){
   const d=e.data,st=d[0];telBlink();
   /* messaggi del Tone dal telefono: F0 7D 01 <stato-0x80> <dati…> F7 → vanno al Digitone senza l'involucro */
+  if(st===0xF0&&d[1]===0x7D&&d[2]===0x04){onTelSx(d);return}
   if(st===0xF0){if(d[1]===0x7D&&d[2]===0x01&&d.length>=6&&toneOut){try{toneOut.send([d[3]|0x80,...Array.from(d).slice(4,d.length-1)]);$('mOut').textContent='TEL→TONE CH'+((d[3]&15)+1)}catch(x){ok('errore invio al Tone')}}return}
   if(st>=0xF0||!outP)return;/* clock e start/stop li dà solo il Takt */
   try{outP.send(d)}catch(x){ok('errore invio dal telefono');return}
@@ -768,7 +788,7 @@ function onMidi(e){
   if(cc!==6&&cc!==38){unwarn('ch');unwarn('nrpn')}
   if(cc===94){if(performance.now()-SOLOT<500)return;setPMODE(false);ts.forEach(t=>S.gm[t]=v>0);renderKeys();return}
   if(cc===110){setPMODE(true);ts.forEach(t=>S.pm[t]=v>0);renderKeys();return}
-  const t=ts[0];setV(ch,cc,v);if(WARN.unk)unwarn('unk');
+  const t=ts[0];setV(ch,cc,v);if(WARN.unk)unwarn('unk');if(cc!==6&&cc!==38)lnKnob('tk',t,cc,v);
   /* il Takt non manda nulla quando premi TRK+numero: la traccia attiva la capisce dalla prima manopola che giri */
   if(CC2CELL[cc])S.page=CC2CELL[cc][0];
   if((S.hand!==t||HANDM!=='tk')&&cc!==6&&cc!==38){setHand(t);ok('TRACCIA DAL TAKT: T'+(t+1));const k=keyEls[t];if(k&&k.animate)k.animate([{outline:'4px solid #fff',outlineOffset:'3px',filter:'brightness(1.6)'},{outline:'4px solid rgba(255,255,255,0)',outlineOffset:'3px',filter:'brightness(1)'}],{duration:1100,easing:'ease-out'})}else renderGrid();
@@ -1033,7 +1053,8 @@ function setV(ch,cc,v){(S.vc[ch]||(S.vc[ch]={}))[cc]=v}
 /* croce ◀ ▶ = traccia precedente/successiva (tenuta scorre sempre più veloce), anche sul telefono · ▲ ▼ = scena di DigiPhone
    effetti di DigiPhone (9/12): il Mac gira i tasti al telefono in un SysEx privato F0 7D 03 <comando> ... F7
      01 n su/giù = pad n (0-7) della scena: □ ✕ ○ △ L1 R1 L2 R2 · 02 levetta x y (0-127, 64 = centro) · 03 L3 = resta acceso
-     04 R3 = TORNA · 05 OPTIONS = SALVA STATO · 06 0/1 = scena prima/dopo · 07 0/1 = traccia prima/dopo */
+     04 R3 = TORNA · 05 OPTIONS = SALVA STATO · 06 0/1 = scena prima/dopo · 07 0/1 = traccia prima/dopo · 08 <json> = effetti imparati (IMPARA) · 09 = chiedi l'elenco degli effetti
+     dal telefono: F0 7D 04 01 <id> = effetto toccato · 04 02 <json> = elenco effetti [[id,macchina,nome]] */
 const TP={dev:null};
 async function tpOpen(d){try{if(!d.opened)await d.open();TP.dev=d;micLed(S.solo>=0)}catch(e){}}
 async function tpAsk(){if(!navigator.hid)return;try{const ds=await navigator.hid.requestDevice({filters:[{vendorId:0x054C}]});if(ds&&ds[0])tpOpen(ds[0])}catch(e){}}
@@ -1054,8 +1075,11 @@ function pollPad(){
   const pads=navigator.getGamepads?navigator.getGamepads():[];const p=[...pads].find(x=>x);
   if(p){
     const b=p.buttons.map(x=>x.value),pr=GP.prev,pressed=i=>(b[i]||0)>0.5,down=i=>pressed(i)&&!((pr[i]||0)>0.5);
+    if($('lnP').classList.contains('on')){/* IMPARA aperto: i tasti scelgono, non suonano */
+      GPAD.forEach((bi,n)=>{if(down(bi))lnSelect(LNK[n].k)});if(down(12)||down(13))lnSelect('DU');if(down(14)||down(15))lnSelect('DL');if(down(10))lnSelect('LS');if(down(11))lnSelect('RS');if(down(9))lnSelect('OPT');
+      GP.prev=b;requestAnimationFrame(pollPad);return}
     padRepeat(14,pressed(14),-1);padRepeat(15,pressed(15),1);if(down(12))telGp([6,0]);if(down(13))telGp([6,1]);
-    GPAD.forEach((bi,n)=>{const was=(pr[bi]||0)>0.5,is=pressed(bi);if(is!==was)telGp([1,n,is?1:0])});
+    GPAD.forEach((bi,n)=>{const was=(pr[bi]||0)>0.5,is=pressed(bi);if(is===was)return;const lb=LN.map[n];if(lb&&lb.t==='par'&&lb.ps.length){lnPress(n,is);return}telGp([1,n,is?1:0])});
     if(down(10))telGp([3]);if(down(11))telGp([4]);if(down(9))telGp([5]);
     [[0,1],[2,3]].forEach(([ax,ay],s)=>{const x=stk(p.axes[ax]),y=stk(-(p.axes[ay]||0)),o=GP.st[s];if(x!==o[0]||y!==o[1]){GP.st[s]=[x,y];telGp([2,s,x,y])}});
     GP.prev=b;
@@ -1063,6 +1087,147 @@ function pollPad(){
   const on=!!p;if(on!==GP.on){GP.on=on;$('pDot').className='dot'+(on?' ok':'');$('padName').textContent=on&&/054c|dualsense|wireless controller/i.test(p.id)?'DUALSENSE':'CONTROLLER';$('padName').title=on?p.id:''}
   requestAnimationFrame(pollPad);
 }
+
+/* ---------- IMPARA: ogni tasto del controller impara un effetto di DigiPhone o un parametro di Takt o Tone (10/12) ----------
+   effetto: il tasto resta "pad n" verso il telefono, che usa l'effetto imparato con le sue opzioni (tabella mandata in F0 7D 03 08 <json> F7)
+   parametro: il Mac muove da solo il CC su Takt o Tone, dall'inizio alla fine della corsa, col comportamento scelto */
+const LNK=[{k:'SQU',bi:2,n:0,g:'□'},{k:'CRO',bi:0,n:1,g:'✕'},{k:'CIR',bi:1,n:2,g:'○'},{k:'TRI',bi:3,n:3,g:'△'},{k:'L1',bi:4,n:4,g:'L1'},{k:'R1',bi:5,n:5,g:'R1'},{k:'L2',bi:6,n:6,g:'L2'},{k:'R2',bi:7,n:7,g:'R2'}];
+const LNFIX={DU:['▲▼','SCENA','Croce su e giù: scena prima e dopo sul telefono.'],DL:['◀▶','TRACCIA','Croce sinistra e destra: traccia attiva.'],LS:['LS','ASSI 1','Levetta sinistra: assi del primo effetto tenuto. L3 lo lascia acceso.'],RS:['RS','ASSI 2','Levetta destra: assi del secondo effetto tenuto. R3 = TORNA.'],OPT:['OPT','SALVA','OPTIONS: SALVA STATO sul telefono.']};
+const LNCOL={tk:'#ff8a1f',tn:'#4fc3ff'};
+const LNLIB0=[['kbit','tk','BIT REDUCTION'],['ksrr','tk','SAMPLE RATE'],['kovr','tk','OVERDRIVE'],['kdel','tk','MANDATA DELAY'],['krev','tk','MANDATA RIVERB.'],['tbit','tn','BIT REDUCTION'],['tsrr','tn','SAMPLE RATE'],['tovr','tn','OVERDRIVE'],['tchr','tn','MANDATA CHORUS'],['tdel','tn','MANDATA DELAY'],['trev','tn','MANDATA RIVERB.']];
+const LN={map:store.get('learn',{}),sel:'SQU',tab:'B',arm:false,add:false,lib:null,fm:'tk',rt:{}};
+const lnKey=k=>LNK.find(x=>x.k===k);
+const lnB=k=>{const x=lnKey(k);return x?LN.map[x.n]:null};
+const lnSave=()=>{store.set('learn',LN.map);lnSendTel()};
+const asc=s=>s.replace(/[\u0080-￿]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
+/* al telefono va solo la parte degli effetti */
+function lnSendTel(){const o={};for(const n in LN.map){const b=LN.map[n];if(b&&b.t==='fx')o[n]={id:b.id,md:b.md,ts:b.ts,lo:b.lo,hi:b.hi,ax:b.ax,ay:b.ay,sc:b.sc}}
+  telGp([8,...[...asc(JSON.stringify(o))].map(c=>c.charCodeAt(0)&127)])}
+const lnLib=()=>LN.lib||LNLIB0;
+function parName(m,cc,t){if(m==='tk'){const c=CC2CELL[cc];if(!c)return 'CC '+cc;const p=c[0],i=c[1];const ml=S.mc[t]&&MLAB[S.mc[t].m];return p+' · '+(p==='SRC'&&i>=4&&i<=6&&ml?ml[i-4]:PAGES[p][i][0])}
+  const vc=TN_R2V[cc],c=vc!=null&&CC2CELL_TN[vc];if(!c)return 'CC '+cc;const p=c[0],i=c[1];return p+' · '+(p==='SRC'&&TLAB[TN.mc[t]]?TLAB[TN.mc[t]][i]:PAGES_TN[p][i][0])}
+const lnDefPar=()=>({t:'par',ps:[],trm:'one',tsel:[],lo:0,hi:127,inv:false,pr:'end',rl:'start',rv:64,ag:'none',rise:120,cv:'lin'});
+const lnDefFx=(id,m)=>({t:'fx',id,m,md:'hold',ts:'sc',lo:0,hi:127,ax:'sc',ay:'sc',sc:0});
+/* manopola girata su Takt o Tone mentre IMPARA è acceso */
+function lnKnob(m,t,cc,v){if(!LN.arm||LN.tab!=='B'||!$('lnP').classList.contains('on'))return;const x=lnKey(LN.sel);if(!x)return;
+  let b=LN.map[x.n];if(!b||b.t!=='par')b=LN.map[x.n]=lnDefPar();
+  const p={m,tr:t,cc};if(!LN.add&&v!=null&&!b.ps.length){b.lo=Math.min(v,126);b.hi=127}if(LN.add){if(!b.ps.some(q=>q.m===m&&q.tr===t&&q.cc===cc))b.ps.push(p)}else b.ps=[p];
+  LN.arm=false;LN.add=false;lnSave();lnRender();ok('IMPARATO: '+x.g+' → '+(m==='tk'?'TAKT':'TONE')+' T'+(t+1)+' '+parName(m,cc,t))}
+/* effetto toccato sul telefono mentre IMPARA è acceso */
+function lnFx(id){if(!LN.arm||LN.tab!=='A'||!$('lnP').classList.contains('on'))return;const e=lnLib().find(q=>q[0]===id);if(!e)return;const x=lnKey(LN.sel);if(!x)return;
+  const o=LN.map[x.n];LN.map[x.n]=Object.assign(lnDefFx(id,e[1]),o&&o.t==='fx'?{md:o.md,ts:o.ts,lo:o.lo,hi:o.hi,ax:o.ax,ay:o.ay,sc:o.sc}:{});LN.fm=e[1];LN.arm=false;lnSave();lnRender();ok('IMPARATO: '+x.g+' → '+e[2])}
+function onTelSx(d){const a=Array.from(d).slice(4,d.length-1),s=String.fromCharCode(...a);
+  if(d[3]===1)lnFx(s);else if(d[3]===2){try{const l=JSON.parse(s);if(Array.isArray(l)){LN.lib=l;if($('lnP').classList.contains('on'))lnRender()}}catch(e){}}}
+/* ---- motore dei parametri ---- */
+const lnCv=(b,x)=>b.cv==='exp'?Math.pow(x,2.5):b.cv==='log'?1-Math.pow(1-x,2.5):x;
+const lnVal=(b,pos)=>{const a=b.inv?b.hi:b.lo,z=b.inv?b.lo:b.hi;return Math.round(a+(z-a)*lnCv(b,Math.max(0,Math.min(1,pos))))};
+function lnTargets(b){const out=[];b.ps.forEach(p=>{const ts=b.trm==='all'?[...Array(16).keys()]:b.trm==='act'?[p.m==='tk'?S.hand:TN.hand]:b.trm==='pick'&&b.tsel.length?b.tsel:[p.tr];ts.forEach(t=>out.push([p.m,t,p.cc]))});return out}
+function lnSend(b,v,r){r.last=r.last||{};lnTargets(b).forEach(([m,t,cc])=>{const k=m+t+':'+cc;if(r.last[k]===v)return;r.last[k]=v;
+  if(m==='tk'){const ch=S.ch[t];if(!ch)return;sendCC(ch,cc,v);setV(ch,cc,v)}else{sendTn(t,cc,v);const ch=TN_CH[t],vc=TN_R2V[cc];if(ch&&vc!=null)(S.vcTn[ch]||(S.vcTn[ch]={}))[vc]=v}});
+  if($('lnP').classList.contains('on')){const e=$('lnNow');if(e)e.textContent=v}else renderGrid()}
+function lnGo(n,to,ms,raw){const b=LN.map[n],r=LN.rt[n]||(LN.rt[n]={pos:0});cancelAnimationFrame(r.raf);
+  if(raw!=null){r.pos=0;lnSend(b,raw,r);return}
+  const from=r.pos,t0=performance.now();
+  const step=()=>{const k=ms>0?Math.min(1,(performance.now()-t0)/ms):1;r.pos=from+(to-from)*k;lnSend(b,lnVal(b,r.pos),r);if(k<1)r.raf=requestAnimationFrame(step)};step()}
+function lnPress(n,on){const b=LN.map[n];if(!b||b.t!=='par'||!b.ps.length)return;const r=LN.rt[n]||(LN.rt[n]={pos:0});
+  const rel=()=>{if(b.rl==='start')lnGo(n,0,b.rise);else if(b.rl==='val')lnGo(n,0,0,b.rv)};
+  if(on){
+    if(b.ag==='tog'&&r.on){r.on=false;rel();return}
+    if(b.pr==='step'){let p=Math.round(r.pos*8)/8+1/8;if(p>1.001)p=0;lnGo(n,p,b.rise)}
+    else if(b.pr==='up'){lnGo(n,1,Math.max(2000,b.rise*4))}
+    else lnGo(n,1,b.rise);
+    if(b.ag==='tog')r.on=true;r.held=true}
+  else{if(!r.held)return;r.held=false;if(b.ag==='tog'||b.pr==='step'){if(b.pr==='up')cancelAnimationFrame(r.raf);return}
+    if(b.pr==='up')cancelAnimationFrame(r.raf);rel()}}
+/* ---- disegno ---- */
+const LNA={L2:[140,32],L1:[140,56],R2:[460,32],R1:[460,56],DU:[135,128],DL:[113,150],LS:[215,225],RS:[385,225],TRI:[465,118],CIR:[497,150],CRO:[465,182],SQU:[433,150],OPT:[395,100]};
+function lnColor(k){if(LNFIX[k])return '#9a9a9a';const b=lnB(k);if(!b)return '#5a5a5a';const m=b.t==='fx'?b.m:(b.ps[0]||{}).m;return LNCOL[m]||'#9a9a9a'}
+function lnShort(k){if(LNFIX[k])return LNFIX[k][1];const x=lnKey(k),b=lnB(k);if(!b||(b.t==='par'&&!b.ps.length))return 'PAD '+(x.n+1);
+  if(b.t==='fx'){const e=lnLib().find(q=>q[0]===b.id);return e?e[2].replace('MANDATA ','').slice(0,10):b.id}
+  const p=b.ps[0];return parName(p.m,p.cc,p.tr).split(' · ')[1]+(b.ps.length>1?' +'+(b.ps.length-1):'')}
+function lnSvg(){const c=lnColor,sel=LN.sel;
+  const r=(k,x,y,w,h,rx,dash)=>`<rect data-k="${k}" x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="#0b0b0b" stroke="${c(k)}" stroke-width="2.5"${dash&&!lnB(k)&&!LNFIX[k]?' stroke-dasharray="5 4"':''} style="cursor:pointer"/>`;
+  let o=r('L2',105,20,70,22,8,1)+r('R2',425,20,70,22,8,1)+r('L1',95,46,90,18,6,1)+r('R1',415,46,90,18,6,1);
+  o+='<path d="M150 70 Q300 52 450 70 Q520 80 545 170 L580 300 Q590 362 540 362 Q500 362 470 300 L440 262 L160 262 L130 300 Q100 362 60 362 Q10 362 20 300 L55 170 Q80 80 150 70 Z" fill="#161616" stroke="#f2f2f2" stroke-width="2.5"/>';
+  o+='<rect x="225" y="78" width="150" height="80" rx="10" fill="#0b0b0b" stroke="#555" stroke-width="2"/><rect x="198" y="94" width="14" height="8" rx="4" fill="none" stroke="#555" stroke-width="2"/>'+r('OPT',388,94,14,8,4);
+  o+=r('DU',126,112,18,28,3)+r('DU',126,160,18,28,3)+r('DL',97,141,28,18,3)+r('DL',145,141,28,18,3);
+  [['TRI','△'],['CIR','○'],['CRO','✕'],['SQU','□']].forEach(([k,g])=>{const [x,y]=LNA[k];o+=`<g data-k="${k}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="14" fill="#0b0b0b" stroke="${c(k)}" stroke-width="2.5"${lnB(k)?'':' stroke-dasharray="5 4"'}/><text x="${x}" y="${y+5}" text-anchor="middle" fill="${c(k)}" style="font-size:13px">${g}</text></g>`});
+  ['LS','RS'].forEach(k=>{const [x,y]=LNA[k];o+=`<g data-k="${k}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="30" fill="#0b0b0b" stroke="${c(k)}" stroke-width="2.5"/><circle cx="${x}" cy="${y}" r="18" fill="#1d1d1d" stroke="#555" stroke-width="2"/></g>`});
+  if(sel&&LNA[sel]){const [x,y]=LNA[sel];o+=`<circle cx="${x}" cy="${y}" r="22" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="4 3" pointer-events="none"/>`}
+  const off={L2:[-45,4,'end'],L1:[-50,4,'end'],R2:[45,4,'start'],R1:[50,4,'start'],DU:[-30,-8,'end'],DL:[-40,4,'end'],LS:[0,46,'middle'],RS:[0,46,'middle'],TRI:[0,-24,'middle'],CIR:[26,5,'start'],CRO:[0,36,'middle'],SQU:[-26,5,'end'],OPT:[0,-14,'middle']};
+  for(const k in off){const [dx,dy,an]=off[k],[x,y]=LNA[k],cl=c(k)==='#5a5a5a'?'#8a8a8a':c(k);o+=`<text data-k="${k}" x="${x+dx}" y="${y+dy}" text-anchor="${an}" fill="${cl}" style="font-size:10px;cursor:pointer">${lnShort(k)}</text>`}
+  return `<svg viewBox="-40 0 680 380" style="width:100%;max-height:100%">${o}</svg>`}
+const lnBt=(a,v,lab,on,extra='')=>`<button data-a="${a}" data-v="${v}" class="${on?'on':''}"${extra}>${lab}</button>`;
+const lnRow=(lab,h)=>`<div class="lnR"><span>${lab}</span><div>${h}</div></div>`;
+function lnRange(b,col){return lnRow('VALORE',`<div class="lnRg" style="--c:${col}"><label>INIZIO CORSA <b>${b.lo}</b><input type="range" min="0" max="127" value="${b.lo}" data-r="lo"></label><label>FINE CORSA <b>${b.hi}</b><input type="range" min="0" max="127" value="${b.hi}" data-r="hi"></label></div>`)}
+function lnTrk(sel){return `<div class="lnT">${[...Array(16).keys()].map(i=>lnBt('tsel',i,i+1,sel.includes(i))).join('')}</div>`}
+function lnPanel(){const k=LN.sel;
+  if(LNFIX[k]){const f=LNFIX[k];return `<div class="lnH"><span class="lnG" style="background:#9a9a9a">${f[0]}</span><div><small style="color:#9a9a9a">FISSO</small><b>${f[1]}</b></div></div><p class="hint" style="font-size:15px">${f[2]} Questo tasto non si impara.</p>`}
+  const x=lnKey(k),b=LN.map[x.n];const isP=LN.tab==='B',col=lnColor(k)==='#5a5a5a'?'#8a8a8a':lnColor(k);
+  let ty='LIBERO',nm='PAD '+(x.n+1)+' DELLA SCENA';
+  if(b&&b.t==='fx'){const e=lnLib().find(q=>q[0]===b.id);ty='EFFETTO · '+(b.m==='tk'?'TAKT':'TONE');nm=e?e[2]:b.id}
+  if(b&&b.t==='par'&&b.ps.length){const p=b.ps[0];ty='PARAMETRO · '+(p.m==='tk'?'TAKT':'TONE')+' T'+(p.tr+1);nm=parName(p.m,p.cc,p.tr)}
+  let h=`<div class="lnH"><span class="lnG" style="background:${col}">${x.g}</span><div><small style="color:${col}">${ty}</small><b>${nm}</b></div>
+   <span style="margin-left:auto;display:flex;gap:6px;align-self:flex-start">${lnBt('arm',0,LN.arm?'IMPARA ●':'IMPARA',LN.arm,LN.arm?' style="border-color:var(--red);color:var(--red);background:#000"':'')}${lnBt('del',0,'✕ TOGLI',false)}</span></div>
+   <div class="lnTabs">${lnBt('tab','A','A · EFFETTO DIGIPHONE',!isP)}${lnBt('tab','B','B · PARAMETRO TAKT / TONE',isP)}</div>`;
+  if(isP){const p=b&&b.t==='par'?b:null;
+    h+=`<div class="hint lnHint">${LN.arm?(LN.add?'GIRA UN\'ALTRA MANOPOLA SUL TAKT O SUL TONE…':'GIRA UNA MANOPOLA SUL TAKT O SUL TONE…'):'Premi IMPARA e gira una manopola sul Takt o sul Tone.'}</div>`;
+    if(!p||!p.ps.length)return h;
+    const m=p.ps[0].m;
+    h+=lnRow('MACCHINA',lnBt('pm','tk','TAKT',m==='tk')+lnBt('pm','tn','TONE',m==='tn'));
+    h+=lnRow('TRACCE',lnBt('trm','one','UNA · T'+(p.ps[0].tr+1),p.trm==='one')+lnBt('trm','all','TUTTE',p.trm==='all')+lnBt('trm','act','ATTIVA',p.trm==='act')+lnBt('trm','pick','SCEGLI…',p.trm==='pick')+(p.trm==='pick'?lnTrk(p.tsel):''));
+    h+=lnRange(p,col)+lnRow('',lnBt('inv',0,'INVERTI',p.inv)+`<span class="hint">ora: <b id="lnNow" style="color:#fff">—</b></span>`);
+    h+=lnRow('QUANDO PREMO',lnBt('pr','end','VA A FINE',p.pr==='end')+lnBt('pr','up','SALE',p.pr==='up')+lnBt('pr','step','SCATTO',p.pr==='step'));
+    h+=lnRow('QUANDO LASCIO',lnBt('rl','start','TORNA A INIZIO',p.rl==='start')+lnBt('rl','stay','RESTA',p.rl==='stay')+lnBt('rl','val','TORNA A…',p.rl==='val')+(p.rl==='val'?`<input type="number" min="0" max="127" value="${p.rv}" data-r="rv" class="lnN">`:''));
+    h+=lnRow('PREMI DI NUOVO',lnBt('ag','none','NIENTE',p.ag==='none')+lnBt('ag','tog','ALTERNA',p.ag==='tog'));
+    h+=lnRow('SALITA',[[0,'SUBITO'],[120,'120 MS'],[500,'500 MS'],[1000,'1 S']].map(([v,l])=>lnBt('rise',v,l,p.rise===v)).join(''));
+    h+=lnRow('CURVA',lnBt('cv','lin','LINEARE',p.cv==='lin')+lnBt('cv','exp','LENTA→VELOCE',p.cv==='exp')+lnBt('cv','log','VELOCE→LENTA',p.cv==='log'));
+    h+=`<div class="hint lnHint">${{end:'VA A FINE: parte da INIZIO e arriva a FINE nel tempo di SALITA.',up:'SALE: finché tieni sale piano da INIZIO verso FINE (almeno 2 secondi).',step:'SCATTO: ogni pressione fa un passo (8 passi da INIZIO a FINE, poi ricomincia). Al rilascio resta.'}[p.pr]}</div>`;
+    h+=`<div class="lnR"><span></span><div>${lnBt('add',0,'+ AGGIUNGI UN ALTRO PARAMETRO',LN.add&&LN.arm)}${p.ps.map((q,i)=>`<span class="lnChip" style="border-color:${LNCOL[q.m]}">${q.m==='tk'?'TAKT':'TONE'} T${q.tr+1} · ${parName(q.m,q.cc,q.tr)}${p.ps.length>1?` <button data-a="rmp" data-v="${i}">✕</button>`:''}</span>`).join('')}</div></div>`;
+  }else{const f=b&&b.t==='fx'?b:null,fm=f?f.m:LN.fm;
+    h+=`<div class="hint lnHint">${LN.arm?'TOCCA UN EFFETTO SUL TELEFONO…':'Tocca un effetto sul telefono con IMPARA acceso, oppure sceglilo qui.'}</div>`;
+    h+=lnRow('MACCHINA',lnBt('fm','tk','TAKT',fm==='tk')+lnBt('fm','tn','TONE',fm==='tn'));
+    h+=lnRow('EFFETTO',lnLib().filter(e=>e[1]===fm).map(e=>lnBt('fx',e[0],e[2],f&&f.id===e[0])).join(''));
+    if(!f)return h;
+    h+=lnRow('QUANDO PREMO',lnBt('md','hold','TENGO = ACCESO',f.md==='hold')+lnBt('md','tog','ALTERNA',f.md==='tog'));
+    h+=lnRow('TRACCE',lnBt('fts','sc','COME LA SCENA',f.ts==='sc')+lnBt('fts','pick','SCEGLI…',Array.isArray(f.ts))+(Array.isArray(f.ts)?lnTrk(f.ts):''));
+    h+=lnRange(f,col).replace('VALORE','INTENSITÀ');
+    ['ax','ay'].forEach(a=>{const v=f[a];h+=lnRow(a==='ax'?'ASSE X · LEVETTA':'ASSE Y · LEVETTA',lnBt(a,'sc','COME SCENA',v==='sc')+lnBt(a,'no','NESSUNO',v==='no')+lnBt(a,'fix','FISSO A…',typeof v==='number')+(typeof v==='number'?`<input type="number" min="0" max="127" value="${v}" data-r="${a}" class="lnN">`:''))});
+    h+=lnRow('FUORI SCENA',lnBt('sc',0,'FUNZIONA',!f.sc)+lnBt('sc',1,'SOLO NELLA SCENA',!!f.sc));
+  }
+  return h}
+function lnRender(){$('lnSvg').innerHTML=lnSvg();$('lnCard').innerHTML=lnPanel()}
+function lnSelect(k){if(!k)return;LN.sel=k;LN.add=false;const b=lnB(k);if(b)LN.tab=b.t==='fx'?'A':'B';LN.arm=!LNFIX[k]&&!b;if(b&&b.t==='fx')LN.fm=b.m;lnRender()}
+function lnOpen(){$('lnP').classList.add('on');telGp([9]);lnSelect(LN.sel)}
+function lnInit(){
+  $('lnB').onclick=lnOpen;$('lnX').onclick=()=>{$('lnP').classList.remove('on');LN.arm=false};
+  $('lnSvg').addEventListener('click',e=>{const t=e.target.closest('[data-k]');if(t)lnSelect(t.dataset.k)});
+  $('lnCard').addEventListener('click',e=>{const t=e.target.closest('button[data-a]');if(!t)return;const a=t.dataset.a,v=t.dataset.v,x=lnKey(LN.sel);if(!x)return;let b=LN.map[x.n];
+    const num=+v;
+    if(a==='arm'){LN.arm=!LN.arm;LN.add=false}
+    else if(a==='add'){LN.arm=true;LN.add=true}
+    else if(a==='del'){delete LN.map[x.n];LN.arm=false;lnSave()}
+    else if(a==='tab'){LN.tab=v;LN.arm=!(b&&(b.t==='fx')===(v==='A'))}
+    else if(a==='fm')LN.fm=v;
+    else if(a==='fx'){const e=lnLib().find(q=>q[0]===v);LN.map[x.n]=Object.assign(lnDefFx(v,e[1]),b&&b.t==='fx'?{md:b.md,ts:b.ts,lo:b.lo,hi:b.hi,ax:b.ax,ay:b.ay,sc:b.sc}:{});LN.arm=false;lnSave()}
+    else if(!b)return;
+    else if(a==='pm'){b.ps.forEach(q=>{if(q.m!==v){q.cc=v==='tn'?(TN_V2R[q.cc]??q.cc):(TN_R2V[q.cc]??q.cc);q.m=v}});lnSave()}
+    else if(a==='tsel'){const arr=b.t==='fx'?b.ts:b.tsel;const i=arr.indexOf(num);i<0?arr.push(num):arr.splice(i,1);arr.sort((p,q)=>p-q);lnSave()}
+    else if(a==='fts'){b.ts=v==='sc'?'sc':[];lnSave()}
+    else if(a==='ax'||a==='ay'){b[a]=v==='fix'?64:v;lnSave()}
+    else if(a==='rmp'){b.ps.splice(num,1);lnSave()}
+    else if(a==='inv'){b.inv=!b.inv;lnSave()}
+    else if(a==='sc'){b.sc=num;lnSave()}
+    else if(a==='rise'){b.rise=num;lnSave()}
+    else{b[a]=v;lnSave()}
+    lnRender()});
+  $('lnCard').addEventListener('input',e=>{const t=e.target,r=t.dataset.r;if(!r)return;const x=lnKey(LN.sel),b=x&&LN.map[x.n];if(!b)return;const v=Math.max(0,Math.min(127,Math.round(+t.value||0)));
+    if(r==='lo'){b.lo=Math.min(v,b.hi)}else if(r==='hi'){b.hi=Math.max(v,b.lo)}else b[r]=v;
+    const lb=t.parentNode.querySelector('b');if(lb)lb.textContent=b[r];lnSave()});
+  $('lnCard').addEventListener('change',()=>lnRender());
+}
+lnInit();
+setInterval(()=>{if(telOut&&telOut!==LN.tel){LN.tel=telOut;lnSendTel()}if(!telOut)LN.tel=null},2000);
 
 /* ---------- tastiera ---------- */
 addEventListener('keydown',e=>{

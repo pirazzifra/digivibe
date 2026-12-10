@@ -324,14 +324,15 @@ button,select,input{font:inherit;color:inherit}
 </div>
 <script>
 'use strict';
-const VER='v36';
+const VER='v37';
 /* ---------- memoria (stesse chiavi dell'app grande, così sul Mac si condividono) ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('dv.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dv.'+k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
 let LATCH=false;// v20: niente tasto LATCH, si tiene acceso col doppio tocco
 let PCFG=store.get('padCfg',{});// per pad: t = traccia fissa (-1 = attiva), lo/hi = gamma in %, inv = verso
 let SN=store.get('padSceneNames',['','','']);let VIB=store.get('padVib',true);
-const cfgOf=id=>{const c=Object.assign({ts:[],lo:0,hi:100,inv:false},PCFG[id]||{});if(!Array.isArray(c.ts))c.ts=[];if(c.t>=0&&!c.ts.length)c.ts=[c.t];delete c.t;return c};
+const OV={};// opzioni del tasto imparato sul Mac, solo finché il tasto tiene acceso l'effetto
+const cfgOf=id=>{const c=Object.assign({ts:[],lo:0,hi:100,inv:false},PCFG[id]||{},OV[id]||{});if(!Array.isArray(c.ts))c.ts=[];if(c.t>=0&&!c.ts.length)c.ts=[c.t];delete c.t;return c};
 const tsLab=ts=>ts.length>3?'T×'+ts.length:'T'+ts.map(i=>i+1).join('·');
 function buzz(x){if(VIB&&navigator.vibrate)try{navigator.vibrate(x)}catch(e){}}// pulsante LATCH: ogni pad toccato resta acceso
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
@@ -666,7 +667,7 @@ function startPad(p){const chs=padChs(p).filter(ch=>!muOf(p.m,ch));p.keys=new Se
   p.subs=chs.length?chs.map(ch=>mkSub(p,ch)):null;
   {const q0=p.subs?p.subs[0]:p,h=p.d.home?p.d.home(q0):[p.d.hx??0,p.d.hy??0];p.x=h[0];p.y=h[1];p.rx=rawOf(p,p.x);p.ry=rawOf(p,p.y)}
   eachSub(p,q=>p.d.start(q));padUI(p);trkUI();stateMsg()}
-function stopPad(p){if(!p.on)return;if(p.subs){p.subs.forEach(q=>{p.d.stop(q);releaseAll(q)});p.subs=null}else{p.d.stop(p);releaseAll(p)}p.on=false;p.lat=false;p.pid=null;padUI(p);trkUI();stateMsg()}
+function stopPad(p){if(!p.on)return;delete OV[p.id];p.gl=null;if(p.subs){p.subs.forEach(q=>{p.d.stop(q);releaseAll(q)});p.subs=null}else{p.d.stop(p);releaseAll(p)}p.on=false;p.lat=false;p.pid=null;padUI(p);trkUI();stateMsg()}
 
 
 /* ---------- pad accesi: disegno (animazioni a quadratini ricalcate dallo schermo del Takt, come in Digivibe) ---------- */
@@ -767,7 +768,7 @@ padsEl.addEventListener('pointerdown',ev=>{
   if(p.pid!=null)return;// un dito per pad
   e.setPointerCapture(ev.pointerId);p.pid=ev.pointerId;p.downT=performance.now();p.dx=ev.clientX;p.dy=ev.clientY;p.moved=false;
   if(p.on){anchor(p,ev);doGrab(p);padUI(p);return}
-  p.dbl=performance.now()-(p.upT||0)<320&&p.wasTap;if(p.m!==tab){tab=p.m;store.set('padTab',tab);tabUI()}startPad(p);anchor(p,ev);
+  if(LINK.on)toMac(1,p.id);p.dbl=performance.now()-(p.upT||0)<320&&p.wasTap;if(p.m!==tab){tab=p.m;store.set('padTab',tab);tabUI()}startPad(p);anchor(p,ev);
 });
 padsEl.addEventListener('pointermove',ev=>{const f=PT.get(ev.pointerId);if(f){f.x=ev.clientX;f.y=ev.clientY}
   const p=Object.values(PST).find(q=>q.pid===ev.pointerId);if(!p||!p.on)return;
@@ -784,7 +785,26 @@ padsEl.addEventListener('pointerup',up);padsEl.addEventListener('pointercancel',
    01 n su/giù = pad n della scena (□ ✕ ○ △ L1 R1 L2 R2) · 02 s x y = levetta s (0 sx, 1 dx) sugli assi del 1° o 2° effetto tenuto
    03 = resta acceso (L3) · 04 = TORNA (R3) · 05 = SALVA STATO (OPTIONS) · 06 0/1 = scena · 07 0/1 = traccia attiva */
 const GPH=[];
+/* IMPARA (10/12): il Mac manda la tabella dei tasti imparati (03 08 <json>); se il tasto n ha un effetto imparato, usa quello con le sue opzioni:
+   md hold|tog · ts 'sc' (come la scena) o tracce [0-15] · lo/hi 0-127 = intensità · ax/ay 'sc' levetta, 'no' ferma, numero = fisso · sc 1 = solo se l'effetto è nella scena */
+let GL=store.get('padGL',{});
+function toMac(k,s){const lp=LINK.port;if(!lp)return;try{lp.send([0xF0,0x7D,0x04,k,...[...s].map(c=>c.charCodeAt(0)&127),0xF7])}catch(e){}}
+function glPress(n,b,on){const p=PST[b.id];if(!p)return;
+  if(on){if(b.sc&&!pageIds().includes(b.id))return;
+    if(p.on&&b.md==='tog'&&p.gl){stopPad(p);return}
+    if(p.on||p.pid!=null)return;
+    OV[b.id]={lo:Math.round(clamp(+b.lo||0,0,127)/1.27),hi:Math.round(clamp(b.hi??127,0,127)/1.27)};if(Array.isArray(b.ts))OV[b.id].ts=b.ts.slice();
+    p.pid='gp';p.gpN=n;p.downT=performance.now();p.moved=false;p.gl=b;
+    if(p.m!==tab){tab=p.m;store.set('padTab',tab);tabUI()}startPad(p);OV[b.id]=OV[b.id]||{};
+    if(typeof b.ax==='number'||typeof b.ay==='number'){if(typeof b.ax==='number')p.x=p.rx=b.ax/127;if(typeof b.ay==='number')p.y=p.ry=b.ay/127;doMove(p)}
+    p.hx=rawOf(p,p.x);p.hy=rawOf(p,p.y);GPH.push(p);if(b.md==='tog'){p.lat=true;p.gpLat=true}padUI(p);return}
+  const i=GPH.findIndex(q=>q.gpN===n&&q.gl===b);if(i<0)return;const q=GPH.splice(i,1)[0];q.pid=null;if(!q.on)return;
+  if(q.lat){q.gpLat=false;return}
+  stopPad(q)}
 function gpIn(a){const c=a[0];
+  if(c===8){try{const o=JSON.parse(String.fromCharCode(...a.slice(1)));if(o&&typeof o==='object'){GL=o;store.set('padGL',GL)}}catch(e){}return}
+  if(c===9){toMac(2,JSON.stringify(Object.keys(LIB).map(id=>[id,LIB[id].m,LIB[id].name])).replace(/[\u0080-\uffff]/g,ch=>'\\u'+ch.charCodeAt(0).toString(16).padStart(4,'0')));return}
+  if(c===1&&GL[a[1]]&&LIB[GL[a[1]].id]){glPress(a[1],GL[a[1]],!!a[2]);return}
   if(c===1){const n=a[1];
     if(a[2]){const id=pageIds()[n],p=id&&PST[id];if(!p||p.pid!=null)return;p.pid='gp';p.gpN=n;p.downT=performance.now();p.moved=false;
       if(p.on)doGrab(p);else{if(p.m!==tab){tab=p.m;store.set('padTab',tab);tabUI()}startPad(p)}
@@ -795,7 +815,8 @@ function gpIn(a){const c=a[0];
       stopPad(p)}
     return}
   if(c===2){const p=GPH[a[1]];if(!p||!p.on)return;const sx=clamp((a[2]-64)/63,-1,1),sy=clamp((a[3]-64)/63,-1,1);
-    p.rx=sx>=0?p.hx+(1-p.hx)*sx:p.hx+p.hx*sx;p.ry=sy>=0?p.hy+(1-p.hy)*sy:p.hy+p.hy*sy;
+    const fx=p.gl&&p.gl.ax!=='sc',fy=p.gl&&p.gl.ay!=='sc';if(fx&&fy)return;
+    if(!fx)p.rx=sx>=0?p.hx+(1-p.hx)*sx:p.hx+p.hx*sx;if(!fy)p.ry=sy>=0?p.hy+(1-p.hy)*sy:p.hy+p.hy*sy;
     const cf=cfgOf(p.id);if(!p.d.k&&(cf.lo>0||cf.hi<100)){const lo=cf.lo/100,hi=cf.hi/100;p.x=lo+(hi-lo)*p.rx;p.y=lo+(hi-lo)*p.ry}else{p.x=p.rx;p.y=p.ry}
     if(sx||sy)p.moved=true;doMove(p);padUI(p);return}
   if(c===3){const h=GPH.filter(p=>p.on);if(!h.length){say('L3: TIENI PREMUTO UN EFFETTO');return}h.forEach(p=>{p.lat=true;p.gpLat=true;padUI(p)});buzz([10,40,10]);stateMsg();return}
