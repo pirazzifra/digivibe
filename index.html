@@ -187,8 +187,8 @@ body.vmx #pages{display:none}
 #moP .popIn{width:min(1100px,96vw);max-height:92vh}.moTabs{display:flex;gap:6px;flex-wrap:wrap}.moTabs button.on,#moBody button.on{background:var(--fg);color:#000}
 #moBody button{background:#000;border:1px solid #555;padding:7px 10px;font-size:11px;cursor:pointer}.moHd{display:flex;gap:10px;align-items:center}.moHd .hint{flex:1}
 .moA{background:var(--mag)!important;color:#000!important;border-color:var(--mag)!important}.moB{background:var(--green)!important;color:#000!important;border-color:var(--green)!important}
-#moList{display:flex;flex-direction:column;gap:5px}.moRow{display:grid;grid-template-columns:90px 150px 1fr 90px 34px;gap:12px;align-items:center;border:1px solid #262626;border-left:6px solid var(--c);background:#111;padding:6px 10px}
-.moTag{font-size:10px;color:var(--c)}.moRow b{font-family:'VT323';font-weight:normal;font-size:22px;color:#fff}.moV{font-family:'VT323';font-size:20px;color:#bbb;text-align:right}
+#moList{display:flex;flex-direction:column;gap:5px}.moRow{display:grid;grid-template-columns:90px 150px 1fr 230px 34px 34px;gap:12px;align-items:center;border:1px solid #262626;border-left:6px solid var(--c);background:#111;padding:6px 10px}
+.moTag{font-size:10px;color:var(--c)}.moRow b{font-family:'VT323';font-weight:normal;font-size:22px;color:#fff}.moV{font-family:'VT323';font-size:20px;color:#bbb;text-align:right;display:flex;gap:6px;align-items:center;justify-content:flex-end}.moV em{font-style:normal;color:#ff8a8a;font-size:15px}.moA2{border-color:var(--mag)!important}.moB2{border-color:var(--green)!important}
 .moTr{position:relative;height:24px;background:linear-gradient(#262626,#262626) center/100% 4px no-repeat}.moTr i{position:absolute;top:10px;height:4px;background:#555}
 .moTr u{position:absolute;top:0;width:10px;height:24px;margin-left:-5px}.moTr u.a{background:var(--mag)}.moTr u.b{background:var(--green)}.moTr s{position:absolute;top:5px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#fff}
 .moR2{display:flex;gap:10px;align-items:center}.moR2 span{font-size:12px}#moF{flex:1;accent-color:#fff}
@@ -237,7 +237,7 @@ body.vmx #pages{display:none}
  </div></div>
  <div id="hd">
   <span id="logo">DIGI MAC</span>
-  <span class="grp"><span><span class="lb">DIGITAKT</span><i class="dot" id="mDot"></i><span id="mName"></span></span><span><span class="lb">DIGITONE</span><i class="dot" id="mDot2"></i></span><span class="sep">|</span><span title="Controller (DualSense)"><span class="lb" id="padName">CONTROLLER</span><i class="dot" id="pDot"></i></span></span>
+  <span class="grp"><span><span class="lb">DIGITAKT 2</span><i class="dot" id="mDot"></i><span id="mName"></span></span><span><span class="lb">DIGITONE 2</span><i class="dot" id="mDot2"></i></span><span class="sep">|</span><span title="Controller (DualSense)"><span class="lb" id="padName">CONTROLLER</span><i class="dot" id="pDot"></i></span></span>
   <span title="Ponte audio: legge le tracce da Overbridge per i lampi e i livelli"><span class="lb">PONTE</span><i class="dot" id="bDot"></i><span id="bName"></span></span>
   <span title="DigiPhone: il telefono in USB MIDI sul Mac. Il quadratino lampeggia quando passa un messaggio"><span class="lb">DIGIPHONE</span><i class="dot" id="tDot"></i><span id="tName"></span></span>
   <span><span class="lb">BPM</span><span class="big" id="bpm">---.-</span><span class="big" id="pos" style="font-size:20px;color:var(--dim)">000:0</span><span id="run" style="color:var(--dim)">■</span></span>
@@ -254,8 +254,8 @@ body.vmx #pages{display:none}
   </div>
  </div>
  <div id="keysWrap">
-  <div class="kblk"><div class="kh"><span>DIGITAKT</span><i></i></div><div id="keys"></div></div>
-  <div class="kblk"><div class="kh"><span>DIGITONE</span><i></i></div><div id="keysTn"></div></div>
+  <div class="kblk"><div class="kh"><span>DIGITAKT 2</span><i></i></div><div id="keys"></div></div>
+  <div class="kblk"><div class="kh"><span>DIGITONE 2</span><i></i></div><div id="keysTn"></div></div>
  </div>
 </div>
 
@@ -1215,14 +1215,14 @@ function moTouch(i){const r=moR(i);r.held=true}
 function moRelease(i){const M=MO.list[i],r=moR(i);if(!M)return;r.held=false;if(M.rl!=='stay')moGo(i,0,M.rise)}
 function moValNow(p){if(p.m==='tk'){const ch=S.ch[p.tr];return ch&&S.vc[ch]?S.vc[ch][p.cc]:undefined}const ch=TN_CH[p.tr],vc=TN_R2V[p.cc];return ch&&S.vcTn[ch]?S.vcTn[ch][vc]:undefined}
 function moKnob(m,t,cc,v){if(!MO.arm||!$('moP').classList.contains('on'))return;const M=MO.list[MO.cur];if(!M)return;
-  if(!M.ps.some(p=>p.m===m&&p.tr===t&&p.cc===cc))M.ps.push({m,tr:t,cc,a:v,b:v});MO.arm=false;moSave();moRender();ok('MORPH '+(MO.cur+1)+' + '+(m==='tk'?'TAKT':'TONE')+' T'+(t+1)+' '+parName(m,cc,t))}
+  if(!M.ps.some(p=>p.m===m&&p.tr===t&&p.cc===cc)){M.ps.forEach(q=>q.sel=false);M.ps.push({m,tr:t,cc,a:v,b:v,sel:true})}MO.arm=false;moSave();moRender();ok('MORPH '+(MO.cur+1)+' + '+(m==='tk'?'TAKT':'TONE')+' T'+(t+1)+' '+parName(m,cc,t))}
 function moFader(){const r=moR(MO.cur),f=$('moF');if(f&&document.activeElement!==f)f.value=Math.round(r.pos*1000);const M=MO.list[MO.cur];if(!M)return;
   M.ps.forEach((p,j)=>{const e=document.querySelector(`#moList [data-dot="${j}"]`);if(e)e.style.left=(p.a+(p.b-p.a)*r.pos)/127*100+'%'})}
 function moRender(){const w=$('moBody');const L=MO.list;if(MO.cur>=L.length)MO.cur=Math.max(0,L.length-1);
   let h=`<div class="moTabs">${L.map((M,i)=>`<button data-a="tab" data-v="${i}" class="${i===MO.cur?'on':''}">MORPH ${i+1}</button>`).join('')}${L.length<4?'<button data-a="new">+ NUOVO</button>':''}</div>`;
   const M=L[MO.cur];if(!M){w.innerHTML=h+'<div class="hint">Nessun morph. Premi + NUOVO.</div>';return}
-  h+=`<div class="moHd"><span class="hint">Sistema il suono girando le manopole di Takt e Tone, poi CATTURA A. Cambia suono e CATTURA B. Il fader li mescola.</span><button data-a="capA" class="moA">CATTURA A</button><button data-a="capB" class="moB">CATTURA B</button></div>`;
-  h+=`<div id="moList">${M.ps.map((p,j)=>{const c=LNCOL[p.m];return `<div class="moRow" style="--c:${c}"><span class="moTag">${p.m==='tk'?'TAKT':'TONE'} T${p.tr+1}</span><b>${parName(p.m,p.cc,p.tr)}</b><span class="moTr"><i style="left:${Math.min(p.a,p.b)/127*100}%;width:${Math.abs(p.b-p.a)/127*100}%"></i><u class="a" style="left:${p.a/127*100}%"></u><u class="b" style="left:${p.b/127*100}%"></u><s data-dot="${j}" style="left:${(p.a+(p.b-p.a)*moR(MO.cur).pos)/127*100}%"></s></span><span class="moV">${p.a} → ${p.b}</span><button data-a="rm" data-v="${j}">✕</button></div>`}).join('')||'<div class="hint">Nessun parametro: premi + AGGIUNGI e gira una manopola.</div>'}</div>`;
+  h+=`<div class="moHd"><span class="hint">Aggiungi un parametro girando una manopola, poi CATTURA A e CATTURA B valgono solo per i parametri con ◉ acceso. Puoi anche scrivere inizio e fine a mano.</span><button data-a="capA" class="moA">CATTURA A</button><button data-a="capB" class="moB">CATTURA B</button></div>`;
+  h+=`<div id="moList">${M.ps.map((p,j)=>{const c=LNCOL[p.m];return `<div class="moRow" style="--c:${c}"><span class="moTag">${p.m==='tk'?'TAKT':'TONE'} T${p.tr+1}</span><b>${parName(p.m,p.cc,p.tr)}</b><span class="moTr"><i style="left:${Math.min(p.a,p.b)/127*100}%;width:${Math.abs(p.b-p.a)/127*100}%"></i><u class="a" style="left:${p.a/127*100}%"></u><u class="b" style="left:${p.b/127*100}%"></u><s data-dot="${j}" style="left:${(p.a+(p.b-p.a)*moR(MO.cur).pos)/127*100}%"></s></span><span class="moV"><input type="number" min="0" max="127" value="${p.a}" data-pa="${j}" class="lnN moA2" title="Inizio (A)"> → <input type="number" min="0" max="127" value="${p.b}" data-pb="${j}" class="lnN moB2" title="Fine (B)">${p.a===p.b?' <em title="Inizio e fine uguali: il parametro non si muove">⚠ CORSA 0</em>':''}</span><button data-a="sel" data-v="${j}" class="${p.sel!==false?'on':''}" title="Cattura A/B vale per i parametri accesi">◉</button><button data-a="rm" data-v="${j}">✕</button></div>`}).join('')||'<div class="hint">Nessun parametro: premi + AGGIUNGI e gira una manopola.</div>'}</div>`;
   h+=`<div class="moR2"><button data-a="add" class="${MO.arm?'on':''}">${MO.arm?'GIRA UNA MANOPOLA SU TAKT O TONE…':'+ AGGIUNGI PARAMETRO'}</button></div>`;
   h+=`<div class="moR2"><span>MORPH</span><span style="color:var(--mag)">A</span><input type="range" id="moF" min="0" max="1000" value="${Math.round(moR(MO.cur).pos*1000)}"><span style="color:var(--green)">B</span></div>`;
   h+=lnRow('QUANDO STACCO IL DITO',lnBt('rl','back','↩ TORNA ALLO STATO INIZIALE',M.rl==='back')+lnBt('rl','stay','⏸ RESTA DOVE LASCIO',M.rl==='stay')+lnBt('rl','ask','CHIEDI OGNI VOLTA',M.rl==='ask'));
@@ -1235,13 +1235,15 @@ function moInit(){
   $('moB').onclick=()=>{$('moP').classList.add('on');moRender()};$('moX').onclick=()=>{$('moP').classList.remove('on');MO.arm=false};
   $('moBody').addEventListener('click',e=>{const t=e.target.closest('button[data-a]');if(!t)return;const a=t.dataset.a,v=t.dataset.v,M=MO.list[MO.cur];
     if(a==='tab')MO.cur=+v;else if(a==='new'){MO.list.push({ps:[],rl:'back',rise:120,show:1});MO.cur=MO.list.length-1;MO.arm=true;moSave()}
-    else if(!M)return;else if(a==='capA'||a==='capB'){let n=0;M.ps.forEach(p=>{const x=moValNow(p);if(x!=null){p[a==='capA'?'a':'b']=x;n++}});ok('CATTURA '+(a==='capA'?'A':'B')+': '+n+' VALORI');moSave()}
+    else if(!M)return;else if(a==='sel'){const q=M.ps[+v];q.sel=q.sel===false?true:false;moSave()}
+    else if(a==='capA'||a==='capB'){let n=0;M.ps.forEach(p=>{if(p.sel===false)return;const x=moValNow(p);if(x!=null){p[a==='capA'?'a':'b']=x;n++}});ok('CATTURA '+(a==='capA'?'A':'B')+': '+n+' VALORI');moSave()}
     else if(a==='add')MO.arm=!MO.arm;else if(a==='rm'){M.ps.splice(+v,1);moSave()}
     else if(a==='rl'){M.rl=v;moSave()}else if(a==='rise'){M.rise=+v;moSave()}else if(a==='show'){M.show=+v;moSave()}
     else if(a==='del'){MO.list.splice(MO.cur,1);for(const k in LN.map){const e2=LN.map[k];e2.links=e2.links.filter(l=>l.t!=='mo'||l.i!==MO.cur).map(l=>l.t==='mo'&&l.i>MO.cur?Object.assign(l,{i:l.i-1}):l)}MO.rt.splice(MO.cur,1);MO.cur=0;lnSave();moSave()}
     moRender()});
-  $('moBody').addEventListener('input',e=>{if(e.target.id==='moF'){moTouch(MO.cur);moSet(MO.cur,+e.target.value/1000,'ui')}});
-  $('moBody').addEventListener('change',e=>{if(e.target.id==='moF')moRelease(MO.cur)});
+  $('moBody').addEventListener('input',e=>{const t=e.target,M=MO.list[MO.cur];if(M&&(t.dataset.pa!=null||t.dataset.pb!=null)){const j=+(t.dataset.pa??t.dataset.pb),q=M.ps[j];if(!q)return;const v=Math.max(0,Math.min(127,Math.round(+t.value||0)));if(t.dataset.pa!=null)q.a=v;else q.b=v;moSave();return}
+    if(e.target.id==='moF'){moTouch(MO.cur);moSet(MO.cur,+e.target.value/1000,'ui')}});
+  $('moBody').addEventListener('change',e=>{if(e.target.id==='moF')moRelease(MO.cur);else moRender()});
 }
 /* ---- disegno della scheda ---- */
 const LNA={L2:[140,32],L1:[140,56],R2:[460,32],R1:[460,56],DU:[135,128],DL:[113,150],LS:[215,225],RS:[385,225],TRI:[465,118],CIR:[497,150],CRO:[465,182],SQU:[433,150],OPT:[395,100]};
