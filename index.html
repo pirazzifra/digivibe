@@ -219,7 +219,7 @@ body.vmx #pages{display:none}
   <div style="display:flex;gap:8px"><button id="pzNew">+ SALVA COME NUOVO</button></div>
  </div></div>
  <div id="lnP" class="pop"><div class="popIn">
-  <div id="lnL"><div style="display:flex;align-items:center;gap:10px"><span style="width:12px;height:12px;background:var(--red);display:inline-block"></span><b style="font-weight:normal;font-size:16px">IMPARA · CONTROLLER</b><button id="lnX" style="margin-left:auto;font-size:12px;padding:3px 10px">FINE</button></div>
+  <div id="lnL"><div style="display:flex;align-items:center;gap:10px"><span style="width:12px;height:12px;background:var(--red);display:inline-block"></span><b style="font-weight:normal;font-size:16px">IMPARA · CONTROLLER</b><button id="lnLed" title="Luce del controller a tempo">LUCE</button><button id="lnX" style="margin-left:auto;font-size:12px;padding:3px 10px">FINE</button></div>
   <div class="hint" style="line-height:1.6">Premi un tasto sul controller (o cliccalo qui): a destra imposti cosa fa. Arancione = Takt, celeste = Tone, grigio = fisso, tratteggiato = libero (fa il pad della scena).</div>
   <div id="lnSvg"></div></div>
   <div id="lnCard"></div>
@@ -1187,7 +1187,7 @@ function lnFx(id){if(!LN.arm||!lnOpenNow())return;const e=lnLib().find(q=>q[0]==
   if(lnLinks(LN.sel).some(q=>q.t==='fx'&&q.id===id))return;lnAdd(lnDefFx(id,e[1]));ok('IMPARATO: '+x.g+' + '+e[2])}
 function onTelSx(d){const k=d[3];
   if(k===3){moSet(d[4],d[5]/127,'tel');return}
-  if(k===4){if(d[5])moTouch(d[4]);else moRelease(d[4]);return}
+  if(k===4){const r=moR(d[4]);r.phone=!!d[5];if(d[5])moTouch(d[4]);else if(!r.ctl)moRelease(d[4]);return}
   if(k===5){const M=MO.list[d[4]];if(M){M.rl=d[5]?'stay':'back';moSave();moRender()}return}
   const s=String.fromCharCode(...Array.from(d).slice(4,d.length-1));
   if(k===1)lnFx(s);else if(k===2){try{const l=JSON.parse(s);if(Array.isArray(l)){LN.lib=l;if(lnOpenNow())lnRender()}}catch(e){}}}
@@ -1220,7 +1220,12 @@ function ctlRun(x,a,sv){const L=lnLinks(x.key),was=GPV[x.key]||0;GPV[x.key]=a;co
   L.forEach(l=>{if(l.t==='fx')return;const la=sv!==undefined?dv(l,sv):a,r=rtOf(l),lw=r.wv||0;r.wv=la;const lon=la>0.5,lwo=lw>0.5;
     if(l.t==='par'){if(lin(l))lnAnalog(l,la);else if(lon!==lwo)lnPress(l,lon)}
     else if(l.t==='dj')djRun(l,x,la,lw,sv);
-    else if(l.t==='mo'){const M=MO.list[l.i];if(!M)return;if(lin(l)){if(la>0.04){moSet(l.i,la,'ctl')}else if(lw>0.04)moRelease(l.i)}else if(lon!==lwo){if(lon){moTouch(l.i);moGo(l.i,1,M.rise)}else moRelease(l.i)}}})}
+    else if(l.t==='mo'){const M=MO.list[l.i];if(!M)return;
+      if(l.cm==='jog'){/* JOG: la levetta o il grilletto SPINGE il fader e quando molli resta dov'è */
+        const d=(l.dir==='neg'?-la:(sv!==undefined&&!l.dir?sv:la))*0.03;if(Math.abs(d)>0.0005){moR(l.i).ctl=true;moTouch(l.i);moSet(l.i,moR(l.i).pos+d,'ctl')}else if(lw>0)moRelCtl(l.i,1);return}
+      if(lin(l)){if(la>0.04){moR(l.i).ctl=true;moTouch(l.i);moSet(l.i,la,'ctl')}else if(lw>0.04)moRelCtl(l.i)}else if(lon!==lwo){if(lon){moR(l.i).ctl=true;moTouch(l.i);moGo(l.i,1,M.rise)}else moRelCtl(l.i)}}})}
+/* il controller ha il suo comportamento allo stacco (grilletti e levette tornano da soli), diverso da quello del telefono */
+function moRelCtl(i,jog){const M=MO.list[i],r=moR(i);if(!M)return;r.ctl=false;if(r.phone)return;r.held=false;const m=jog?'stay':M.rc||(M.rl==='stay'?'stay':'back');if(m!=='stay')moGo(i,0,M.rise)}
 /* ---- filtri DJ: passa-basso (width giù) e passa-alto (base su), su Takt e Tone insieme, con i valori di prima che tornano ---- */
 const DJCC={tk:[26,27],tn:[27,28]};
 const lnDefDj=kind=>({t:'dj',kind,tg:'both',trm:'all',tsel:[],amt:127,md:'hold',rise:120,an:'lin'});
@@ -1252,7 +1257,7 @@ function moSave(){store.set('morphs',MO.list);moSendTel()}
 function moBind(i){const out=[];for(const k in LN.map)if(lnLinks(k).some(l=>l.t==='mo'&&l.i===i))out.push(lnKey(k).g);return out.join(' ')}
 function moTracks(M){const tk=[...new Set(M.ps.filter(p=>p.m==='tk').map(p=>p.tr+1))].sort((a,b)=>a-b),tn=[...new Set(M.ps.filter(p=>p.m==='tn').map(p=>p.tr+1))].sort((a,b)=>a-b);
   return [tk.length?'T'+tk.join(' T'):'',tn.length?'T'+tn.join(' T'):''].filter(Boolean).join(' · ')}
-function moSendTel(){telJson(11,MO.list.map((M,i)=>({i,ms:[...new Set(M.ps.map(p=>p.m))],tr:moTracks(M),rl:M.rl,b:moBind(i),p:Math.round(moR(i).pos*127),show:M.show!==0&&M.ps.length>0})))}
+function moSendTel(){telJson(11,MO.list.map((M,i)=>({i,ms:[...new Set(M.ps.map(p=>p.m))],tr:moTracks(M),rl:M.rl,n:M.name||'',sc:M.sc||null,b:moBind(i),p:Math.round(moR(i).pos*127),show:M.show!==0&&M.ps.length>0})))}
 let MOTT={},MOLS={};function moTelPos(i){if(MOTT[i])return;MOTT[i]=setTimeout(()=>{MOTT[i]=0;const v=Math.round(moR(i).pos*127);if(MOLS[i]===v)return;MOLS[i]=v;telGp([12,i,v])},30)}
 function moSet(i,pos,src){const M=MO.list[i];if(!M)return;const r=moR(i);if(src!=='anim')cancelAnimationFrame(r.raf);r.pos=Math.max(0,Math.min(1,pos));
   M.ps.forEach(p=>{const v=Math.round(p.a+(p.b-p.a)*r.pos),k=p.m+p.tr+':'+p.cc;if(r.last[k]===v)return;r.last[k]=v;sendPar(p.m,p.tr,p.cc,v)});
@@ -1267,15 +1272,18 @@ function moKnob(m,t,cc,v){if(!MO.arm||!$('moP').classList.contains('on'))return;
 function moFader(){const r=moR(MO.cur),f=$('moF');if(f&&document.activeElement!==f)f.value=Math.round(r.pos*1000);const M=MO.list[MO.cur];if(!M)return;
   M.ps.forEach((p,j)=>{const e=document.querySelector(`#moList [data-dot="${j}"]`);if(e)e.style.left=(p.a+(p.b-p.a)*r.pos)/127*100+'%'})}
 function moRender(){const w=$('moBody');const L=MO.list;if(MO.cur>=L.length)MO.cur=Math.max(0,L.length-1);
-  let h=`<div class="moTabs">${L.map((M,i)=>`<button data-a="tab" data-v="${i}" class="${i===MO.cur?'on':''}">MORPH ${i+1}</button>`).join('')}${L.length<4?'<button data-a="new">+ NUOVO</button>':''}</div>`;
+  let h=`<div class="moTabs">${L.map((M,i)=>`<button data-a="tab" data-v="${i}" class="${i===MO.cur?'on':''}" title="Doppio clic per rinominare">${(M.name||'MORPH '+(i+1)).replace(/</g,'&lt;')}</button>`).join('')}${L.length<4?'<button data-a="new">+ NUOVO</button>':''}</div>`;
   const M=L[MO.cur];if(!M){w.innerHTML=h+'<div class="hint">Nessun morph. Premi + NUOVO.</div>';return}
   h+=`<div class="moHd"><span class="hint">Aggiungi un parametro girando una manopola, poi CATTURA A e CATTURA B valgono solo per i parametri con ◉ acceso. Puoi anche scrivere inizio e fine a mano.</span><button data-a="capA" class="moA">CATTURA A</button><button data-a="capB" class="moB">CATTURA B</button></div>`;
   h+=`<div id="moList">${M.ps.map((p,j)=>{const c=LNCOL[p.m];return `<div class="moRow" style="--c:${c}"><span class="moTag">${p.m==='tk'?'TAKT':'TONE'} T${p.tr+1}</span><b>${parName(p.m,p.cc,p.tr)}</b><span class="moTr"><i style="left:${Math.min(p.a,p.b)/127*100}%;width:${Math.abs(p.b-p.a)/127*100}%"></i><u class="a" style="left:${p.a/127*100}%"></u><u class="b" style="left:${p.b/127*100}%"></u><s data-dot="${j}" style="left:${(p.a+(p.b-p.a)*moR(MO.cur).pos)/127*100}%"></s></span><span class="moV"><input type="number" min="0" max="127" value="${p.a}" data-pa="${j}" class="lnN moA2" title="Inizio (A)"> → <input type="number" min="0" max="127" value="${p.b}" data-pb="${j}" class="lnN moB2" title="Fine (B)">${p.a===p.b?' <em title="Inizio e fine uguali: il parametro non si muove">⚠ CORSA 0</em>':''}</span><button data-a="sel" data-v="${j}" class="${p.sel!==false?'on':''}" title="Cattura A/B vale per i parametri accesi">◉</button><button data-a="rm" data-v="${j}">✕</button></div>`}).join('')||'<div class="hint">Nessun parametro: premi + AGGIUNGI e gira una manopola.</div>'}</div>`;
   h+=`<div class="moR2"><button data-a="add" class="${MO.arm?'on':''}">${MO.arm?'GIRA UNA MANOPOLA SU TAKT O TONE…':'+ AGGIUNGI PARAMETRO'}</button></div>`;
   h+=`<div class="moR2"><span>MORPH</span><span style="color:var(--mag)">A</span><input type="range" id="moF" min="0" max="1000" value="${Math.round(moR(MO.cur).pos*1000)}"><span style="color:var(--green)">B</span></div>`;
-  h+=lnRow('QUANDO STACCO IL DITO',lnBt('rl','back','↩ TORNA ALLO STATO INIZIALE',M.rl==='back')+lnBt('rl','stay','⏸ RESTA DOVE LASCIO',M.rl==='stay')+lnBt('rl','ask','CHIEDI OGNI VOLTA',M.rl==='ask'));
+  h+=lnRow('NOME',`<input type="text" maxlength="14" value="${(M.name||'').replace(/"/g,'')}" placeholder="MORPH ${MO.cur+1}" data-nm="1" class="lnN" style="width:180px"><span class="hint">anche con doppio clic sulla scheda in alto</span>`);
+  h+=lnRow('TELEFONO · QUANDO STACCO IL DITO',lnBt('rl','back','↩ TORNA ALLO STATO INIZIALE',M.rl==='back')+lnBt('rl','stay','⏸ RESTA DOVE LASCIO',M.rl==='stay')+lnBt('rl','ask','CHIEDI OGNI VOLTA',M.rl==='ask'));
+  h+=lnRow('CONTROLLER · QUANDO LASCIO',lnBt('rc','back','↩ TORNA ALLO STATO INIZIALE',(M.rc||(M.rl==='stay'?'stay':'back'))==='back')+lnBt('rc','stay','⏸ RESTA DOVE LASCIO',(M.rc||(M.rl==='stay'?'stay':'back'))==='stay')+'<span class="hint">grilletti e levette tornano da sole: qui scegli cosa fa il morph</span>');
   h+=lnRow('TEMPO DI RIENTRO',[[0,'SUBITO'],[120,'120 MS'],[500,'500 MS'],[1000,'1 S'],[2000,'2 S']].map(([v,l])=>lnBt('rise',v,l,M.rise===v)).join(''));
   h+=lnRow('SUL TELEFONO',lnBt('show',1,'BARRA IN FONDO ALLA PAGINA PAD',M.show!==0)+lnBt('show',0,'NASCOSTO',M.show===0));
+  if(M.show!==0)h+=lnRow('IN QUALI SCENE',[0,1,2].map(n=>lnBt('msc',n,'SCENA '+(n+1),!M.sc||M.sc.includes(n))).join('')+'<span class="hint">togli le scene dove non serve: lì la barra non c\'è</span>');
   const bd=moBind(MO.cur);h+=lnRow('CONTROLLER',`<span class="hint">${bd?'collegato a '+bd:'nessun tasto'} · si collega da 🎮 IMPARA › + MORPH</span>`);
   h+=`<div class="moR2"><button data-a="del" style="border-color:#e55;color:#fbb">🗑 ELIMINA MORPH ${MO.cur+1}</button></div>`;
   w.innerHTML=h}
@@ -1286,10 +1294,12 @@ function moInit(){
     else if(!M)return;else if(a==='sel'){const q=M.ps[+v];q.sel=q.sel===false?true:false;moSave()}
     else if(a==='capA'||a==='capB'){let n=0;M.ps.forEach(p=>{if(p.sel===false)return;const x=moValNow(p);if(x!=null){p[a==='capA'?'a':'b']=x;n++}});ok('CATTURA '+(a==='capA'?'A':'B')+': '+n+' VALORI');moSave()}
     else if(a==='add')MO.arm=!MO.arm;else if(a==='rm'){M.ps.splice(+v,1);moSave()}
-    else if(a==='rl'){M.rl=v;moSave()}else if(a==='rise'){M.rise=+v;moSave()}else if(a==='show'){M.show=+v;moSave()}
+    else if(a==='rl'){M.rl=v;moSave()}else if(a==='rc'){M.rc=v;moSave()}
+    else if(a==='msc'){const cur=M.sc||[0,1,2],n=+v;M.sc=cur.includes(n)?cur.filter(q=>q!==n):[...cur,n].sort();if(M.sc.length>=3)M.sc=null;if(M.sc&&!M.sc.length)M.sc=[n];moSave()}else if(a==='rise'){M.rise=+v;moSave()}else if(a==='show'){M.show=+v;moSave()}
     else if(a==='del'){MO.list.splice(MO.cur,1);for(const k in LN.map){const e2=LN.map[k];e2.links=e2.links.filter(l=>l.t!=='mo'||l.i!==MO.cur).map(l=>l.t==='mo'&&l.i>MO.cur?Object.assign(l,{i:l.i-1}):l)}MO.rt.splice(MO.cur,1);MO.cur=0;lnSave();moSave()}
-    moRender()});
-  $('moBody').addEventListener('input',e=>{const t=e.target,M=MO.list[MO.cur];if(M&&(t.dataset.pa!=null||t.dataset.pb!=null)){const j=+(t.dataset.pa??t.dataset.pb),q=M.ps[j];if(!q)return;const v=Math.max(0,Math.min(127,Math.round(+t.value||0)));if(t.dataset.pa!=null)q.a=v;else q.b=v;moSave();return}
+    moRender();if(a==='tab'&&e.detail>=2){const i=$('moBody').querySelector('[data-nm]');if(i){i.focus();i.select()}}});
+  $('moBody').addEventListener('dblclick',e=>{const t=e.target.closest('button[data-a=tab]');if(!t)return;MO.cur=+t.dataset.v;moRender();const i=$('moBody').querySelector('[data-nm]');if(i){i.focus();i.select()}});
+  $('moBody').addEventListener('input',e=>{const t=e.target,M=MO.list[MO.cur];if(M&&t.dataset.nm){M.name=t.value.slice(0,14)||undefined;moSave();return}if(M&&(t.dataset.pa!=null||t.dataset.pb!=null)){const j=+(t.dataset.pa??t.dataset.pb),q=M.ps[j];if(!q)return;const v=Math.max(0,Math.min(127,Math.round(+t.value||0)));if(t.dataset.pa!=null)q.a=v;else q.b=v;moSave();return}
     if(e.target.id==='moF'){moTouch(MO.cur);moSet(MO.cur,+e.target.value/1000,'ui')}});
   $('moBody').addEventListener('change',e=>{if(e.target.id==='moF')moRelease(MO.cur);else moRender()});
 }
@@ -1342,7 +1352,7 @@ function lnOpts(x,l){const col=lcol(l);let h='';
     h+=lnRow('QUANDO LASCIO',lnBt('rl','start','TORNA A INIZIO',l.rl==='start')+lnBt('rl','stay','RESTA',l.rl==='stay')+lnBt('rl','val','TORNA A…',l.rl==='val')+(l.rl==='val'?`<input type="number" min="0" max="127" value="${l.rv}" data-r="rv" class="lnN">`:''));
     h+=lnRow('SALITA',[[0,'SUBITO'],[120,'120 MS'],[500,'500 MS'],[1000,'1 S']].map(([v,lb])=>lnBt('rise',v,lb,l.rise===v)).join(''));
     h+=lnRow('CURVA',lnBt('cv','lin','LINEARE',l.cv==='lin')+lnBt('cv','exp','LENTA→VELOCE',l.cv==='exp')+lnBt('cv','log','VELOCE→LENTA',l.cv==='log'))}
-  else{const M=MO.list[l.i];h+=lnRow('MORPH',`<span class="hint">${M?M.ps.length+' parametri · '+(moTracks(M)||'—')+' · '+(M.rl==='stay'?'resta':'torna')+' allo stacco':'non c\'è più'}</span>`+lnBt('openMo',l.i,'APRI MORPH',false))+anRow+(x.an?'':`<div class="hint lnHint">Tasto a scatto: premuto va a B, lasciato fa come scelto nel morph.</div>`)}
+  else{const M=MO.list[l.i];h+=lnRow('COME MUOVE',lnBt('cm','abs','SEGUE (A→B COME LA LEVETTA)',l.cm!=='jog')+lnBt('cm','jog','JOG · SPINGE E RESTA DOVE LASCI',l.cm==='jog'));h+=lnRow('MORPH',`<span class="hint">${M?M.ps.length+' parametri · '+(moTracks(M)||'—')+' · '+(M.rl==='stay'?'resta':'torna')+' allo stacco':'non c\'è più'}</span>`+lnBt('openMo',l.i,'APRI MORPH',false))+anRow+(x.an?'':`<div class="hint lnHint">Tasto a scatto: premuto va a B, lasciato fa come scelto nel morph.</div>`)}
   return `<div class="lnOpt">${h}${dirRow}</div>`}
 function lnPanel(){const selK=(lnKey(LN.sel)||{}).k||LN.sel;
   if(LNFIX[selK]){const f=LNFIX[selK];return `<div class="lnH"><span class="lnG" style="background:#9a9a9a">${f[0]}</span><div><small style="color:#9a9a9a">FISSO</small><b>${f[1]}</b></div></div><p class="hint" style="font-size:15px">${f[2]} Questo tasto non si impara.</p>`}
@@ -1365,6 +1375,7 @@ function lnRender(){$('lnSvg').innerHTML=lnSvg();$('lnCard').innerHTML=lnPanel()
 function lnSelect(k){if(!k)return;if(lnKey(k)||LNFIX[k])LN.sel=k;else{const ks=keysOf(k);if(!ks.length)return;LN.sel=ks.includes(LN.sel)?LN.sel:ks[0]}LN.li=0;LN.pick=null;LN.arm=!LNFIX[LN.sel]&&!lnLinks(LN.sel).length;lnRender()}
 function lnOpen(){$('lnP').classList.add('on');telGp([9]);lnSelect(LN.sel)}
 function lnInit(){
+  const lg=()=>{$('lnLed').textContent='LUCE '+(LED.on?'●':'○');$('lnLed').style.opacity=LED.on?1:.5};lg();$('lnLed').onclick=()=>{LED.on=!LED.on;store.set('ledOn',LED.on);lg()};
   $('lnB').onclick=lnOpen;$('lnX').onclick=()=>{$('lnP').classList.remove('on');LN.arm=false;LN.pick=null};
   $('lnSvg').addEventListener('click',e=>{const t=e.target.closest('[data-k]');if(t){LN.dir='';lnSelect(t.dataset.k)}});
   $('lnCard').addEventListener('click',e=>{const row=e.target.closest('.lnL');const t=e.target.closest('button[data-a]');

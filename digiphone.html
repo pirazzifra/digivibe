@@ -649,7 +649,7 @@ function layoutPads(ids){const els=[...padsEl.querySelectorAll('.pad[data-id]')]
   const rows=[[]];let used=0;w.forEach((x,i)=>{if(used+x>cols){rows.push([]);used=0}rows[rows.length-1].push([i,x]);used+=x});
   rows.forEach((r,ri)=>{const sp=r.reduce((a,q)=>a+q[1],0);r[r.length-1][1]+=cols-sp;let c=1;r.forEach(([i,x])=>{els[i].style.gridColumn=c+' / span '+x;els[i].style.gridRow=String(ri+1);c+=x})});
   padsEl.style.gridTemplateColumns=`repeat(${cols},1fr)`;padsEl.style.gridTemplateRows=`repeat(${rows.length},1fr)`;padsEl.classList.toggle('many',rows.length*cols>8)}
-function renderPads(){store.set('padScene',scene);const ids=pageIds().slice(0,MAXS);
+function renderPads(){store.set('padScene',scene);try{moUI()}catch(e){}const ids=pageIds().slice(0,MAXS);
   padsEl.innerHTML=ids.map(id=>{const d=LIB[id];return `<div class="pad" data-id="${id}" style="--c:${MC[d.m].col}"><span class="sg">${sgOf(id)}</span>${cfgOf(id).ts.length?`<span class="bt">${tsLab(cfgOf(id).ts)}</span>`:""}<span class="nm">${d.name}</span><span class="lk">TENUTO</span><canvas></canvas></div>`}).join('')||'<div class="pad empty">SCENA VUOTA · AGGIUNGI EFFETTI DALL\'INGRANAGGIO</div>';
   layoutPads(ids);btsUI();
   ids.forEach(id=>padUI(PST[id]));padsOff();
@@ -804,9 +804,9 @@ const glOf=n=>{const v=GL[n];return (Array.isArray(v)?v:v?[v]:[]).filter(b=>b&&L
 let MOS=store.get('padMorph',[]);const MOD={i:-1,asked:{}};
 function toMacB(...b){const lp=LINK.port;if(!lp)return;try{lp.send([0xF0,0x7D,0x04,...b.map(x=>x&127),0xF7])}catch(e){}}
 function moPos(m){const e=document.querySelector(`#mob .mb[data-i="${m.i}"]`);if(!e)return;const f=m.p/127*100;e.querySelector('u').style.width=f+'%';e.querySelector('s').style.left=f+'%'}
-function moUI(){const el=$('mob');const l=LINK.on?MOS.filter(m=>m.show):[];
+function moUI(){const el=$('mob');const l=LINK.on?MOS.filter(m=>m.show&&(!m.sc||m.sc.includes(scene))):[];
   el.innerHTML=l.map(m=>{const cl=m.ms.length>1?'both':m.ms[0]||'tk';const f=m.p/127*100;
-    return `<div class="mb ${cl}" data-i="${m.i}"><span class="tr">${m.tr||'—'}</span><span class="ab a">A</span><span class="fd"><i></i><u style="width:${f}%"></u><s style="left:${f}%"></s></span><span class="ab b">B</span><span class="md">${m.rl==='stay'?'⏸':'↩'}<small>${m.b||''}</small></span></div>`}).join('');}
+    return `<div class="mb ${cl}" data-i="${m.i}"><span class="tr">${m.n?m.n+(m.tr?' · '+m.tr:''):(m.tr||'—')}</span><span class="ab a">A</span><span class="fd"><i></i><u style="width:${f}%"></u><s style="left:${f}%"></s></span><span class="ab b">B</span><span class="md">${m.rl==='stay'?'⏸':'↩'}<small>${m.b||''}</small></span></div>`}).join('');}
 function moFromX(e,ev){const r=e.querySelector('.fd').getBoundingClientRect();return Math.round(clamp((ev.clientX-r.left)/r.width,0,1)*127)}
 $('mob').addEventListener('pointerdown',ev=>{const e=ev.target.closest('.mb');if(!e)return;ev.preventDefault();const i=+e.dataset.i,m=MOS.find(q=>q.i===i);if(!m)return;
   const ab=ev.target.closest('.ask button');if(ab){m.rl=ab.dataset.v;MOD.asked[i]=1;toMacB(5,i,m.rl==='stay'?1:0);moUI();return}
