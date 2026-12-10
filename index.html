@@ -1074,7 +1074,8 @@ function setV(ch,cc,v){(S.vc[ch]||(S.vc[ch]={}))[cc]=v}
 const TP={dev:null};
 async function tpOpen(d){try{if(!d.opened)await d.open();TP.dev=d;micLed(S.solo>=0)}catch(e){}}
 async function tpAsk(){if(!navigator.hid)return;try{const ds=await navigator.hid.requestDevice({filters:[{vendorId:0x054C}]});if(ds&&ds[0])tpOpen(ds[0])}catch(e){}}
-async function tpInit(){if(!navigator.hid)return;try{const d=(await navigator.hid.getDevices()).find(x=>x.vendorId===0x054C);if(d)tpOpen(d);else tpAsk()}catch(e){}}
+/* 10/12: nell'app Mac (Electron) aprire il DualSense in WebHID può togliere il controller alla Gamepad API: lì niente led del microfono */
+async function tpInit(){if(!navigator.hid||/Electron/i.test(navigator.userAgent))return;try{const d=(await navigator.hid.getDevices()).find(x=>x.vendorId===0x054C);if(d)tpOpen(d);else tpAsk()}catch(e){}}
 /* led del microfono acceso quando c'è un solo (solo via USB) */
 function micLed(on){const d=TP.dev;if(!d||!d.opened)return;try{const r=new Uint8Array(47);r[1]=1;r[8]=on?1:0;d.sendReport(2,r).catch(()=>{})}catch(e){}}
 const GP={prev:[],on:null,rep:{},st:[[64,64],[64,64]]};
