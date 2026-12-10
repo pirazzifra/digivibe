@@ -1087,14 +1087,18 @@ function padRepeat(i,on,d){const r=GP.rep;const n=performance.now();
   if(!r[i]){r[i]={t0:n,next:n+350};stepHand(d);telGp([7,d>0?1:0]);return}
   if(n>=r[i].next){stepHand(d);telGp([7,d>0?1:0]);const k=Math.min(1,(n-r[i].t0-350)/1500);r[i].next=n+160-115*k}}
 function muteHand(){const t=S.hand;if(!S.ch[t]){ok('T'+(t+1)+' senza canale: niente mute');return}setGM(t,!S.gm[t],true);ok((S.gm[t]?'MUTE ':'TOLTO MUTE ')+'T'+(t+1))}
-function pollPad(){
+/* il giro del controller non deve fermarsi mai: un errore va mostrato a schermo e il giro continua */
+let PADERR='';function pollPad(){try{pollPad0()}catch(e){const m=String(e&&e.message||e);if(m!==PADERR){PADERR=m;warn('pad','ERRORE CONTROLLER: '+m+' · manda una foto di questa riga')}}requestAnimationFrame(pollPad)}
+addEventListener('error',e=>{try{warn('js','ERRORE: '+e.message+' (riga '+e.lineno+')')}catch(x){}});
+addEventListener('gamepadconnected',e=>ok('CONTROLLER VISTO: '+e.gamepad.id));
+function pollPad0(){
   const pads=navigator.getGamepads?navigator.getGamepads():[];const p=[...pads].find(x=>x);
   if(p){
     const b=p.buttons.map(x=>x.value),pr=GP.prev,pressed=i=>(b[i]||0)>0.5,down=i=>pressed(i)&&!((pr[i]||0)>0.5);
     if($('lnP').classList.contains('on')){/* IMPARA aperto: i comandi scelgono, non suonano */
       LNK.forEach(x=>{if(x.n<8){if(down(x.bi))lnSelect(x.key)}else{const v=axv(p,x),o=GPV['sel'+x.key]||0;GPV['sel'+x.key]=v;if(v>0.7&&o<=0.7&&x.key!==LN.sel)lnSelect(x.key)}});
       if(down(12)||down(13))lnSelect('DU');if(down(14)||down(15))lnSelect('DL');if(down(9))lnSelect('OPT');
-      GP.prev=b;requestAnimationFrame(pollPad);return}
+      GP.prev=b;return}
     padRepeat(14,pressed(14),-1);padRepeat(15,pressed(15),1);if(down(12))telGp([6,0]);if(down(13))telGp([6,1]);
     LNK.forEach(x=>{if(x.n<8)ctlRun(x,b[x.bi]||0)});
     if(down(10))telGp([3]);if(down(11))telGp([4]);if(down(9))telGp([5]);
@@ -1103,7 +1107,6 @@ function pollPad(){
     GP.prev=b;
   }
   const on=!!p;if(on!==GP.on){GP.on=on;$('pDot').className='dot'+(on?' ok':'');$('padName').textContent=on&&/054c|dualsense|wireless controller/i.test(p.id)?'DUALSENSE':'CONTROLLER';$('padName').title=on?p.id:''}
-  requestAnimationFrame(pollPad);
 }
 
 /* ---------- IMPARA (10/12): ogni comando del controller (tasti, grilletti, assi delle levette) ha uno o più collegamenti ----------
