@@ -1074,8 +1074,28 @@ function setV(ch,cc,v){(S.vc[ch]||(S.vc[ch]={}))[cc]=v}
 const TP={dev:null};
 async function tpOpen(d){try{if(!d.opened)await d.open();TP.dev=d;micLed(S.solo>=0)}catch(e){}}
 async function tpAsk(){if(!navigator.hid)return;try{const ds=await navigator.hid.requestDevice({filters:[{vendorId:0x054C}]});if(ds&&ds[0])tpOpen(ds[0])}catch(e){}}
-/* 10/12: nell'app Mac (Electron) aprire il DualSense in WebHID può togliere il controller alla Gamepad API: lì niente led del microfono */
-async function tpInit(){if(!navigator.hid||/Electron/i.test(navigator.userAgent))return;try{const d=(await navigator.hid.getDevices()).find(x=>x.vendorId===0x054C);if(d)tpOpen(d);else tpAsk()}catch(e){}}
+/* 10/12: nell'app Mac (Electron) la Gamepad API non vede il DualSense in Bluetooth (in Chrome sì).
+   Lì lo leggiamo direttamente in WebHID: report 0x01 (USB, o Bluetooth semplice) e 0x31 (Bluetooth completo) → un "gamepad" con la mappa standard */
+const ELECTRON=/Electron/i.test(navigator.userAgent);
+const HP={dev:null,gp:null,t:0};
+function hpParse(e){const d=e.data,id=e.reportId;let o,simple=false;
+  if(id===0x31)o=1;else if(id===0x01){o=0;simple=d.byteLength<20}else return;
+  const u=i=>d.getUint8(o+i);let lx,ly,rx,ry,l2,r2,b0,b1,b2;
+  if(simple&&d.byteLength>=9){lx=u(0);ly=u(1);rx=u(2);ry=u(3);b0=u(4);b1=u(5);b2=u(6);l2=u(7);r2=u(8)}
+  else{if(d.byteLength<o+10)return;lx=u(0);ly=u(1);rx=u(2);ry=u(3);l2=u(4);r2=u(5);b0=u(7);b1=u(8);b2=u(9)}
+  const hat=b0&15,B=v=>({value:v,pressed:v>0.5}),bt=(x,n)=>(x>>n)&1;
+  const up=hat===7||hat===0||hat===1,rt=hat>=1&&hat<=3,dn=hat>=3&&hat<=5,lt=hat>=5&&hat<=7;
+  const bs=[bt(b0,5),bt(b0,6),bt(b0,4),bt(b0,7),bt(b1,0),bt(b1,1),l2/255,r2/255,bt(b1,4),bt(b1,5),bt(b1,6),bt(b1,7),+up,+dn,+lt,+rt,bt(b2,0)].map(B);
+  const ax=v=>(v-128)/128;HP.gp={id:'DualSense (054c) HID',connected:true,mapping:'standard',buttons:bs,axes:[ax(lx),ax(ly),ax(rx),ax(ry)]};HP.t=performance.now()}
+async function hpOpen(d){try{if(!d.opened)await d.open();HP.dev=d;TP.dev=d;d.oninputreport=hpParse;
+  try{await d.receiveFeatureReport(0x05)}catch(x){}/* in Bluetooth chiede la calibrazione: il controller passa ai report completi 0x31 */
+  ok('CONTROLLER VISTO (HID): '+d.productName)}catch(e){warn('pad','DUALSENSE: NON RIESCO AD APRIRLO ('+(e.message||e)+')')}}
+async function hpFind(ask){if(!navigator.hid||HP.dev)return;try{let d=(await navigator.hid.getDevices()).find(x=>x.vendorId===0x054C);
+  if(!d&&ask){const ds=await navigator.hid.requestDevice({filters:[{vendorId:0x054C}]});d=ds&&ds[0]}if(d)hpOpen(d)}catch(e){}}
+const hpPad=()=>HP.gp&&performance.now()-HP.t<2000?HP.gp:null;
+if(ELECTRON&&navigator.hid){navigator.hid.addEventListener('connect',e=>{if(e.device.vendorId===0x054C)hpOpen(e.device)});navigator.hid.addEventListener('disconnect',e=>{if(e.device===HP.dev){HP.dev=null;HP.gp=null}});
+  hpFind(false);const g=()=>{if(!HP.dev)hpFind(true)};addEventListener('pointerdown',g);addEventListener('keydown',g);setInterval(()=>hpFind(false),3000)}
+async function tpInit(){if(!navigator.hid||ELECTRON)return;try{const d=(await navigator.hid.getDevices()).find(x=>x.vendorId===0x054C);if(d)tpOpen(d);else tpAsk()}catch(e){}}
 /* led del microfono acceso quando c'è un solo (solo via USB) */
 function micLed(on){const d=TP.dev;if(!d||!d.opened)return;try{const r=new Uint8Array(47);r[1]=1;r[8]=on?1:0;d.sendReport(2,r).catch(()=>{})}catch(e){}}
 const GP={prev:[],on:null,rep:{},st:[[64,64],[64,64]]};
@@ -1093,7 +1113,7 @@ let PADERR='';function pollPad(){try{pollPad0()}catch(e){const m=String(e&&e.mes
 addEventListener('error',e=>{try{warn('js','ERRORE: '+e.message+' (riga '+e.lineno+')')}catch(x){}});
 addEventListener('gamepadconnected',e=>ok('CONTROLLER VISTO: '+e.gamepad.id));
 function pollPad0(){
-  const pads=navigator.getGamepads?navigator.getGamepads():[];const p=[...pads].find(x=>x);
+  const pads=navigator.getGamepads?navigator.getGamepads():[];const p=[...pads].find(x=>x)||hpPad();
   if(p){
     const b=p.buttons.map(x=>x.value),pr=GP.prev,pressed=i=>(b[i]||0)>0.5,down=i=>pressed(i)&&!((pr[i]||0)>0.5);
     if($('lnP').classList.contains('on')){/* IMPARA aperto: i comandi scelgono, non suonano */
