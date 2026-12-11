@@ -1158,7 +1158,7 @@ const LNK=[{k:'SQU',key:'0',bi:2,n:0,g:'□'},{k:'CRO',key:'1',bi:0,n:1,g:'✕'}
   {k:'TPC',key:'TPC',bi:17,n:20,g:'CLIC',tp:1},{k:'TPL',key:'TPL',bi:18,n:16,g:'◀',tp:1,an:1},{k:'TPR',key:'TPR',bi:19,n:17,g:'▶',tp:1,an:1},{k:'TPU',key:'TPU',bi:20,n:18,g:'▲',tp:1,an:1},{k:'TPD',key:'TPD',bi:21,n:19,g:'▼',tp:1,an:1},
   {k:'LS',key:'LSX',ax:0,n:8,g:'LS ↔',an:1},{k:'LS',key:'LSY',ax:1,n:9,g:'LS ↕',an:1,inv:1},{k:'RS',key:'RSX',ax:2,n:10,g:'RS ↔',an:1},{k:'RS',key:'RSY',ax:3,n:11,g:'RS ↕',an:1,inv:1}];
 const LNFIX={OPT:['OPT','SALVA','OPTIONS: SALVA STATO sul telefono.']};
-const LNCOL={tk:'#ff8a1f',tn:'#4fc3ff',mo:'#b57bff',dj:'#c6ff3a'};
+const LNCOL={tk:'#ff8a1f',tn:'#4fc3ff',mo:'#b57bff',dj:'#c6ff3a',both:'#c8ff2a'};
 const lcol=l=>l.t==='mo'?LNCOL.mo:l.t==='dj'?LNCOL.dj:LNCOL[l.m];
 const LNLIB0=[['kbit','tk','BIT REDUCTION'],['ksrr','tk','SAMPLE RATE'],['kovr','tk','OVERDRIVE'],['kdel','tk','MANDATA DELAY'],['krev','tk','MANDATA RIVERB.'],['tbit','tn','BIT REDUCTION'],['tsrr','tn','SAMPLE RATE'],['tovr','tn','OVERDRIVE'],['tchr','tn','MANDATA CHORUS'],['tdel','tn','MANDATA DELAY'],['trev','tn','MANDATA RIVERB.']];
 const LN={map:(()=>{const m=store.get('learn',{}),o={};for(const k in m){const v=m[k];if(!v)continue;if(Array.isArray(v.links))o[k]=v;else if(v.t==='fx')o[k]={links:[v]};else if(v.t==='par')o[k]={links:(v.ps||[]).map(p=>Object.assign({},v,{t:'par',m:p.m,tr:p.tr,cc:p.cc,ps:undefined}))}}return o})(),
@@ -1362,12 +1362,12 @@ function lnPanel(){const selK=(lnKey(LN.sel)||{}).k||LN.sel;
    <span style="margin-left:auto;display:flex;gap:6px;align-self:flex-start">${lnBt('arm',0,LN.arm?'IMPARA ●':'IMPARA',LN.arm,LN.arm?' style="border-color:var(--red);color:var(--red);background:#000"':'')}${L.length?lnBt('delAll',0,'✕ TOGLI TUTTI',false):''}</span></div>`;
   if(x.k==='LS'||x.k==='RS')h+=lnRow('ASSE',LNK.filter(q=>q.k===x.k).map(q=>lnBt('axis',q.key,q.g.split(' ')[1]+(lnLinks(q.key).length?' · '+lnLinks(q.key).length:''),q.key===LN.sel)).join(''));
   h+=`<div class="hint lnHint">${LN.arm?'IN ASCOLTO: tocca un effetto sul telefono o gira una manopola su Takt o Tone. Ogni cosa si AGGIUNGE.':'Premi IMPARA, poi tocca un effetto sul telefono o gira una manopola: si aggiunge ai collegamenti. ✕ toglie solo quello.'}</div>`;
-  L.forEach((l,i)=>{const c=lcol(l);const tag=l.t==='dj'?'FILTRO DJ':l.t==='fx'?'EFFETTO · '+(l.m==='tk'?'TAKT':'TONE'):l.t==='par'?'PARAMETRO · '+(l.m==='tk'?'TAKT':'TONE')+' T'+(l.tr+1):'MORPH';
+  L.forEach((l,i)=>{const c=lcol(l);const tag=l.t==='dj'?'FILTRO DJ':l.t==='fx'?'EFFETTO · '+(l.m==='tk'?'TAKT':l.m==='tn'?'TONE':'TAKT+TONE'):l.t==='par'?'PARAMETRO · '+(l.m==='tk'?'TAKT':'TONE')+' T'+(l.tr+1):'MORPH';
     const sub=l.t==='fx'?(l.md==='tog'?'ALTERNA':'TENGO = ACCESO')+' · '+(Array.isArray(l.ts)?(l.ts.length?'T'+l.ts.map(t=>t+1).join(' T'):'SCEGLI'):'COME LA SCENA'):l.t==='dj'?({all:'TUTTE LE TRACCE',act:'TRACCIA ATTIVA',pick:l.tsel.length?'T'+l.tsel.map(t=>t+1).join(' T'):'SCEGLI'}[l.trm])+(l.dir?' · SOLO '+(l.dir==='neg'?'SX/GIÙ':'DX/SU'):''):l.t==='par'?l.lo+' → '+l.hi+' · '+({start:'TORNA',stay:'RESTA',val:'TORNA A '+l.rv}[l.rl]):(MO.list[l.i]?moTracks(MO.list[l.i]):'');
     h+=`<div class="lnL${i===LN.li?' on':''}" data-li="${i}" style="--c:${c}"><div><small>${tag}</small><b>${lnLinkName(l)}</b></div><span>${sub}</span><button data-a="rmL" data-v="${i}" aria-label="Togli">✕</button></div>`;
     if(i===LN.li)h+=lnOpts(x,l)});
   h+=`<div class="lnR" style="grid-template-columns:1fr"><div>${lnBt('pick','fx','+ EFFETTO',LN.pick==='fx')}${lnBt('arm',0,'+ PARAMETRO (GIRA UNA MANOPOLA)',LN.arm)}${lnBt('pick','mo','+ MORPH',LN.pick==='mo')}${lnBt('pick','dj','+ FILTRO DJ',LN.pick==='dj')}</div></div>`;
-  if(LN.pick==='fx')h+=lnRow('EFFETTO',lnLib().map(e=>`<button data-a="addFx" data-v="${e[0]}" style="border-color:${LNCOL[e[1]]}">${e[1]==='tk'?'TAKT':'TONE'} · ${e[2]}</button>`).join(''));
+  if(LN.pick==='fx')h+=lnRow('EFFETTO',lnLib().map(e=>`<button data-a="addFx" data-v="${e[0]}" style="border-color:${LNCOL[e[1]]}">${e[1]==='tk'?'TAKT':e[1]==='tn'?'TONE':'TAKT+TONE'} · ${e[2]}</button>`).join(''));
   if(LN.pick==='dj')h+=lnRow('FILTRO DJ',lnBt('addDj','lp','PASSA-BASSO',false)+lnBt('addDj','hp','PASSA-ALTO',false)+lnBt('addDj','dj','DJ · SX BASSO · DX ALTO',false));
   if(LN.pick==='mo')h+=lnRow('MORPH',MO.list.length?MO.list.map((M,i)=>`<button data-a="addMo" data-v="${i}">MORPH ${i+1} · ${moTracks(M)||'vuoto'}</button>`).join(''):'<span class="hint">Nessun morph: crealo dal tasto MORPH in alto.</span>');
   return h}

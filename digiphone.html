@@ -613,16 +613,19 @@ tfx('fgat','GATER','GAT',{ret:6,lanes:[{k:'lvl',mul:.12,f:x=>sm(0,.12,x)*(((x/.0
 tfx('ftrm','TREMOLO','TRM',{ret:6,lanes:[{k:'lvl',mul:.45,f:x=>sm(0,.2,x)*Math.abs(((x*8)%1)*2-1)}]});
 tfx('fwob','WOBBLE','WOB',{ret:12,lanes:[{k:'lpf',to:30,f:x=>sm(0,.3,x)*(.5+.5*SINE(x,2))}]});
 tfx('fapn','AUTOPAN','APN',{ret:12,lanes:[{k:'pan',to:127,f:x=>sm(0,.3,x)*SINE(x,4)}]});
-{const TFIDS=[['fris','fdrp','ftel','fsot'],['fdub','fwas','ffrz','ftap'],['fgat','ftrm','fwob','fapn']];
- if(store.get('padTfxV',0)<1){store.set('padTfxV',1);const cur=store.get('padScenes',null);if(Array.isArray(cur)&&cur.length===3){TFIDS.forEach((ids,i)=>{cur[i]=(cur[i]||[]);ids.forEach(id=>{if(!cur[i].includes(id)&&cur[i].length<11)cur[i].push(id)})});store.set('padScenes',cur)}}}
 
 const DEFSCN_OLD=[['rpt','rol','cru','was','gat','tap','flt','del'],['nflt','ndel','nwas','ncru','ngat','ntap','nmod','ndrv'],['kbit','krev','kdel','kfrq','tvol','tpan','tmw','tpb']];
 const DEFSCN=[['kbit','ksrr','kdel','krev','kovr'],['tbit','tsrr','tovr','tchr','tdel','trev'],['kbit','ksrr','kdel','krev','kovr','tbit','tsrr','tovr','tchr','tdel','trev']];
 const MAXS=11;// + il pad back to state// riquadri al massimo per scena
-[['fris','fdrp','ftel','fsot'],['fdub','fwas','ffrz','ftap'],['fgat','ftrm','fwob','fapn']].forEach((ids,i)=>ids.forEach(id=>{if(DEFSCN[i].length<11&&!DEFSCN[i].includes(id))DEFSCN[i].push(id)}));
 let SCN=(()=>{if(store.get('padLibV',0)<29){store.set('padLibV',29);store.set('padScenes',null)}const v=store.get('padScenes',null);if(Array.isArray(v)&&v.length===3)return v.map(a=>(a||[]).filter(id=>LIB[id]).slice(0,MAXS));
   const o=store.get('padOrder',null);if(Array.isArray(o)){const l=o.filter(id=>LIB[id]);return [0,1,2].map(i=>{const a=l.slice(i*12,i*12+12);return a.length?a:DEFSCN[i].slice()})}
   return DEFSCN.map(a=>a.slice())})();
+/* v39: ogni effetto nuovo della libreria compare da solo nella prima scena con posto (poi lo sposti dall'ingranaggio) e c'è un avviso */
+const NEWFX=(()=>{const base=['kbit','ksrr','kdel','krev','kovr','tbit','tsrr','tdel','trev','tovr','tchr'];let seen=store.get('padSeen',null);if(!seen){seen=base.slice();store.set('padSeen',seen)}
+  const nw=Object.keys(LIB).filter(id=>!seen.includes(id));if(!nw.length)return [];
+  nw.forEach(id=>{if(SCN.some(a=>a.includes(id)))return;const sc=[0,1,2].map(i=>[SCN[i].length,i]).sort((x,y)=>x[0]-y[0]).find(([n])=>n<MAXS);if(sc)SCN[sc[1]].push(id)});
+  store.set('padSeen',seen.concat(nw));store.set('padScenes',SCN);return nw})();
+if(NEWFX.length)setTimeout(()=>{try{say('NUOVI EFFETTI: '+NEWFX.map(id=>LIB[id].name).join(' · '))}catch(e){}},1800);
 let scene=clamp(store.get('padScene',0),0,2);
 const LAND=matchMedia('(orientation:landscape)');
 function placeBts(){const b=$('bts');if(LAND.matches)$('top').insertBefore(b,$('scn'));else $('low').appendChild(b)}
@@ -885,7 +888,7 @@ function gpIn(a){const c=a[0];
   if(c===10){glOf(a[1]).forEach(b=>{if(!b.an)return;const p=PST[b.id];if(!p||!p.on||p.gl!==b)return;const o=OV[b.id]||{lo:0,hi:100};p.y=p.ry=clamp((o.lo+(o.hi-o.lo)*a[2]/127)/100,0,1);p.moved=true;doMove(p);padUI(p)});return}
   if(c===11){try{const l=JSON.parse(String.fromCharCode(...a.slice(1)));if(Array.isArray(l)){MOS=l;store.set('padMorph',MOS);moUI()}}catch(e){}return}
   if(c===12){const m=MOS.find(q=>q.i===a[1]);if(m&&MOD.i!==a[1]){m.p=a[2];moPos(m)}return}
-  if(c===9){toMac(2,JSON.stringify(Object.keys(LIB).map(id=>[id,LIB[id].m,LIB[id].name])).replace(/[\u0080-\uffff]/g,ch=>'\\u'+ch.charCodeAt(0).toString(16).padStart(4,'0')));return}
+  if(c===9){toMac(2,JSON.stringify(Object.keys(LIB).map(id=>[id,LIB[id].both?'both':LIB[id].m,LIB[id].name])).replace(/[\u0080-\uffff]/g,ch=>'\\u'+ch.charCodeAt(0).toString(16).padStart(4,'0')));return}
   if(c===1&&glOf(a[1]).length){glOf(a[1]).forEach(b=>glPress(a[1],b,!!a[2]));return}
   if(c===1){const n=a[1];
     if(a[2]){const id=pageIds()[n],p=id&&PST[id];if(!p||p.pid!=null)return;p.pid='gp';p.gpN=n;p.downT=performance.now();p.moved=false;
