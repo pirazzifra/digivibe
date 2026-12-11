@@ -45,6 +45,7 @@ button,select,input{font:inherit;color:inherit}
 .tks button.on{background:var(--c);color:#000;border-color:var(--c)}
 .tks button:disabled{opacity:.3}
 .cfg select{background:var(--off);border:1px solid var(--line);border-radius:5px;height:28px;font-size:10px}
+.cfg .rw{display:flex;gap:5px;flex-wrap:wrap}.cfg .rw .tb{height:28px;font-size:9px;padding:0 7px}.cfg .tb.on{background:var(--li);color:#000;border-color:var(--li)}
 .cfg .row{grid-column:1/-1;display:flex;gap:6px;justify-content:flex-end}
 .sh input{background:var(--off);border:1px solid var(--line);border-radius:5px;height:22px;font-size:10px;width:90px;margin-left:6px;padding:0 4px}
 #panic i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--red);opacity:.5}
@@ -134,6 +135,7 @@ button,select,input{font:inherit;color:inherit}
 #mixOn{background:#fff;color:#000;border-color:#fff}
 #mixMsg{flex:1;min-width:0;font-size:10px;color:#9a9a9a;padding-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #mixMsg.warn{color:var(--tk)}
+#mxBack.on{background:#b57bff;color:#000;border-color:#b57bff}#mxBack:disabled{opacity:.35}#mxSave,#mxBack{font-size:9px;padding:0 8px}
 #mixBpm{font-family:VT323,monospace;font-size:24px;color:var(--dim);min-width:34px;text-align:right}
 #mixBpm.run{color:var(--green);text-shadow:0 0 8px rgba(43,255,85,.8)}
 #mixS{flex:1;display:flex;gap:8px;min-height:0}
@@ -305,6 +307,21 @@ button,select,input{font:inherit;color:inherit}
 /* v34: bordo traccia scelta/raggiunta anche sul Tone */
 #trk .g[data-m] button.on{border:2px solid var(--red)}
 #trk .g[data-m] button.hit{border:2px solid #fff}
+/* v40 colori: spento grigio scuro, acceso lime, macchine = quadratini */
+:root{--li:#c8ff2a}
+.pad{border:1px solid #3a3a3a;background:#141414}
+.pad .sg{color:#e8e8e8}.pad .nm{color:#9a9a9a}
+.pad .bt{top:auto;bottom:7px;right:8px;color:#9a9a9a}
+.pad.on{border-color:var(--li);background:color-mix(in srgb,var(--li) 58%,#0b0b0b)}
+.mq{position:absolute;right:7px;top:7px;display:flex;gap:3px;pointer-events:none}.mq i{width:12px;height:12px;display:block}.mq i.tk{background:var(--tk)}.mq i.tn{background:var(--tn)}
+.pad.on .mq{opacity:.9}
+.et{border-color:#3a3a3a;background:#141414;color:#e8e8e8}.et small{color:#8a8a8a}.et .mq{right:22px;top:5px}.et .mq i{width:8px;height:8px}
+.et.add{background:transparent;color:#9a9a9a}
+.mini b{color:#e8e8e8;background:#141414;border-color:#3a3a3a}.mini b.lat{background:var(--li);color:#000;border-color:var(--li)}
+#mxFx{display:flex;gap:4px;flex-wrap:wrap;min-width:0;overflow:hidden;max-height:26px}#mxFx b{font-weight:normal;font-size:11px;background:var(--li);color:#000;padding:4px 6px;border-radius:4px;white-space:nowrap}
+.ctl{display:grid;grid-template-columns:1fr;gap:5px}@media (orientation:landscape){.ctl{grid-template-columns:repeat(3,1fr)}}
+.ctl div{position:relative;display:flex;align-items:center;gap:8px;height:34px;border:1px solid #3a3a3a;background:#141414;border-radius:6px;padding:0 8px;font-size:11px;color:#e8e8e8}
+.ctl div.on{background:var(--li);border-color:var(--li);color:#000}.ctl div u{text-decoration:none;min-width:22px;text-align:center}.ctl div em{font-style:normal;margin-left:auto;font-size:9px;opacity:.7;margin-right:34px}.ctl .mq{top:10px}
 </style>
 </head>
 <body>
@@ -328,14 +345,14 @@ button,select,input{font:inherit;color:inherit}
 </div>
 <button id="ver" title="Versione: tocca per cercare aggiornamenti"></button>
 <div id="mix">
-  <div class="mt"><button class="tb" id="mixPad">PAD</button><button class="tb" id="mixOn">MIX</button><div id="mixMsg"></div><span id="mixBpm">---</span></div>
+  <div class="mt"><button class="tb" id="mixPad">PAD</button><button class="tb" id="mxSave">SALVA STATO</button><button class="tb" id="mxBack">TORNA</button><div id="mxFx"></div><div id="mixMsg"></div><span id="mixBpm">---</span></div>
   <div id="mixS"></div>
-  <div class="mb"><button id="mxSolo">SOLO</button><button id="mxPrep">PREP MUTE</button><button id="mxAll">TOGLI TUTTI I MUTE</button></div>
+  <div class="mb"><button id="mxSolo">SOLO</button><button id="mxPrep">PREP MUTE</button></div>
   <div id="mixBig"><b></b><span></span></div>
 </div>
 <script>
 'use strict';
-const VER='v39';
+const VER='v40';
 /* ---------- memoria (stesse chiavi dell'app grande, così sul Mac si condividono) ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('dv.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dv.'+k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
@@ -345,6 +362,10 @@ let SN=store.get('padSceneNames',['','','']);let VIB=store.get('padVib',true);
 const OV={};// opzioni del tasto imparato sul Mac, solo finché il tasto tiene acceso l'effetto
 const cfgOf=id=>{const c=Object.assign({ts:[],lo:0,hi:100,inv:false},PCFG[id]||{},OV[id]||{});if(!Array.isArray(c.ts))c.ts=[];if(c.t>=0&&!c.ts.length)c.ts=[c.t];delete c.t;return c};
 const tsLab=ts=>ts.length>3?'T×'+ts.length:'T'+ts.map(i=>i+1).join('·');
+const mkOf=id=>{const d=LIB[id];if(!d)return [];if(!d.both)return [d.m];const k=cfgOf(id).mk||'both';return k==='both'?['tk','tn']:[k]};
+const mqH=id=>'<span class="mq">'+mkOf(id).map(m=>`<i class="${m}"></i>`).join('')+'</span>';
+const trLab=id=>{const d=LIB[id],c=cfgOf(id);if(!d.both)return c.ts.length?tsLab(c.ts):'';const a=[];
+  mkOf(id).forEach(m=>{const l=Array.isArray(c[m])?c[m]:[];if(l.length)a.push(l.length>3?(m==='tk'?'TK':'TN')+'×'+l.length:l.map(i=>(m==='tk'?'TK':'TN')+(i+1)).join(' '))});return a.join(' ')};
 function buzz(x){if(VIB&&navigator.vibrate)try{navigator.vibrate(x)}catch(e){}}// pulsante LATCH: ogni pad toccato resta acceso
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
 
@@ -575,30 +596,41 @@ KN.forEach(([id,m,c,fx,sg,name,px,bi])=>{const pb=c<0,span=pb?16383:127,stay=STA
 const TFXCOL='#c8ff2a';
 const TFXC={hpf:[26,27],lpf:[27,28],dsend:[84,30],rsend:[85,31],csend:[12,29],odr:[57,81],bit:[54,78],lvl:[95,95],pan:[90,89],fdb:[24,24,'fx'],rdec:[30,30,'fx'],pit:[16,null]};
 const sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
-function tfxApply(p,x,k){const D=p.d;
-  D.lanes.forEach(L=>{const a=L.f(x)*k;
-    ['tk','tn'].forEach(m=>{if(L.m&&L.m!==m)return;const chs=actChs(m).filter(ch=>ch);if(!chs.length)return;
+/* v40: ogni effetto si imposta dalla finestra EFFETTI di Digi Mac (o dall'ingranaggio): macchine (mk), tracce (tk/tn: indici, vuoto = tracce attive),
+   partenza q (0 = subito, 24 = quarto, 96 = battuta), durata bars (0 = finché tengo), ritorno ret (tick di rampa), dito (il dito dosa quanto effetto),
+   ln = per ogni riga {off, v = dove arriva 0-127, cap = tetto}. Tetto di sicurezza sul feedback del delay. */
+const TCAP={fdb:100};
+function tfxPar(id){const D=LIB[id],c=cfgOf(id);return {q:c.q??0,bars:c.bars??(D.mode==='dur'?D.bars:0),ret:c.ret??D.ret,dito:c.dito??!!D.dito,ln:c.ln||{},mk:mkOf(id),tr:{tk:Array.isArray(c.tk)?c.tk:[],tn:Array.isArray(c.tn)?c.tn:[]}}}
+function tfxChs(P,m){const l=P.tr[m];if(l.length)return l.map(i=>MC[m].ch[i]).filter(Boolean);return actChs(m).filter(ch=>ch)}
+function tfxApply(p,x,k){const D=p.d,P=p.P;
+  D.lanes.forEach((L,li)=>{const o=P.ln[li]||{};if(o.off)return;const a=L.f(x)*k;
+    ['tk','tn'].forEach(m=>{if(!P.mk.includes(m))return;if(L.m&&L.m!==m)return;const chs=tfxChs(P,m);if(!chs.length)return;
       if(L.bend){if(m==='tn')chs.forEach(ch=>bend(m,ch,Math.round(8192*(1-clamp(a,0,1)))));return}
-      const cs=TFXC[L.k],c=cs[m==='tk'?0:1];if(c==null)return;const list=cs[2]==='fx'?[MC[m].fx]:chs;
-      list.forEach(ch=>{const b=ownM(p,m,ch,c),o=OWN[m+':'+ch+':'+c];if(o&&o.user)return;
-        const v=L.mul!=null?b*(1+(L.mul-1)*a):b+(L.to-b)*a;cc(m,ch,c,clamp(v,0,127))})})})}
-function tfxTick(p,n){const D=p.d;
+      const cs=TFXC[L.k],c=cs[m==='tk'?0:1];if(c==null)return;const list=cs[2]==='fx'?[MC[m].fx]:chs;const cap=o.cap??TCAP[L.k]??127;
+      list.forEach(ch=>{const b=ownM(p,m,ch,c),ow=OWN[m+':'+ch+':'+c];if(ow&&ow.user)return;
+        const v=L.mul!=null?b*(1+((o.v!=null?o.v/127:L.mul)-1)*a):b+((o.v??L.to)-b)*a;cc(m,ch,c,clamp(Math.round(v),0,cap))})})})}
+function tfxTick(p,n){const D=p.d,P=p.P;
   if(p.tst==='arm'){if(n<p.ts)return;p.tst='on';p.t0=n}
   const x=(n-p.t0)/96;let k=1;
-  if(p.tst==='on'){if(D.mode==='dur'&&x>=D.bars){p.tst='back';p.tb=n}else if(p.relAt!=null&&n>=p.relAt){p.tst='back';p.tb=n}}
-  if(p.tst==='back'){k=1-(n-p.tb)/D.ret;if(k<=0){tickers.delete(p.tk);p.fin=true;p.tst=null;stopPad(p);return}}
-  p.tprog=p.tst==='back'?k:D.mode==='dur'?clamp(x/D.bars,0,1):x%1;
-  if(n%2)return;tfxApply(p,D.mode==='dur'?Math.min(x,D.bars-.001):x,k)}
+  if(p.tst==='on'){if(!P.dito&&P.bars>0&&x>=P.bars){p.tst='back';p.tb=n}else if(p.relAt!=null&&n>=p.relAt){p.tst='back';p.tb=n}}
+  if(p.tst==='back'){k=P.ret>0?1-(n-p.tb)/P.ret:0;if(k<=0){tickers.delete(p.tk);p.fin=true;p.tst=null;stopPad(p);return}}
+  let xx=P.bars>0?Math.min(x,P.bars-.001):x;
+  if(P.dito){const amt=clamp(p.ry??0,0,1);p.kn=amt;p.vx=String(Math.round(amt*100));if(D.mode==='dur'){xx=amt*(D.bars-.001)}else k*=amt}
+  p.tprog=p.tst==='back'?k:P.bars>0?clamp(x/P.bars,0,1):x%1;
+  if(n%2&&p.tst!=='back')return;tfxApply(p,xx,k)}
 function tfx(id,name,sg,o){LIB[id]=Object.assign({m:'tk',both:true,tfx:true,col:TFXCOL,name,sg,k:0,ax:'',ay:'',hx:.5,hy:.5,mode:'hold',bars:4,q:96,qr:96,ret:6,
-  home(){return [.5,.5]},move(){},
-  start(p){p.tst='arm';p.fin=false;p.relAt=null;p.tprog=0;p.t0=null;const q=this.q;p.ts=Math.ceil((tickN+1)/q)*q;p.tk=n=>tfxTick(p,n);tickers.add(p.tk)},
-  defer(p){if(p.fin)return false;if(p.tst==='arm'){tickers.delete(p.tk);return false}if(this.mode==='dur')return true;if(p.relAt==null)p.relAt=Math.ceil((tickN+1)/this.qr)*this.qr;return true},
+  home(q){return tfxPar(q.cid||q.id).dito?[.5,0]:[.5,.5]},move(p){if(p.P&&p.P.dito&&p.tst&&p.tst!=='arm')tfxTick(p,tickN-(tickN%2))},
+  start(p){p.P=tfxPar(p.id);p.fin=false;p.relAt=null;p.tprog=0;p.tk=n=>tfxTick(p,n);tickers.add(p.tk);
+    if(p.P.q>0){p.tst='arm';p.t0=null;p.ts=Math.ceil((tickN+1)/p.P.q)*p.P.q}else{p.tst='on';p.t0=tickN;tfxTick(p,tickN-(tickN%2))}},
+  defer(p){if(p.fin)return false;if(p.tst==='arm'){tickers.delete(p.tk);return false}const P=p.P;if(!P.dito&&P.bars>0)return true;
+    if(p.relAt==null)p.relAt=P.q>0?Math.ceil((tickN+1)/P.q)*P.q:tickN;if(P.ret<=0){p.tst='back';p.tb=tickN;tfxApply(p,0,0);p.fin=true;tickers.delete(p.tk);return false}return true},
   stop(p){tickers.delete(p.tk);if(this.lanes.some(L=>L.bend))actChs('tn').forEach(ch=>{if(ch)bend('tn',ch,8192)});p.tst=null}},o)}
 function drawTfx(g,p,w,h,d,t){const D=p.d,st=p.tst||'arm',big=Math.min(46,Math.max(28,h/d/4));
+  if(p.P&&p.P.dito&&st!=='arm'){f2(g,D.name,9*d,16*d,'left',d,.9);drawKnob(g,p,w,h,d,big);return}
   f2(g,D.name,9*d,16*d,'left',d,.9);
   if(st==='arm'){g.save();g.setLineDash([9*d,6*d]);g.lineWidth=3*d;g.strokeStyle=WH;g.globalAlpha=Math.floor(t/250)%2?.3:1;g.strokeRect(3*d,3*d,w-6*d,h-6*d);g.restore();
-    f1(g,D.sg,w/2,h*.55,big*1.5,'center',d,.9);f2(g,'ARMATO · PARTE SULLA BATTUTA',w/2,h-12*d,'center',d,.9)}
-  else{f1(g,D.sg,w/2,h*.55,big*1.5,'center',d);f2(g,st==='back'?'TORNO AI VALORI':D.mode==='dur'?'IN CORSO':'ATTIVO · LASCIA PER FINIRE',w/2,h-18*d,'center',d,.9);
+    f1(g,D.sg,w/2,h*.55,big*1.5,'center',d,.9);f2(g,p.P&&p.P.q===24?'ARMATO · PARTE SUL QUARTO':'ARMATO · PARTE SULLA BATTUTA',w/2,h-12*d,'center',d,.9)}
+  else{const P=p.P||{};f1(g,D.sg,w/2,h*.55,big*1.5,'center',d);f2(g,st==='back'?'TORNO AI VALORI':P.bars>0?'IN CORSO · '+P.bars+' BAT':'ATTIVO · LASCIA PER FINIRE',w/2,h-18*d,'center',d,.9);
     g.globalAlpha=.9;g.fillStyle=WH;g.fillRect(0,h-8*d,w*clamp(p.tprog||0,0,1),8*d);g.globalAlpha=1}}
 const SINE=(x,c)=>Math.sin(2*Math.PI*c*x);
 tfx('fris','RISER','RIS',{mode:'dur',bars:4,ret:6,lanes:[{k:'hpf',to:115,f:x=>Math.pow(x/4,2.2)},{k:'dsend',to:90,f:x=>x/4},{k:'rsend',to:108,f:x=>Math.pow(x/4,1.6)},{k:'lvl',mul:.6,f:x=>sm(3.4,3.95,x)}]});
@@ -613,10 +645,13 @@ tfx('fgat','GATER','GAT',{ret:6,lanes:[{k:'lvl',mul:.12,f:x=>sm(0,.12,x)*(((x/.0
 tfx('ftrm','TREMOLO','TRM',{ret:6,lanes:[{k:'lvl',mul:.45,f:x=>sm(0,.2,x)*Math.abs(((x*8)%1)*2-1)}]});
 tfx('fwob','WOBBLE','WOB',{ret:12,lanes:[{k:'lpf',to:30,f:x=>sm(0,.3,x)*(.5+.5*SINE(x,2))}]});
 tfx('fapn','AUTOPAN','APN',{ret:12,lanes:[{k:'pan',to:127,f:x=>sm(0,.3,x)*SINE(x,4)}]});
+tfx('fhpf','PASSA-ALTO','HPF',{dito:1,px:'HP',ret:12,lanes:[{k:'hpf',to:120,f:()=>1}]});
+tfx('flpf','PASSA-BASSO','LPF',{dito:1,px:'LP',ret:12,lanes:[{k:'lpf',to:4,f:()=>1}]});
+tfx('fbpf','PASSA-BANDA','BPF',{dito:1,ret:12,lanes:[{k:'hpf',to:72,f:()=>1},{k:'lpf',to:30,f:()=>1}]});
 
 const DEFSCN_OLD=[['rpt','rol','cru','was','gat','tap','flt','del'],['nflt','ndel','nwas','ncru','ngat','ntap','nmod','ndrv'],['kbit','krev','kdel','kfrq','tvol','tpan','tmw','tpb']];
 const DEFSCN=[['kbit','ksrr','kdel','krev','kovr'],['tbit','tsrr','tovr','tchr','tdel','trev'],['kbit','ksrr','kdel','krev','kovr','tbit','tsrr','tovr','tchr','tdel','trev']];
-const MAXS=11;// + il pad back to state// riquadri al massimo per scena
+const MAXS=12;// + il pad back to state// riquadri al massimo per scena
 let SCN=(()=>{if(store.get('padLibV',0)<29){store.set('padLibV',29);store.set('padScenes',null)}const v=store.get('padScenes',null);if(Array.isArray(v)&&v.length===3)return v.map(a=>(a||[]).filter(id=>LIB[id]).slice(0,MAXS));
   const o=store.get('padOrder',null);if(Array.isArray(o)){const l=o.filter(id=>LIB[id]);return [0,1,2].map(i=>{const a=l.slice(i*12,i*12+12);return a.length?a:DEFSCN[i].slice()})}
   return DEFSCN.map(a=>a.slice())})();
@@ -638,7 +673,7 @@ const PST={};for(const id in LIB)PST[id]={id,d:LIB[id],m:LIB[id].m,on:false,lat:
 /* ---------- back to state: 1° tocco salva valori delle macchine ed effetti tenuti, 2° tocco rimette tutto e si riarma ---------- */
 const BTS_HTML='';// v20: TORNA è la barra fissa in basso
 let SNAP=null;
-function btsUI(){const e=$('bts');if(!e)return;e.classList.toggle('arm',!!SNAP);if(!SNAP)e.classList.remove('hi');e.querySelector('b').textContent=SNAP?'TORNA':'SALVA STATO';e.querySelector('small').textContent=SNAP?'UN TAP E TORNI':'UN TAP'}
+function btsUI(){{const b=$('mxBack');if(b){b.disabled=!SNAP;b.classList.toggle('on',!!SNAP)}}const e=$('bts');if(!e)return;e.classList.toggle('arm',!!SNAP);if(!SNAP)e.classList.remove('hi');e.querySelector('b').textContent=SNAP?'TORNA':'SALVA STATO';e.querySelector('small').textContent=SNAP?'UN TAP E TORNI':'UN TAP'}
 function btsSave(){SNAP={K:JSON.parse(JSON.stringify(K)),MU:JSON.parse(JSON.stringify(MU)),PM:{tk:PM.tk,tn:PM.tn},pads:Object.values(PST).filter(p=>p.on&&p.lat).map(p=>({id:p.id,x:p.x,y:p.y}))};buzz(20);btsUI();say('STATO SALVATO · un tap su TORNA per tornare')}
 function btsBack(){const s=SNAP;SNAP=null;Object.values(PST).forEach(p=>{if(p.on)stopPad(p)});
   const q=[];for(const m of ['tk','tn'])for(const ch in s.K[m])for(const c in s.K[m][ch]){const v=s.K[m][ch][c];if(v==null)continue;(K[m][ch]||(K[m][ch]={}))[c]=v;q.push([m,+ch,+c,v])}saveK();
@@ -703,7 +738,7 @@ function layoutPads(ids){const els=[...padsEl.querySelectorAll('.pad[data-id]')]
   rows.forEach((r,ri)=>{const sp=r.reduce((a,q)=>a+q[1],0);r[r.length-1][1]+=cols-sp;let c=1;r.forEach(([i,x])=>{els[i].style.gridColumn=c+' / span '+x;els[i].style.gridRow=String(ri+1);c+=x})});
   padsEl.style.gridTemplateColumns=`repeat(${cols},1fr)`;padsEl.style.gridTemplateRows=`repeat(${rows.length},1fr)`;padsEl.classList.toggle('many',rows.length*cols>8)}
 function renderPads(){store.set('padScene',scene);try{moUI()}catch(e){}const ids=pageIds().slice(0,MAXS);
-  padsEl.innerHTML=ids.map(id=>{const d=LIB[id];return `<div class="pad" data-id="${id}" style="--c:${d.col||MC[d.m].col}"><span class="sg">${sgOf(id)}</span>${cfgOf(id).ts.length?`<span class="bt">${tsLab(cfgOf(id).ts)}</span>`:""}<span class="nm">${d.name}</span><span class="lk">TENUTO</span><canvas></canvas></div>`}).join('')||'<div class="pad empty">SCENA VUOTA · AGGIUNGI EFFETTI DALL\'INGRANAGGIO</div>';
+  padsEl.innerHTML=ids.map(id=>{const d=LIB[id],tl=trLab(id);return `<div class="pad" data-id="${id}" style="--c:${d.col||MC[d.m].col}"><span class="sg">${sgOf(id)}</span>${mqH(id)}${tl?`<span class="bt">${tl}</span>`:""}<span class="nm">${d.name}</span><span class="lk">TENUTO</span><canvas></canvas></div>`}).join('')||'<div class="pad empty">SCENA VUOTA · AGGIUNGI EFFETTI DALL\'INGRANAGGIO</div>';
   layoutPads(ids);btsUI();
   ids.forEach(id=>padUI(PST[id]));padsOff();
   scnUI();
@@ -853,6 +888,14 @@ const GPH=[];
 /* IMPARA (10/12): il Mac manda la tabella dei tasti imparati (03 08 <json>); se il tasto n ha un effetto imparato, usa quello con le sue opzioni:
    md hold|tog · ts 'sc' (come la scena) o tracce [0-15] · lo/hi 0-127 = intensità · ax/ay 'sc' levetta, 'no' ferma, numero = fisso · sc 1 = solo se l'effetto è nella scena */
 let GL=store.get('padGL',{});
+let CTL=[];// dal Mac: [[tasto, nome, macchine 'tk'|'tn'|'both', dove 'tel'|'mac', acceso, id]]
+const esc7=t=>t.replace(/[\u0080-\uffff]/g,ch=>'\\u'+ch.charCodeAt(0).toString(16).padStart(4,'0'));
+function fxDetails(){const o={};for(const id in LIB){const d=LIB[id];o[id]={n:d.name,sg:d.sg||'',m:d.m,b:d.both?1:0,t:d.tfx?1:0,k:d.k?1:0,
+  ln:d.tfx?d.lanes.map(L=>[L.k||'bend',L.m||'',L.to??null,L.mul??null]):null,def:d.tfx?{bars:d.mode==='dur'?d.bars:0,ret:d.ret,q:0,dito:!!d.dito}:null,cfg:PCFG[id]||{}}}
+  return esc7(JSON.stringify({tfxc:TFXC,cap:TCAP,fx:o}))}
+function ctlSec(){if(!CTL.length)return '<div class="sec">DAL CONTROLLER</div><div class="hint">Nessun tasto collegato: si collegano da IMPARA in Digi Mac.</div>';
+  return '<div class="sec">DAL CONTROLLER · cosa lanci coi tasti (anche gli effetti che stanno solo sul Mac)</div><div class="ctl">'+CTL.map(([k,n,ms,w,on,id])=>{const lit=on||(id&&PST[id]&&PST[id].on);
+    return `<div class="${lit?'on':''}"><u>${k}</u>${n}<em>${w==='mac'?'solo Mac':'telefono'}</em><span class="mq">${(ms==='both'?['tk','tn']:[ms]).map(m=>`<i class="${m}"></i>`).join('')}</span></div>`}).join('')+'</div>'}
 const glOf=n=>{const v=GL[n];return (Array.isArray(v)?v:v?[v]:[]).filter(b=>b&&LIB[b.id])};
 /* MORPH (10/12): il Mac manda l'elenco (03 0B json) e la posizione (03 0C i v); il dito sul fader manda 04 03 i v, 04 04 i 1/0, il tasto a destra 04 05 i 0/1 */
 let MOS=store.get('padMorph',[]);const MOD={i:-1,asked:{}};
@@ -888,7 +931,10 @@ function gpIn(a){const c=a[0];
   if(c===10){glOf(a[1]).forEach(b=>{if(!b.an)return;const p=PST[b.id];if(!p||!p.on||p.gl!==b)return;const o=OV[b.id]||{lo:0,hi:100};p.y=p.ry=clamp((o.lo+(o.hi-o.lo)*a[2]/127)/100,0,1);p.moved=true;doMove(p);padUI(p)});return}
   if(c===11){try{const l=JSON.parse(String.fromCharCode(...a.slice(1)));if(Array.isArray(l)){MOS=l;store.set('padMorph',MOS);moUI()}}catch(e){}return}
   if(c===12){const m=MOS.find(q=>q.i===a[1]);if(m&&MOD.i!==a[1]){m.p=a[2];moPos(m)}return}
-  if(c===9){toMac(2,JSON.stringify(Object.keys(LIB).map(id=>[id,LIB[id].both?'both':LIB[id].m,LIB[id].name])).replace(/[\u0080-\uffff]/g,ch=>'\\u'+ch.charCodeAt(0).toString(16).padStart(4,'0')));return}
+  if(c===13){try{const o=JSON.parse(String.fromCharCode(...a.slice(1)));if(o&&LIB[o.id]){if(o.cfg&&Object.keys(o.cfg).length)PCFG[o.id]=o.cfg;else delete PCFG[o.id];store.set('padCfg',PCFG);stopPad(PST[o.id]);renderPads();if($('master').classList.contains('open'))mRender()}}catch(e){}return}
+  if(c===14){try{const l=JSON.parse(String.fromCharCode(...a.slice(1)));if(Array.isArray(l)){CTL=l;if($('master').classList.contains('open')&&ED&&!DR)mRender()}}catch(e){}return}
+  if(c===15){const id=String.fromCharCode(...a.slice(2)),p=PST[id];if(!p)return;if(a[1]){if(!p.on){startPad(p);if(p.P&&p.P.dito){p.ry=.8;doMove(p)}}}else if(p.on)stopPad(p);return}
+  if(c===9){toMac(6,fxDetails());toMac(2,JSON.stringify(Object.keys(LIB).map(id=>[id,LIB[id].both?'both':LIB[id].m,LIB[id].name])).replace(/[\u0080-\uffff]/g,ch=>'\\u'+ch.charCodeAt(0).toString(16).padStart(4,'0')));return}
   if(c===1&&glOf(a[1]).length){glOf(a[1]).forEach(b=>glPress(a[1],b,!!a[2]));return}
   if(c===1){const n=a[1];
     if(a[2]){const id=pageIds()[n],p=id&&PST[id];if(!p||p.pid!=null)return;p.pid='gp';p.gpN=n;p.downT=performance.now();p.moved=false;
@@ -913,12 +959,27 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
 
 /* ---------- schermata delle pagine e modifica ---------- */
 let ED=false,DR=null;
-function mOpen(){ED=false;mRender();$('master').classList.add('open');padsEl.classList.add('zoom')}
+function mOpen(){ED=true;ET=scene;CF=null;mRender();$('master').classList.add('open');padsEl.classList.add('zoom')}
 function mClose(){$('master').classList.remove('open');ED=false;renderPads();requestAnimationFrame(()=>padsEl.classList.remove('zoom'))}
 function goPage(i){scene=i;mClose()}
 let ET=0;// scena in cui si aggiunge
 let CF=null,DRP=null,DRAGGED=false;// pad di cui si mostrano le impostazioni; trascinamento in attesa
-function cfgPanel(id){const d=LIB[id],c=cfgOf(id),M=MC[d.m];
+function cfgPanel(id){if(LIB[id].tfx)return tfxPanel(id);return cfgPanel1(id)}
+function setTf(id,k,v){const c=PCFG[id]||(PCFG[id]={});if(v==null)delete c[k];else c[k]=v;store.set('padCfg',PCFG);stopPad(PST[id]);toMac(7,JSON.stringify({id,cfg:PCFG[id]||{}}));renderPads()}
+function tfxPanel(id){const d=LIB[id],c=cfgOf(id),P=tfxPar(id),mk=c.mk||'both';
+  const bt=(attr,v,cur,lab)=>`<button class="tb${cur?' on':''}" ${attr}="${v}">${lab}</button>`;
+  const row=m=>`<div class="tks">${MC[m].ch.map((ch,i)=>`<button data-c${m}="${i}" class="${P.tr[m].includes(i)?'on':''}"${ch?'':' disabled'} style="--c:var(--${m})">${i+1}</button>`).join('')}</div>`;
+  return `<div class="cfg"><div class="tt">${d.name} · ${mqH(id).replace('class="mq"','class="mq" style="position:static;display:inline-flex"')}</div>
+  <span>macchine</span><div class="rw">${bt('data-cmk','both',mk==='both','TAKT + TONE')}${bt('data-cmk','tk',mk==='tk','SOLO TAKT')}${bt('data-cmk','tn',mk==='tn','SOLO TONE')}</div>
+  ${P.mk.includes('tk')?`<span>tracce Takt</span><div>${row('tk')}</div>`:''}${P.mk.includes('tn')?`<span>tracce Tone</span><div>${row('tn')}</div>`:''}
+  <span></span><div style="color:var(--dim)">nessuna traccia accesa = le tracce attive della riga in alto</div>
+  <span>partenza</span><div class="rw">${bt('data-cq',0,P.q===0,'SUBITO')}${bt('data-cq',24,P.q===24,'QUARTO')}${bt('data-cq',96,P.q===96,'BATTUTA')}</div>
+  <span>durata</span><div class="rw">${[0,1,2,4,8,16].map(n=>bt('data-cb',n,P.bars===n,n?n+' BAT':'FINCHÉ TENGO')).join('')}</div>
+  <span>ritorno</span><div class="rw">${[[0,'SUBITO'],[6,'1/16'],[24,'1/4'],[96,'1 BAT'],[384,'4 BAT']].map(([n,l])=>bt('data-cr',n,P.ret===n,l)).join('')}</div>
+  <span>modo</span><div class="rw">${bt('data-cd',0,!P.dito,'AUTOMATICO')}${bt('data-cd',1,P.dito,'COL DITO')}</div>
+  <div class="hint">I valori di ogni parametro (dove arriva, tetto) si regolano dalla finestra EFFETTI di Digi Mac.</div>
+  <div class="row"><button class="tb" id="cfR">COME ALL'INIZIO</button><button class="tb" id="cfX">CHIUDI</button></div></div>`}
+function cfgPanel1(id){const d=LIB[id],c=cfgOf(id),M=MC[d.m];
   return `<div class="cfg" style="--c:${M.col}"><div class="tt" style="color:${M.col}">${d.name} · ${M.name}</div>
   <span>tracce</span><div><div class="tks">${M.ch.map((ch,i)=>`<button data-ct="${i}" class="${c.ts.includes(i)?'on':''}"${ch?'':' disabled'}>${i+1}</button>`).join('')}</div><div style="color:var(--dim);margin-top:4px">${c.ts.length?'solo su '+c.ts.map(i=>'T'+(i+1)).join(', '):'nessuna accesa = la traccia attiva'}</div></div>
   <span>minimo ${c.lo}%</span><input type="range" min="0" max="95" step="5" value="${c.lo}" data-cf="lo">
@@ -941,13 +1002,13 @@ function sceneCard(i){const ids=SCN[i],nt=ids.filter(x=>LIB[x].m==='tk').length,
 function mRender(){
   $('mT').textContent=(ED?'MODIFICA':'SCENE')+' · DIGIPHONE '+VER;$('edB').classList.toggle('on',ED);$('edB').textContent=ED?'FINE':'MODIFICA';
   const B=$('mBody');
-  if(!ED){B.innerHTML='<div class="pcs">'+[0,1,2].map(sceneCard).join('')+'</div><div class="hint">Tocca una scena per entrarci, oppure usa 1 2 3 in alto. Fino a 12 riquadri per scena: oltre gli 8 diventano più piccoli. Gli effetti tenuti restano accesi anche cambiando scena.</div>';return}
-  let h='';if(CF&&LIB[CF])h+=cfgPanel(CF);
+  if(!ED){B.innerHTML='<div class="pcs">'+[0,1,2].map(sceneCard).join('')+'</div><div class="hint">Tocca una scena per entrarci, oppure usa 1 2 3 in alto. Fino a 12 effetti per scena: oltre gli 8 diventano più piccoli. Gli effetti tenuti restano accesi anche cambiando scena.</div>';return}
+  let h='';if(CF&&LIB[CF])h+=cfgPanel(CF);h+=ctlSec();
   h+='<div class="sec">SCENE · tocca un riquadro per le sue impostazioni, trascina per spostare (anche tra scene), ✕ per togliere, tocca il titolo di una scena per aggiungere lì</div>';
   [0,1,2].forEach(i=>{h+=`<div class="ets sc${i===ET?' tg':''}" data-sc="${i}"><div class="ph sh" data-sh="${i}">SCENA ${i+1}<input data-sn="${i}" value="${(SN[i]||'').replace(/"/g,'')}" maxlength="10" placeholder="nome"> · ${SCN[i].length}/${MAXS}${i===ET?' · QUI SI AGGIUNGE':''}</div>`+SCN[i].map(id=>tile(id,i)).join('')+'</div>'});
   const free=Object.keys(LIB).filter(id=>!SCN[ET].includes(id));
-  h+=`<div class="sec">DA AGGIUNGERE ALLA SCENA ${ET+1} · tocca per mettere in fondo</div>`;if(SCN[ET].length>=MAXS)h+='<div class="hint">La scena è piena (12): togli qualcosa o scegli un\'altra scena.</div>';
-  [['tk',0,'TAKT · EFFETTI'],['tk',1,'TAKT · MANOPOLE'],['tn',0,'TONE · EFFETTI'],['tn',1,'TONE · MANOPOLE']].forEach(([m,k,t])=>{const l=free.filter(id=>LIB[id].m===m&&!!LIB[id].k===!!k);if(l.length)h+=`<div class="ets"><div class="ph" style="color:${MC[m].col}">${t}</div>`+l.map(id=>tile(id,-1)).join('')+'</div>'});
+  h+=`<div class="sec">BANCA · trascina in una scena qualsiasi (se è piena lascia sopra un effetto e si scambiano) o tocca per mettere in fondo alla scena ${ET+1}</div>`;if(SCN[ET].length>=MAXS)h+='<div class="hint">La scena è piena (12): togli qualcosa o scegli un\'altra scena.</div>';
+  [['both',0,'COMUNI · TAKT + TONE'],['tk',0,'TAKT · EFFETTI'],['tk',1,'TAKT · MANOPOLE'],['tn',0,'TONE · EFFETTI'],['tn',1,'TONE · MANOPOLE']].forEach(([m,k,t])=>{const l=free.filter(id=>m==='both'?!!LIB[id].both:!LIB[id].both&&LIB[id].m===m&&!!LIB[id].k===!!k);if(l.length)h+=`<div class="ets"><div class="ph">${t}</div>`+l.map(id=>tile(id,-1)).join('')+'</div>'});
   h+='<div class="sec">PORTE E CANALI</div><div class="io">';
   const outs=midi?[...midi.outputs.values()]:[];
   for(const m in MC){const M=MC[m];h+=`<span class="lb" style="--mc:${M.col}">${M.name}</span><select data-port="${m}"><option value="">nessuna</option>${outs.map(o=>`<option value="${o.id}"${M.out&&M.out.id===o.id?' selected':''}>${o.name.replace(/</g,'')}</option>`).join('')}</select>`
@@ -956,17 +1017,22 @@ function mRender(){
   h+=`<div class="sec">IMPOSTAZIONI</div><div class="io"><span>vibrazione</span><button class="tb" id="vib" style="justify-self:start">${VIB?'ACCESA':'SPENTA'}</button><span>battute del pattern</span><select data-plen style="justify-self:start;width:auto">${[0,1,2,4,8,16].map(n=>`<option value="${n}"${n===PLEN?' selected':''}>${n?n+' (mostra la posizione)':'no (mostra la battuta)'}</option>`).join('')}</select></div>`;
   h+='<div class="sec">COPIA LE SCENE (telefono ⇄ Mac)</div><div style="display:flex;flex-wrap:wrap;gap:6px"><button class="tb" id="exF">SALVA FILE</button><button class="tb" id="imF">APRI FILE</button><button class="tb" id="exC">COPIA CODICE</button><button class="tb" id="imC">INCOLLA CODICE</button><input type="file" id="imFile" accept=".json,application/json" hidden></div><div class="hint">Il file o il codice contengono scene, nomi, impostazioni dei pad e canali. Il codice si può mandare in chat a te stesso e incollare sull\'altro dispositivo.</div><div class="sec"><button class="tb" id="rst">SCENE INIZIALI</button></div>';
   B.innerHTML=h}
-function tile(id,sc){const d=LIB[id],inS=sc>=0;return `<div class="et${inS?'':' add'}" data-id="${id}"${inS?' data-in="'+sc+'"':''} style="--c:${d.col||MC[d.m].col}">${d.k?'◔ ':''}${d.name}<small>${MC[d.m].name}${d.k?(d.stay?' · resta':' · manopola'):''}</small>${inS?'<button class="rm" data-rm="'+id+'" data-rs="'+sc+'">✕</button>':''}</div>`}
+function tile(id,sc){const d=LIB[id],inS=sc>=0;return `<div class="et${inS?'':' add'}" data-id="${id}"${inS?' data-in="'+sc+'"':''} style="--c:${d.col||MC[d.m].col}">${mqH(id)}${d.k?'◔ ':''}${d.name}<small>${d.both?'COMUNE':MC[d.m].name}${d.k?(d.stay?' · resta':' · manopola'):''}</small>${inS?'<button class="rm" data-rm="'+id+'" data-rs="'+sc+'">✕</button>':''}</div>`}
 const inAny=id=>SCN.some(a=>a.includes(id));
 function saveScn(){store.set('padScenes',SCN);scnUI()}
 $('mB').onclick=mOpen;$('bts').addEventListener('pointerdown',ev=>{ev.preventDefault();keepAwake();SNAP?btsBack():btsSave()});$('mX').onclick=mClose;
-$('edB').onclick=()=>{ED=!ED;ET=scene;CF=null;mRender()};
+$('edB').onclick=()=>{if(ED){mClose();return}ED=true;ET=scene;CF=null;mRender()};
 $('mBody').addEventListener('click',e=>{
   const pc=e.target.closest('.pc');if(pc&&!ED){goPage(+pc.dataset.pg);return}
   if(e.target.matches('input'))return;
+  const tb=e.target.closest('[data-cmk],[data-ctk],[data-ctn],[data-cq],[data-cb],[data-cr],[data-cd]');if(tb&&CF&&LIB[CF].tfx){const D=tb.dataset;
+    if(D.cmk)setTf(CF,'mk',D.cmk==='both'?null:D.cmk);
+    else if(D.ctk!=null||D.ctn!=null){const m=D.ctk!=null?'tk':'tn',i=+(D.ctk??D.ctn),l=tfxPar(CF).tr[m];setTf(CF,m,l.includes(i)?l.filter(x=>x!==i):[...l,i].sort((a,b)=>a-b))}
+    else if(D.cq!=null)setTf(CF,'q',+D.cq);else if(D.cb!=null)setTf(CF,'bars',+D.cb);else if(D.cr!=null)setTf(CF,'ret',+D.cr);else if(D.cd!=null)setTf(CF,'dito',D.cd==='1');
+    mRender();return}
   const ct=e.target.closest('[data-ct]');if(ct&&CF){const i=+ct.dataset.ct,c=cfgOf(CF);setCfg(CF,'ts',c.ts.includes(i)?c.ts.filter(x=>x!==i):[...c.ts,i].sort((a,b)=>a-b));mRender();renderPads();return}
   if(e.target.id==='cfX'){CF=null;mRender();return}
-  if(e.target.id==='cfR'){delete PCFG[CF];store.set('padCfg',PCFG);stopPad(PST[CF]);mRender();return}
+  if(e.target.id==='cfR'){delete PCFG[CF];store.set('padCfg',PCFG);stopPad(PST[CF]);if(LIB[CF].tfx)toMac(7,JSON.stringify({id:CF,cfg:{}}));mRender();renderPads();return}
   if(e.target.id==='vib'){VIB=!VIB;store.set('padVib',VIB);buzz(20);mRender();return}
   if(e.target.id==='exF'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(exportData(),null,1)],{type:'application/json'}));a.download='digiphone-scene.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);return}
   if(e.target.id==='imF'){$('imFile').click();return}
@@ -975,7 +1041,7 @@ $('mBody').addEventListener('click',e=>{
   const st=e.target.closest('.sc .et');if(st&&!e.target.closest('.rm')){if(DRAGGED){DRAGGED=false;return}CF=st.dataset.id;mRender();$('mBody').scrollTop=0;return}
   const sh=e.target.closest('[data-sh]');if(sh){ET=+sh.dataset.sh;mRender();return}
   const rm=e.target.closest('[data-rm]');if(rm){const id=rm.dataset.rm,i=+rm.dataset.rs;SCN[i]=SCN[i].filter(x=>x!==id);if(!inAny(id))stopPad(PST[id]);saveScn();mRender();return}
-  const ad=e.target.closest('.et.add');if(ad){if(SCN[ET].length<MAXS){SCN[ET].push(ad.dataset.id);saveScn()}mRender();return}
+  const ad=e.target.closest('.et.add');if(ad&&DRAGGED){DRAGGED=false;return}if(ad){if(SCN[ET].length<MAXS){SCN[ET].push(ad.dataset.id);saveScn()}mRender();return}
   if(e.target.id==='rst'){SCN=DEFSCN.map(a=>a.slice());Object.keys(PST).forEach(id=>{if(!inAny(id))stopPad(PST[id])});saveScn();mRender()}});
 $('mBody').addEventListener('input',e=>{const t=e.target;if(t.dataset.cf==='lo'||t.dataset.cf==='hi'){t.previousElementSibling.textContent=(t.dataset.cf==='lo'?'minimo ':'massimo ')+t.value+'%'}});
 $('mBody').addEventListener('change',e=>{const t=e.target;
@@ -988,14 +1054,17 @@ $('mBody').addEventListener('change',e=>{const t=e.target;
     MC[m].ch=a;store.set(m==='tk'?'ch':'padChTn',a);t.value=a.join(',');trkUI();return}
   if(t.dataset.fx){const m=t.dataset.fx,v=clamp(Math.round(+t.value)||0,0,16);MC[m].fx=v;store.set(m==='tk'?'fxCh':'padFxTn',v);t.value=v}});
 /* trascinare per spostare, anche da una scena all'altra */
-$('mBody').addEventListener('pointerdown',e=>{if(!ED)return;const t=e.target.closest('.sc .et');if(!t||e.target.closest('.rm'))return;e.preventDefault();DRP={t,x:e.clientX,y:e.clientY,pid:e.pointerId};DRAGGED=false});
+$('mBody').addEventListener('pointerdown',e=>{if(!ED)return;const t=e.target.closest('.sc .et, .et.add');if(!t||e.target.closest('.rm'))return;e.preventDefault();DRP={t,x:e.clientX,y:e.clientY,pid:e.pointerId};DRAGGED=false});
 function dragStart(e){const t=DRP.t;DRP=null;const r=t.getBoundingClientRect(),g=t.cloneNode(true);g.classList.add('ghost');g.style.cssText+=`;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;document.body.appendChild(g);
-  DR={id:t.dataset.id,sc:+t.dataset.in,g,ox:e.clientX-r.left,oy:e.clientY-r.top,pid:e.pointerId};t.classList.add('drag');DRAGGED=true}
+  DR={id:t.dataset.id,sc:t.dataset.in!=null?+t.dataset.in:-1,g,ox:e.clientX-r.left,oy:e.clientY-r.top,pid:e.pointerId};t.classList.add('drag');DRAGGED=true}
 window.addEventListener('pointermove',e=>{if(DRP&&e.pointerId===DRP.pid&&Math.hypot(e.clientX-DRP.x,e.clientY-DRP.y)>8)dragStart(e);if(!DR||e.pointerId!==DR.pid)return;DR.g.style.left=(e.clientX-DR.ox)+'px';DR.g.style.top=(e.clientY-DR.oy)+'px';
   const u=document.elementFromPoint(e.clientX,e.clientY);if(!u)return;const o=u.closest('.sc .et'),box=u.closest('.sc');if(!box)return;
   const ts=+box.dataset.sc;if(o&&o.dataset.id===DR.id&&ts===DR.sc)return;if(!o&&ts===DR.sc)return;
-  if(ts!==DR.sc&&(SCN[ts].includes(DR.id)||SCN[ts].length>=MAXS))return;
-  SCN[DR.sc]=SCN[DR.sc].filter(x=>x!==DR.id);let to=o?SCN[ts].indexOf(o.dataset.id):SCN[ts].length;if(to<0)to=SCN[ts].length;SCN[ts].splice(to,0,DR.id);DR.sc=ts;
+  if(ts!==DR.sc&&SCN[ts].includes(DR.id))return;
+  if(ts!==DR.sc&&SCN[ts].length>=MAXS){if(!o)return;const oid=o.dataset.id,j=SCN[ts].indexOf(oid);if(j<0)return;
+    if(DR.sc>=0){const k=SCN[DR.sc].indexOf(DR.id);SCN[DR.sc][k]=oid}SCN[ts][j]=DR.id;DR.sc=ts;if(!inAny(oid))stopPad(PST[oid]);
+    mRender();const n2=$('mBody').querySelector(`.sc[data-sc="${ts}"] .et[data-id="${DR.id}"]`);if(n2)n2.classList.add('drag');return}
+  if(DR.sc>=0)SCN[DR.sc]=SCN[DR.sc].filter(x=>x!==DR.id);let to=o?SCN[ts].indexOf(o.dataset.id):SCN[ts].length;if(to<0)to=SCN[ts].length;SCN[ts].splice(to,0,DR.id);DR.sc=ts;
   mRender();const n=$('mBody').querySelector(`.sc[data-sc="${ts}"] .et[data-id="${DR.id}"]`);if(n)n.classList.add('drag')});
 const drEnd=e=>{if(DRP&&e.pointerId===DRP.pid)DRP=null;if(!DR||e.pointerId!==DR.pid)return;DR.g.remove();DR=null;saveScn();mRender()};
 window.addEventListener('pointerup',drEnd);window.addEventListener('pointercancel',drEnd);
@@ -1019,7 +1088,7 @@ function mixDirty(){MX.dirty=true;trkSoon();syncFx()}
 function mixHit(m,t,v){MX.fl[m][t]=performance.now();MX.lv[m][t]=Math.max(MX.lv[m][t],v/127);
   const b=document.querySelector(`#trk button[data-m="${m}"][data-t="${t}"]`);if(b&&!b.classList.contains('mu')){b.classList.add('fl');clearTimeout(b._f);b._f=setTimeout(()=>b.classList.remove('fl'),110)}}
 function mixMsg(t,w){const e=$('mixMsg');e.textContent=t;e.className=w?'warn':''}
-const MIXHINT='TRASCINA = LEVEL · LED = MUTE · TIENI IL LED = SOLO · DOPPIO TOCCO = NOME';
+const MIXHINT='';
 function mixBuild(){$('mixS').innerHTML=['tk','tn'].map(m=>`<div class="ms" data-m="${m}" style="--c:${MC[m].col}"><div class="off">${MC[m].name} NON COLLEGATO</div>`+
   MC[m].ch.map((c,t)=>`<div class="st" data-k="${m}:${t}"><button class="led" aria-label="mute o solo ${MC[m].name} traccia ${t+1}"><span></span></button>`+
    `<div class="bar"><div class="f"></div><div class="l"></div><div class="me"></div><div class="n">${t+1}</div><div class="ic"><i></i></div><div class="nm"><span></span></div></div></div>`).join('')+'</div>').join('');MX.dirty=true}
@@ -1041,17 +1110,18 @@ function mixUI(){if(!MX.open)return;const now=performance.now();if(++MX.fr%12===
   const sz=SOLO.size;$('mxSolo').classList.toggle('on',sz>0);$('mxSolo').textContent=sz?'SOLO ×'+sz+' · TOCCA PER TOGLIERE':'SOLO';
   const pb=$('mxPrep');pb.classList.toggle('on',MX.prep&&!MX.wait);pb.classList.toggle('wait',!!MX.wait);
   pb.textContent=MX.wait?'SCATTA AL PROSSIMO 1…':MX.prep?(MX.pend.size?'VAI · '+MX.pend.size+' PRONTI':'PREP: TOCCA I LED'):'PREP MUTE'}
-function mixLoop(){if(!MX.open)return;mixUI();requestAnimationFrame(mixLoop)}
+function mixLoop(){if(!MX.open)return;mixUI();mxFxUI();requestAnimationFrame(mixLoop)}
 /* in verticale: schermo intero + blocco in orizzontale; se il telefono non lo permette il mixer si disegna girato */
 const PORT=matchMedia('(orientation:portrait)');const mixRot=()=>$('mix').classList.contains('rot')&&PORT.matches;
 async function mixTurn(){const e=$('mix');e.classList.remove('rot');if(!PORT.matches)return;
   try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen({navigationUI:'hide'});MX.fs=true}
     await screen.orientation.lock('landscape');MX.lock=true}catch(err){if(MX.open)e.classList.add('rot')}}
+let mxFxK='';function mxFxUI(){const l=Object.values(PST).filter(p=>p.on).map(p=>p.d.sg||sgOf(p.id));CTL.forEach(r=>{if(r[4]&&r[3]==='mac')l.push(r[1]+' ◀ CTRL')});const k=l.join('|');if(k===mxFxK)return;mxFxK=k;$('mxFx').innerHTML=l.map(t=>`<b>${t}</b>`).join('')}
 function mixOpen(){MX.open=true;mixBuild();$('mix').classList.add('open');keepAwake();mixTurn();
   const nc=['tk','tn'].filter(m=>!MC[m].out).map(m=>MC[m].name);mixMsg(nc.length===2?'PROVA: nessuna macchina collegata, il mixer non manda niente':MIXHINT,nc.length===2);requestAnimationFrame(mixLoop)}
 function mixClose(){MX.open=false;$('mix').classList.remove('open','rot');
   if(MX.lock){lockLand();MX.lock=false}if(MX.fs){MX.fs=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}$('mixBig').classList.remove('on');trkUI();stateMsg()}
-$('mixB').onclick=mixOpen;$('mixPad').onclick=mixClose;$('mixOn').onclick=()=>mixMsg(MIXHINT);
+$('mixB').onclick=mixOpen;$('mixPad').onclick=mixClose;$('mxSave').onclick=()=>{btsSave();mixDirty()};$('mxBack').onclick=()=>{if(SNAP){btsBack();mixDirty()}else mixMsg('NESSUNO STATO SALVATO',1)};
 const keyOf=e=>{const s=e.closest('.st');if(!s)return null;const [m,t]=s.dataset.k.split(':');return {m,t:+t,el:s,k:s.dataset.k}};
 function sendMute(m,t){const ch=MC[m].ch[t];if(ch)ccForce(m,ch,94,gOf(m,ch))}
 function sendAllMutes(){for(const m of ['tk','tn'])MC[m].ch.forEach((c,t)=>sendMute(m,t))}
@@ -1090,7 +1160,7 @@ $('mxPrep').onclick=()=>{
   const live=CK.run&&performance.now()-CK.ext<300;
   if(live&&CK.bar){MX.wait=n=>{if(n%96===0){tickers.delete(MX.wait);const k=prepFire();mixMsg('PREP: '+k+' mute scattati sull\'1')}};tickers.add(MX.wait);MX.dirty=true;mixMsg('Scattano sul primo battito della prossima battuta (ritocca per annullare)');return}
   const k=prepFire();mixMsg(live?'PREP: '+k+' mute subito · non so dov\'è l\'1: fai stop e play sul Takt':'PREP: '+k+' mute subito (Takt fermo)',live)};
-$('mxAll').onclick=()=>{SOLO.clear();SOLOEND=performance.now()+600;MX.pend.clear();MX.prep=false;if(MX.wait){tickers.delete(MX.wait);MX.wait=null}
+const _mxAll=()=>{SOLO.clear();SOLOEND=performance.now()+600;MX.pend.clear();MX.prep=false;if(MX.wait){tickers.delete(MX.wait);MX.wait=null}
   for(const m of ['tk','tn'])MC[m].ch.forEach((ch,t)=>{if(!ch)return;const o=MU[m][ch]||(MU[m][ch]={});o[94]=0;sendMute(m,t);if(PM[m]){o[110]=0;ccForce(m,ch,110,0)}});buzz(20);mixDirty();mixMsg('Tutti i mute tolti')};
 
 /* ---------- verifica prima del live: cosa c'è e cosa manca, con cosa fare ---------- */
