@@ -335,7 +335,7 @@ button,select,input{font:inherit;color:inherit}
 </div>
 <script>
 'use strict';
-const VER='v38';
+const VER='v39';
 /* ---------- memoria (stesse chiavi dell'app grande, così sul Mac si condividono) ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('dv.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dv.'+k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
@@ -353,7 +353,7 @@ const MC={
   tk:{name:'TAKT',col:'var(--tk)',re:/digitakt/i,ch:store.get('ch',[1,2,3,4,5,6,7,8,9,10,11,12,13,0,0,16]),fx:store.get('fxCh',15),hand:store.get('padHand',0),out:null,inp:null,
       def:{12:0,16:64,26:0,27:127,54:0,55:0,57:0,74:127,75:0,77:64,84:0,85:0,89:100,90:64,95:100,109:64,119:64},defFx:{17:0,21:24,24:40}},
   tn:{name:'TONE',col:'var(--tn)',re:/digitone/i,ch:store.get('padChTn',[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,0]),fx:store.get('padFxTn',16),hand:store.get('padHandTn',0),out:null,inp:null,
-      def:{1:0,2:0,16:127,17:0,24:64,29:0,30:0,31:0,78:0,79:0,81:0,89:64,90:100,95:100},defFx:{21:24,24:40}}
+      def:{1:0,2:0,16:127,17:0,24:64,27:0,28:127,29:0,30:0,31:0,78:0,79:0,81:0,89:64,90:100,95:100},defFx:{21:24,24:40}}
 };
 let tab=store.get('padTab','tk');
 /* valori conosciuti: macchina -> canale -> cc -> valore */
@@ -449,6 +449,7 @@ function onMidi(m,e){
       // salvato prima di sapere questo mute: lo stato di allora era l'opposto
       if(SNAP&&!(SNAP.MU[m][ch]&&SNAP.MU[m][ch][c]!=null))(SNAP.MU[m][ch]||(SNAP.MU[m][ch]={}))[c]=1-mv;return}
     if(!busy(m,ch,c)){(K[m][ch]||(K[m][ch]={}))[c]=v;saveK();if(c===VOLC[m])mixDirty()}
+    else{const o=OWN[m+':'+ch+':'+c],lv=last[m+ch+':'+c];if(o&&lv!=null&&Math.abs(v-lv)>1){o.base=v;o.user=true;(K[m][ch]||(K[m][ch]={}))[c]=v;saveK()}}/* v39: manopola girata a mano durante un effetto a tempo: resta dove l'hai messa */
     const t=MC[m].ch.indexOf(ch);if(t>=0&&t!==MC[m].hand&&!MC[m].sel.has(t)){MC[m].hand=t;store.set(m==='tk'?'padHand':'padHandTn',t);trkSoon();handFlash(m,t)}}
 }
 /* v24: quando la traccia attiva cambia perché hai girato una manopola sul Takt, il suo tasto lampeggia di bianco per un secondo */
@@ -481,6 +482,7 @@ const OWN={};
 function busy(m,ch,c){return !!OWN[m+':'+ch+':'+c]}
 function own(p,ch,c){const m=p.m;if(!ch)return baseOf(m,ch,c);const k=m+':'+ch+':'+c;let o=OWN[k];
   if(!o){o=OWN[k]={m,ch,c,base:baseOf(m,ch,c),guess:!known(m,ch,c),by:new Set()}}o.by.add(p.id);p.keys.add(k);return o.base}
+function ownM(p,m,ch,c){if(!ch)return baseOf(m,ch,c);const k=m+':'+ch+':'+c;let o=OWN[k];if(!o){o=OWN[k]={m,ch,c,base:baseOf(m,ch,c),guess:!known(m,ch,c),by:new Set()}}o.by.add(p.id);p.keys.add(k);return o.base}
 function releaseAll(p){p.keys.forEach(k=>{const o=OWN[k];if(!o)return;o.by.delete(p.id);if(!o.by.size){ccForce(o.m,o.ch,o.c,o.base);delete OWN[k]}});p.keys.clear()}
 function guesses(p){return (p.subs?p.subs.flatMap(q=>[...q.keys]):[...p.keys]).filter(k=>OWN[k]&&OWN[k].guess).map(k=>OWN[k].c)}
 
@@ -567,9 +569,57 @@ KN.forEach(([id,m,c,fx,sg,name,px,bi])=>{const pb=c<0,span=pb?16383:127,stay=STA
  stop(p){if(pb){bend(p.m,p.ch,8192);return}if(stay){const k=p.m+':'+p.tc+':'+c;if(OWN[k])OWN[k].base=p.cur;(K[p.m][p.tc]||(K[p.m][p.tc]={}))[c]=p.cur;saveK()}}}});
 /* v27: restano solo manopole singole BIT, SRR, DELAY, REVERB e DRIVE per Takt e Tone: gli altri effetti tornano uno alla volta */
 {const KEEP=new Set(['kbit','ksrr','kdel','krev','kovr','tbit','tsrr','tdel','trev','tovr','tchr']);for(const id of Object.keys(LIB))if(!KEEP.has(id))delete LIB[id]}
+/* ---------- v39 · EFFETTI A TEMPO ----------
+   Più parametri di Takt e Tone mossi insieme, a tempo col clock. Si memorizzano i valori delle tracce attive, si parte sulla battuta,
+   si finisce sulla battuta e si torna ai valori di prima con una rampa breve. Una manopola girata a mano durante l'effetto resta com'è. */
+const TFXCOL='#c8ff2a';
+const TFXC={hpf:[26,27],lpf:[27,28],dsend:[84,30],rsend:[85,31],csend:[12,29],odr:[57,81],bit:[54,78],lvl:[95,95],pan:[90,89],fdb:[24,24,'fx'],rdec:[30,30,'fx'],pit:[16,null]};
+const sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
+function tfxApply(p,x,k){const D=p.d;
+  D.lanes.forEach(L=>{const a=L.f(x)*k;
+    ['tk','tn'].forEach(m=>{if(L.m&&L.m!==m)return;const chs=actChs(m).filter(ch=>ch);if(!chs.length)return;
+      if(L.bend){if(m==='tn')chs.forEach(ch=>bend(m,ch,Math.round(8192*(1-clamp(a,0,1)))));return}
+      const cs=TFXC[L.k],c=cs[m==='tk'?0:1];if(c==null)return;const list=cs[2]==='fx'?[MC[m].fx]:chs;
+      list.forEach(ch=>{const b=ownM(p,m,ch,c),o=OWN[m+':'+ch+':'+c];if(o&&o.user)return;
+        const v=L.mul!=null?b*(1+(L.mul-1)*a):b+(L.to-b)*a;cc(m,ch,c,clamp(v,0,127))})})})}
+function tfxTick(p,n){const D=p.d;
+  if(p.tst==='arm'){if(n<p.ts)return;p.tst='on';p.t0=n}
+  const x=(n-p.t0)/96;let k=1;
+  if(p.tst==='on'){if(D.mode==='dur'&&x>=D.bars){p.tst='back';p.tb=n}else if(p.relAt!=null&&n>=p.relAt){p.tst='back';p.tb=n}}
+  if(p.tst==='back'){k=1-(n-p.tb)/D.ret;if(k<=0){tickers.delete(p.tk);p.fin=true;p.tst=null;stopPad(p);return}}
+  p.tprog=p.tst==='back'?k:D.mode==='dur'?clamp(x/D.bars,0,1):x%1;
+  if(n%2)return;tfxApply(p,D.mode==='dur'?Math.min(x,D.bars-.001):x,k)}
+function tfx(id,name,sg,o){LIB[id]=Object.assign({m:'tk',both:true,tfx:true,col:TFXCOL,name,sg,k:0,ax:'',ay:'',hx:.5,hy:.5,mode:'hold',bars:4,q:96,qr:96,ret:6,
+  home(){return [.5,.5]},move(){},
+  start(p){p.tst='arm';p.fin=false;p.relAt=null;p.tprog=0;p.t0=null;const q=this.q;p.ts=Math.ceil((tickN+1)/q)*q;p.tk=n=>tfxTick(p,n);tickers.add(p.tk)},
+  defer(p){if(p.fin)return false;if(p.tst==='arm'){tickers.delete(p.tk);return false}if(this.mode==='dur')return true;if(p.relAt==null)p.relAt=Math.ceil((tickN+1)/this.qr)*this.qr;return true},
+  stop(p){tickers.delete(p.tk);if(this.lanes.some(L=>L.bend))actChs('tn').forEach(ch=>{if(ch)bend('tn',ch,8192)});p.tst=null}},o)}
+function drawTfx(g,p,w,h,d,t){const D=p.d,st=p.tst||'arm',big=Math.min(46,Math.max(28,h/d/4));
+  f2(g,D.name,9*d,16*d,'left',d,.9);
+  if(st==='arm'){g.save();g.setLineDash([9*d,6*d]);g.lineWidth=3*d;g.strokeStyle=WH;g.globalAlpha=Math.floor(t/250)%2?.3:1;g.strokeRect(3*d,3*d,w-6*d,h-6*d);g.restore();
+    f1(g,D.sg,w/2,h*.55,big*1.5,'center',d,.9);f2(g,'ARMATO · PARTE SULLA BATTUTA',w/2,h-12*d,'center',d,.9)}
+  else{f1(g,D.sg,w/2,h*.55,big*1.5,'center',d);f2(g,st==='back'?'TORNO AI VALORI':D.mode==='dur'?'IN CORSO':'ATTIVO · LASCIA PER FINIRE',w/2,h-18*d,'center',d,.9);
+    g.globalAlpha=.9;g.fillStyle=WH;g.fillRect(0,h-8*d,w*clamp(p.tprog||0,0,1),8*d);g.globalAlpha=1}}
+const SINE=(x,c)=>Math.sin(2*Math.PI*c*x);
+tfx('fris','RISER','RIS',{mode:'dur',bars:4,ret:6,lanes:[{k:'hpf',to:115,f:x=>Math.pow(x/4,2.2)},{k:'dsend',to:90,f:x=>x/4},{k:'rsend',to:108,f:x=>Math.pow(x/4,1.6)},{k:'lvl',mul:.6,f:x=>sm(3.4,3.95,x)}]});
+tfx('fdrp','DROP','DRP',{mode:'dur',bars:2,ret:6,lanes:[{k:'lpf',to:12,f:x=>x<1?1:0},{k:'rsend',to:115,f:x=>x<1?sm(0,.1,x):1-sm(1,2,x)},{k:'lvl',mul:.35,f:x=>x<1?1:0}]});
+tfx('ftel','TELEFONO','TEL',{ret:12,lanes:[{k:'hpf',to:58,f:x=>sm(0,.125,x)},{k:'lpf',to:70,f:x=>sm(0,.125,x)},{k:'odr',to:50,f:x=>sm(0,.125,x)},{k:'bit',to:38,f:x=>sm(0,.125,x)}]});
+tfx('fsot',"SOTT'ACQUA",'SOT',{ret:24,lanes:[{k:'lpf',to:38,f:x=>sm(0,.5,x)*(.9+.1*SINE(x,2))},{k:'rsend',to:100,f:x=>sm(0,1,x)},{k:'csend',to:90,f:x=>sm(0,.6,x)}]});
+tfx('fdub','DUB THROW','DUB',{mode:'dur',bars:2.4,q:24,qr:24,ret:12,lanes:[{k:'dsend',to:127,f:x=>x<.25?1:0},{k:'fdb',to:100,f:x=>sm(0,.1,x)*(1-sm(1.5,2.3,x))}]});
+tfx('fwas','WASH','WAS',{ret:48,lanes:[{k:'rsend',to:127,f:x=>sm(0,1,x)},{k:'rdec',to:120,f:x=>sm(0,1,x)},{k:'hpf',to:64,f:x=>sm(0,1.5,x)}]});
+tfx('ffrz','FREEZE','FRZ',{ret:48,q:24,qr:24,lanes:[{k:'dsend',to:0,f:x=>sm(0,.06,x)},{k:'fdb',to:127,f:x=>sm(0,.1,x)}]});
+tfx('ftap','TAPE STOP','TAP',{ret:48,lanes:[{k:'pit',m:'tk',to:4,f:x=>Math.pow(Math.min(1,x),1.8)},{bend:1,f:x=>Math.pow(Math.min(1,x),1.8)},{k:'lpf',to:25,f:x=>Math.pow(Math.min(1,x),1.4)},{k:'lvl',mul:0,f:x=>sm(.6,1,x)}]});
+tfx('fgat','GATER','GAT',{ret:6,lanes:[{k:'lvl',mul:.12,f:x=>sm(0,.12,x)*(((x/.0625)%1)<.5?0:1)}]});
+tfx('ftrm','TREMOLO','TRM',{ret:6,lanes:[{k:'lvl',mul:.45,f:x=>sm(0,.2,x)*Math.abs(((x*8)%1)*2-1)}]});
+tfx('fwob','WOBBLE','WOB',{ret:12,lanes:[{k:'lpf',to:30,f:x=>sm(0,.3,x)*(.5+.5*SINE(x,2))}]});
+tfx('fapn','AUTOPAN','APN',{ret:12,lanes:[{k:'pan',to:127,f:x=>sm(0,.3,x)*SINE(x,4)}]});
+{const TFIDS=[['fris','fdrp','ftel','fsot'],['fdub','fwas','ffrz','ftap'],['fgat','ftrm','fwob','fapn']];
+ if(store.get('padTfxV',0)<1){store.set('padTfxV',1);const cur=store.get('padScenes',null);if(Array.isArray(cur)&&cur.length===3){TFIDS.forEach((ids,i)=>{cur[i]=(cur[i]||[]);ids.forEach(id=>{if(!cur[i].includes(id)&&cur[i].length<11)cur[i].push(id)})});store.set('padScenes',cur)}}}
+
 const DEFSCN_OLD=[['rpt','rol','cru','was','gat','tap','flt','del'],['nflt','ndel','nwas','ncru','ngat','ntap','nmod','ndrv'],['kbit','krev','kdel','kfrq','tvol','tpan','tmw','tpb']];
 const DEFSCN=[['kbit','ksrr','kdel','krev','kovr'],['tbit','tsrr','tovr','tchr','tdel','trev'],['kbit','ksrr','kdel','krev','kovr','tbit','tsrr','tovr','tchr','tdel','trev']];
 const MAXS=11;// + il pad back to state// riquadri al massimo per scena
+[['fris','fdrp','ftel','fsot'],['fdub','fwas','ffrz','ftap'],['fgat','ftrm','fwob','fapn']].forEach((ids,i)=>ids.forEach(id=>{if(DEFSCN[i].length<11&&!DEFSCN[i].includes(id))DEFSCN[i].push(id)}));
 let SCN=(()=>{if(store.get('padLibV',0)<29){store.set('padLibV',29);store.set('padScenes',null)}const v=store.get('padScenes',null);if(Array.isArray(v)&&v.length===3)return v.map(a=>(a||[]).filter(id=>LIB[id]).slice(0,MAXS));
   const o=store.get('padOrder',null);if(Array.isArray(o)){const l=o.filter(id=>LIB[id]);return [0,1,2].map(i=>{const a=l.slice(i*12,i*12+12);return a.length?a:DEFSCN[i].slice()})}
   return DEFSCN.map(a=>a.slice())})();
@@ -650,7 +700,7 @@ function layoutPads(ids){const els=[...padsEl.querySelectorAll('.pad[data-id]')]
   rows.forEach((r,ri)=>{const sp=r.reduce((a,q)=>a+q[1],0);r[r.length-1][1]+=cols-sp;let c=1;r.forEach(([i,x])=>{els[i].style.gridColumn=c+' / span '+x;els[i].style.gridRow=String(ri+1);c+=x})});
   padsEl.style.gridTemplateColumns=`repeat(${cols},1fr)`;padsEl.style.gridTemplateRows=`repeat(${rows.length},1fr)`;padsEl.classList.toggle('many',rows.length*cols>8)}
 function renderPads(){store.set('padScene',scene);try{moUI()}catch(e){}const ids=pageIds().slice(0,MAXS);
-  padsEl.innerHTML=ids.map(id=>{const d=LIB[id];return `<div class="pad" data-id="${id}" style="--c:${MC[d.m].col}"><span class="sg">${sgOf(id)}</span>${cfgOf(id).ts.length?`<span class="bt">${tsLab(cfgOf(id).ts)}</span>`:""}<span class="nm">${d.name}</span><span class="lk">TENUTO</span><canvas></canvas></div>`}).join('')||'<div class="pad empty">SCENA VUOTA · AGGIUNGI EFFETTI DALL\'INGRANAGGIO</div>';
+  padsEl.innerHTML=ids.map(id=>{const d=LIB[id];return `<div class="pad" data-id="${id}" style="--c:${d.col||MC[d.m].col}"><span class="sg">${sgOf(id)}</span>${cfgOf(id).ts.length?`<span class="bt">${tsLab(cfgOf(id).ts)}</span>`:""}<span class="nm">${d.name}</span><span class="lk">TENUTO</span><canvas></canvas></div>`}).join('')||'<div class="pad empty">SCENA VUOTA · AGGIUNGI EFFETTI DALL\'INGRANAGGIO</div>';
   layoutPads(ids);btsUI();
   ids.forEach(id=>padUI(PST[id]));padsOff();
   scnUI();
@@ -658,7 +708,7 @@ function renderPads(){store.set('padScene',scene);try{moUI()}catch(e){}const ids
   const n=ids.filter(id=>LIB[id].m==='tn').length;const dom=n>ids.length/2?'tn':n<ids.length/2?'tk':tab;if(dom!==tab){tab=dom;store.set('padTab',tab);tabUI();trkUI()}}
 const elOf=p=>padsEl.querySelector(`.pad[data-id="${p.id}"]`);
 function padUI(p){const e=elOf(p);if(!e)return;e.classList.toggle('on',p.on);e.classList.toggle('lat',p.lat)}
-function padsOff(){padsEl.querySelectorAll('.pad[data-id]').forEach(e=>{const id=e.dataset.id,m=LIB[id].m;e.classList.toggle('off',!!MC[m].out&&!padChs(PST[id]).filter(ch=>!muOf(m,ch)).length)})}
+function padsOff(){padsEl.querySelectorAll('.pad[data-id]').forEach(e=>{const id=e.dataset.id,m=LIB[id].m;e.classList.toggle('off',LIB[id].both?false:!!MC[m].out&&!padChs(PST[id]).filter(ch=>!muOf(m,ch)).length)})}
 /* corsa del dito: parte dal valore attuale nel punto di tocco; su/destra verso il massimo (cima/bordo della zona), giù/sinistra verso il minimo.
    zona: in verticale dal 7% al 92% dello schermo (margine in fondo), in orizzontale dal 4% al 96%; il dito può uscire dal pad. */
 const ZONE={b:.08,t:.93,l:.04,r:.96};
@@ -675,10 +725,10 @@ function doMove(p){eachSub(p,q=>p.d.move(q))}
 function doGrab(p){if(p.d.grab)eachSub(p,q=>p.d.grab(q))}
 const mkSub=(p,ch)=>({id:p.id+'#'+ch,cid:p.id,d:p.d,m:p.m,ch,fx:p.fx,keys:new Set()});
 function startPad(p){const chs=padChs(p).filter(ch=>!muOf(p.m,ch));p.keys=new Set();buzz(12);p.fx=MC[p.m].fx;p.on=true;p.ch=chs[0]||0;
-  p.subs=chs.length?chs.map(ch=>mkSub(p,ch)):null;
+  p.subs=chs.length&&!p.d.both?chs.map(ch=>mkSub(p,ch)):null;if(p.d.both)p.ch=0;
   {const q0=p.subs?p.subs[0]:p,h=p.d.home?p.d.home(q0):[p.d.hx??0,p.d.hy??0];p.x=h[0];p.y=h[1];p.rx=rawOf(p,p.x);p.ry=rawOf(p,p.y)}
   eachSub(p,q=>p.d.start(q));padUI(p);trkUI();stateMsg()}
-function stopPad(p){if(!p.on)return;delete OV[p.id];p.gl=null;if(p.subs){p.subs.forEach(q=>{p.d.stop(q);releaseAll(q)});p.subs=null}else{p.d.stop(p);releaseAll(p)}p.on=false;p.lat=false;p.pid=null;padUI(p);trkUI();stateMsg()}
+function stopPad(p){if(!p.on)return;if(p.d.defer&&p.d.defer(p))return;delete OV[p.id];p.gl=null;if(p.subs){p.subs.forEach(q=>{p.d.stop(q);releaseAll(q)});p.subs=null}else{p.d.stop(p);releaseAll(p)}p.on=false;p.lat=false;p.pid=null;padUI(p);trkUI();stateMsg()}
 
 
 /* ---------- pad accesi: disegno (animazioni a quadratini ricalcate dallo schermo del Takt, come in Digivibe) ---------- */
@@ -736,6 +786,7 @@ function mini(g,ty,p,t,x0,y0,w,A,d){g.strokeStyle=WH;g.fillStyle=WH;g.lineWidth=
  if(ty==='pan'){const sp=[3200,1600,800,400][p.zi]||1600,am=p.y*.45,bx=x0+w/2+Math.sin(t/sp*Math.PI*2)*am*w;g.globalAlpha=.4;g.beginPath();g.moveTo(x0+w*(.5-am),y0);g.lineTo(x0+w*(.5+am),y0);g.stroke();g.globalAlpha=1;g.beginPath();g.arc(bx,y0,7*d,0,7);g.fill()}}
 function drawPad(e,p,t){const c=e.querySelector('canvas');if(!c)return;const r=e.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1),w=Math.round(r.width*d),h=Math.round(r.height*d);
  if(c.width!==w||c.height!==h){c.width=w;c.height=h}const g=c.getContext('2d');g.clearRect(0,0,w,h);
+ if(p.d.tfx){drawTfx(g,p,w,h,d,t);return}
  const ty=tyOf(p.id),V=VZ[ty],X=(p.rx??p.x)*w,Y=(1-(p.ry??p.y))*h,big=Math.min(46,Math.max(30,r.height/4.2)),gs=guesses(p).length;
  f2(g,p.d.name+(gs?' ?':''),9*d,16*d,'left',d,.85);
  if(p.d.k){drawKnob(g,p,w,h,d,big);return}
@@ -902,7 +953,7 @@ function mRender(){
   h+=`<div class="sec">IMPOSTAZIONI</div><div class="io"><span>vibrazione</span><button class="tb" id="vib" style="justify-self:start">${VIB?'ACCESA':'SPENTA'}</button><span>battute del pattern</span><select data-plen style="justify-self:start;width:auto">${[0,1,2,4,8,16].map(n=>`<option value="${n}"${n===PLEN?' selected':''}>${n?n+' (mostra la posizione)':'no (mostra la battuta)'}</option>`).join('')}</select></div>`;
   h+='<div class="sec">COPIA LE SCENE (telefono ⇄ Mac)</div><div style="display:flex;flex-wrap:wrap;gap:6px"><button class="tb" id="exF">SALVA FILE</button><button class="tb" id="imF">APRI FILE</button><button class="tb" id="exC">COPIA CODICE</button><button class="tb" id="imC">INCOLLA CODICE</button><input type="file" id="imFile" accept=".json,application/json" hidden></div><div class="hint">Il file o il codice contengono scene, nomi, impostazioni dei pad e canali. Il codice si può mandare in chat a te stesso e incollare sull\'altro dispositivo.</div><div class="sec"><button class="tb" id="rst">SCENE INIZIALI</button></div>';
   B.innerHTML=h}
-function tile(id,sc){const d=LIB[id],inS=sc>=0;return `<div class="et${inS?'':' add'}" data-id="${id}"${inS?' data-in="'+sc+'"':''} style="--c:${MC[d.m].col}">${d.k?'◔ ':''}${d.name}<small>${MC[d.m].name}${d.k?(d.stay?' · resta':' · manopola'):''}</small>${inS?'<button class="rm" data-rm="'+id+'" data-rs="'+sc+'">✕</button>':''}</div>`}
+function tile(id,sc){const d=LIB[id],inS=sc>=0;return `<div class="et${inS?'':' add'}" data-id="${id}"${inS?' data-in="'+sc+'"':''} style="--c:${d.col||MC[d.m].col}">${d.k?'◔ ':''}${d.name}<small>${MC[d.m].name}${d.k?(d.stay?' · resta':' · manopola'):''}</small>${inS?'<button class="rm" data-rm="'+id+'" data-rs="'+sc+'">✕</button>':''}</div>`}
 const inAny=id=>SCN.some(a=>a.includes(id));
 function saveScn(){store.set('padScenes',SCN);scnUI()}
 $('mB').onclick=mOpen;$('bts').addEventListener('pointerdown',ev=>{ev.preventDefault();keepAwake();SNAP?btsBack():btsSave()});$('mX').onclick=mClose;
