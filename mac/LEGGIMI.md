@@ -27,3 +27,9 @@ Monitor live di Digitakt e Digitone: app che si apre con un doppio clic: finestr
 
 ## Aggiornamenti
 Dalla 1.1.0 l'app, all'apertura, controlla se su GitHub › Releases c'è una versione più nuova e ti chiede con un clic "Aggiorna ora / Più tardi". Mai durante l'uso. Per pubblicare una versione nuova: alzare `version` in `mac/package.json` e lanciare il workflow (crea da solo la release mac-vX.Y.Z). La 1.1.0 va installata a mano una volta; dalle successive si aggiorna da sola.
+
+## Vocoder (1.8.0, 12/12)
+- Tasto 🎤 VOC in alto: finestra VOCODER. ACCESO avvia il programma `vocoder` (helper/vocoder.c, motore in helper/voc.h, prova su Linux: helper/test_voc.c).
+- Voce: microfono del Mac, DualSense col cavo o un altro ingresso. Portante: una o più tracce di Tone o Takt dalla scheda Overbridge. Uscita: casse/cuffie del Mac e/o uscite USB 1-2 di Overbridge verso Takt o Tone (da verificare sulla macchina).
+- Suona finché tieni: pad VOCODER del telefono (↔ voce, ↕ volume; F0 7D 04 08 stato x y), FREEZE (04 09), PROVA nella finestra. Il Mac dice al telefono chi canta con 03 10 <1 Tone / 0 Takt> <acceso>.
+- Comandi app → main.js sul WebSocket: {"voc":"start","args":[..],"lines":[..]}, {"voc":"set","l":"vol 0.5"}, {"voc":"stop"}.

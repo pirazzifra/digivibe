@@ -24,6 +24,8 @@ jobs:
         run: |
           gcc -O2 -Wall -o /tmp/test_dsp mac/helper/test_dsp.c -lm
           /tmp/test_dsp
+          gcc -O2 -Wall -o /tmp/test_voc mac/helper/test_voc.c -lm
+          /tmp/test_voc
       - name: Installa
         working-directory: mac
         run: npm install --no-audit --no-fund
@@ -36,6 +38,7 @@ jobs:
           APP=$(find mac/dist -name "Digi Mac.app" -maxdepth 2 | head -1)
           echo "app: $APP"
           file "$APP/Contents/Resources/ponte"
+          file "$APP/Contents/Resources/vocoder"
           codesign -dv "$APP" 2>&1 | head -5
       - uses: actions/upload-artifact@v4
         with:

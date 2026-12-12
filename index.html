@@ -194,6 +194,16 @@ body.vmx #pages{display:none}
 #fxEd input[type=range]{width:220px;accent-color:#c8ff2a}#fxEd input[type=number]{width:62px;background:#000;color:var(--fg);border:1px solid #555;padding:3px;font-family:'VT323';font-size:18px}
 #lnBank{display:flex;flex-wrap:wrap;gap:4px;max-height:28vh;overflow:auto}#lnBank span{font-family:'VT323';font-size:17px;padding:2px 8px;border:1px solid #444;background:#101010;cursor:grab;user-select:none}#lnBank span b{font-weight:normal;color:#c8ff2a;margin-right:6px}#lnBank span.dj b{color:#fff}
 #lnSvg .drop{filter:drop-shadow(0 0 6px #c8ff2a)}
+#vcP .popIn{width:min(1400px,97vw);max-height:94vh;height:auto}#vcCols{display:grid;grid-template-columns:300px 1fr 380px;gap:28px}
+#vcP h4{margin:0 0 8px;font-weight:normal;font-size:12px;font-family:'Silkscreen',monospace;color:#fff}#vcP .col{display:flex;flex-direction:column;gap:8px}
+#vcP button.vb{background:#141414;border:1.5px solid #3a3a3a;color:#e8e8e8;padding:7px 10px;font-size:10px;cursor:pointer;font-family:'Silkscreen',monospace}#vcP button.vb.on{background:#c8ff2a;border-color:#c8ff2a;color:#000}
+#vcP .lb{font-size:10px;color:#a8a8a8;font-family:'Silkscreen',monospace;display:flex;justify-content:space-between}#vcP .lb b{font-family:'VT323';font-weight:normal;font-size:19px;color:#e8e8e8}
+#vcP input[type=range]{width:100%;accent-color:#c8ff2a}#vcP .note{font-family:'VT323';font-size:18px;color:#bdbdbd;line-height:1.1}#vcP .note.dim{color:#7a7a7a}
+#vcMic{display:flex;gap:2px;height:16px}#vcMic i{flex:1;background:#1c1c1c}#vcMic i.g{background:#c8ff2a}#vcMic i.y{background:#ffcc33}
+.vcTr{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}.vcTr button{position:relative;height:44px;background:#141414;border:1.5px solid #3a3a3a;color:#e8e8e8;font-family:'Silkscreen',monospace;font-size:11px;text-align:left;padding:4px 6px;cursor:pointer}
+.vcTr button.on{background:#c8ff2a;border-color:#c8ff2a;color:#000}.vcTr button i{position:absolute;right:4px;bottom:4px;width:6px;background:#c8ff2a}.vcTr button.on i{background:#000}.vcTr.off{opacity:.45}
+#vcSp{width:100%;height:150px;border:1.5px solid #3a3a3a;background:#000;display:block}#vcSt{font-family:'VT323';font-size:18px;color:#a8a8a8;min-height:20px}#vcSt.err{color:#ff6a6a}
+#vcPr{margin-left:auto;background:#000;border:2px solid var(--red);color:var(--red);padding:6px 14px;font-size:10px;cursor:pointer;user-select:none}#vcPr.on{background:var(--red);color:#000}
 #moP .popIn{width:min(1100px,96vw);max-height:92vh}.moTabs{display:flex;gap:6px;flex-wrap:wrap}.moTabs button.on,#moBody button.on{background:var(--fg);color:#000}
 #moBody button{background:#000;border:1px solid #555;padding:7px 10px;font-size:11px;cursor:pointer}.moHd{display:flex;gap:10px;align-items:center}.moHd .hint{flex:1}
 .moA{background:var(--mag)!important;color:#000!important;border-color:var(--mag)!important}.moB{background:var(--green)!important;color:#000!important;border-color:var(--green)!important}
@@ -238,6 +248,35 @@ body.vmx #pages{display:none}
   <div style="display:flex;align-items:center;gap:10px"><span style="width:12px;height:12px;background:var(--red);display:inline-block"></span><b style="font-weight:normal;font-size:16px">EFFETTI</b><span class="hint">imposti qui, lanci da telefono o controller · lime = effetto, arancione = Takt, celeste = Tone</span><button id="fxX" style="margin-left:auto;font-size:12px;padding:3px 10px">FINE</button></div>
   <div style="display:flex;gap:14px;min-height:0;flex:1"><div id="fxList"></div><div id="fxEd"></div></div>
  </div></div>
+ <div id="vcP" class="pop"><div class="popIn">
+  <div style="display:flex;align-items:center;gap:10px"><span style="width:12px;height:12px;background:var(--red);display:inline-block"></span><b style="font-weight:normal;font-size:16px">VOCODER</b><button id="vcOn" class="vb">SPENTO</button><span class="hint">la tua voce dà la forma, il suono vero di Tone o Takt canta</span><button id="vcPr">PROVA · TIENI PREMUTO</button><button id="vcX" style="font-size:12px;padding:3px 10px">FINE</button></div>
+  <div id="vcSt"></div>
+  <div id="vcCols">
+   <div class="col"><h4>1 · VOCE</h4>
+    <button class="vb" data-mic="mac">MICROFONO DEL MAC</button><button class="vb" data-mic="ds">DUALSENSE COL CAVO</button><button class="vb" data-mic="alt">ALTRO INGRESSO AUDIO</button>
+    <select id="vcMicN" style="display:none;background:#000;color:#fff;border:1px solid #555;padding:5px;font-family:'VT323';font-size:18px"></select>
+    <div class="lb">LIVELLO</div><div id="vcMic"></div>
+    <div class="lb">PORTA (SILENZIO SOTTO)<b id="vcGateV"></b></div><input type="range" id="vcGate" min="-72" max="-20" step="1">
+    <div class="note">Usa le cuffie: con le casse il microfono riprende il vocoder.</div>
+    <div class="note dim">Senza cavo il mic del DualSense non arriva al Mac.</div>
+   </div>
+   <div class="col"><h4>2 · PORTANTE (IL SUONO CHE CANTA)</h4>
+    <div style="display:flex;gap:10px;align-items:center"><button class="vb" data-car="tn" style="width:150px"><span style="display:inline-block;width:9px;height:9px;background:var(--tn,#4fc3ff);margin-right:6px"></span>TONE</button><button class="vb" data-car="tk" style="width:150px"><span style="display:inline-block;width:9px;height:9px;background:var(--tk,#ff8a1f);margin-right:6px"></span>TAKT</button><span class="note">una o più tracce: si sommano</span></div>
+    <div class="lb" style="color:var(--tn,#4fc3ff)">TONE · TRACCE 17-32 DI OVERBRIDGE</div><div class="vcTr" id="vcTrTn"></div>
+    <div class="lb" style="color:var(--tk,#ff8a1f)">TAKT · TRACCE 1-16 DI OVERBRIDGE</div><div class="vcTr" id="vcTrTk"></div>
+    <div class="note dim">La traccia scelta continua a suonare anche dalla macchina: per sentire solo il vocoder abbassala sulla macchina (prima prova se la portante resta).</div>
+    <div class="lb">BANDE: VOCE (BIANCO) DENTRO LA PORTANTE</div><canvas id="vcSp" width="900" height="150"></canvas>
+   </div>
+   <div class="col"><h4>3 · SUONO</h4>
+    <div style="display:flex;gap:6px;align-items:center"><span class="lb" style="width:70px">BANDE</span><button class="vb" data-bands="16" style="flex:1">16</button><button class="vb" data-bands="24" style="flex:1">24</button><button class="vb" data-bands="32" style="flex:1">32</button></div>
+    <div id="vcSl"></div>
+    <div style="display:flex;gap:6px;align-items:center"><span class="lb" style="width:70px">FREEZE</span><button class="vb" id="vcFz" style="flex:1">FERMA LA VOCE (TIENI)</button></div>
+    <h4 style="margin-top:10px">4 · USCITA</h4>
+    <button class="vb" data-out="mac">CUFFIE / CASSE DEL MAC</button><button class="vb" data-out="tk">AL TAKT VIA USB (RICAMPIONA)</button><button class="vb" data-out="tn">AL TONE VIA USB (RICAMPIONA)</button>
+    <div class="note">Dal telefono: pad VOCODER (↔ quanta voce, ↕ volume) e FREEZE. Dal controller: trascinali in IMPARA.</div>
+   </div>
+  </div>
+ </div></div>
  <div id="moP" class="pop"><div class="popIn">
   <div style="display:flex;align-items:center;gap:10px"><span style="width:12px;height:12px;background:var(--mag);display:inline-block"></span><b style="font-weight:normal;font-size:16px">MORPH</b><span class="hint">due suoni, A e B, di Takt e Tone: il fader li mescola</span><button id="moX" style="margin-left:auto;font-size:12px;padding:3px 10px">FINE</button></div>
   <div id="moBody" style="display:flex;flex-direction:column;gap:10px"></div>
@@ -256,7 +295,7 @@ body.vmx #pages{display:none}
   <span title="DigiPhone: il telefono in USB MIDI sul Mac. Il quadratino lampeggia quando passa un messaggio"><span class="lb">DIGIPHONE</span><i class="dot" id="tDot"></i><span id="tName"></span></span>
   <span><span class="lb">BPM</span><span class="big" id="bpm">---.-</span><span class="big" id="pos" style="font-size:20px;color:var(--dim)">000:0</span><span id="run" style="color:var(--dim)">■</span></span>
    <span><button id="pzB" title="Pezzi: salva e carica i valori del Takt">PEZZO <b id="pzN" style="font-weight:normal">—</b> ▾</button></span>
-  <span class="r"><button id="fsB" title="Schermo intero (Esc per uscire)">⛶ SCHERMO INTERO</button><button id="verB" title="Controlla che tutte le impostazioni del Takt e dell'app siano giuste">✓ VERIFICA</button><button id="moB" title="Morph: due suoni A e B mescolati da un fader">◐ MORPH</button><button id="fxB" title="Banca effetti: imposti gli effetti che lanci da telefono e controller">✦ EFFETTI</button><button id="lnB" title="Impara: cosa fa ogni tasto del controller">🎮 IMPARA</button><button id="dmB" title="Prova: chiede un dump SysEx al Takt">DUMP</button><button id="setB" title="Impostazioni" style="font-size:15px">⚙</button></span>
+  <span class="r"><button id="fsB" title="Schermo intero (Esc per uscire)">⛶ SCHERMO INTERO</button><button id="verB" title="Controlla che tutte le impostazioni del Takt e dell'app siano giuste">✓ VERIFICA</button><button id="moB" title="Morph: due suoni A e B mescolati da un fader">◐ MORPH</button><button id="vcB" title="Vocoder: la tua voce fa cantare il suono vero di Tone o Takt">🎤 VOC</button><button id="fxB" title="Banca effetti: imposti gli effetti che lanci da telefono e controller">✦ EFFETTI</button><button id="lnB" title="Impara: cosa fa ogni tasto del controller">🎮 IMPARA</button><button id="dmB" title="Prova: chiede un dump SysEx al Takt">DUMP</button><button id="setB" title="Impostazioni" style="font-size:15px">⚙</button></span>
  </div>
 
  <div id="warn"></div>
@@ -670,7 +709,7 @@ function toneKnob(ch,cc,v){const t=TN_CH.indexOf(ch),vc=TN_R2V[cc];if(t<0||vc==n
   renderGrid();if(CC2CELL_TN[vc])flashCell(vc,t)}
 function onTone(e){const d=e.data,st=d[0];if((st&0xF0)===0xB0&&d[1]!==94&&d[1]!==110)toneKnob((st&15)+1,d[1],d[2]);if((st&0xF0)===0xB0&&(d[1]===94||d[1]===110)&&!(TN.solo>=0||performance.now()-SOLOT<600)){const t=TN_CH.indexOf((st&15)+1);if(t>=0){if(d[1]===94){TN.pmode=false;TN.gm[t]=d[2]>0}else{TN.pmode=true;TN.pm[t]=d[2]>0}renderKeysTn()}}if(st>=0xF0||!telOut)return;try{telOut.send([0xF0,0x7D,0x01,st&0x7F,...Array.from(d).slice(1),0xF7])}catch(x){}}
 const toneOn=()=>!!(toneIn&&toneOut);
-function telHello(){if(telOut)try{telOut.send([0xF0,0x7D,0x02,toneOn()?1:0,0xF7])}catch(e){}}
+function telHello(){if(telOut)try{telOut.send([0xF0,0x7D,0x02,toneOn()?1:0,0xF7])}catch(e){}try{vcTel()}catch(e){}}
 setInterval(telHello,2000);
 function onTel(e){
   const d=e.data,st=d[0];telBlink();
@@ -1001,8 +1040,8 @@ function bridgeConnect(){
   try{if(ws){ws.onclose=null;ws.close()}}catch(e){}
   $('bDot').className='dot wait';$('bName').textContent='';
   try{ws=new WebSocket(S.bUrl)}catch(e){bridgeRetry();return}
-  ws.onopen=()=>{$('bDot').className='dot ok';$('bName').textContent=''};
-  ws.onmessage=e=>{if(String(e.data).startsWith('{"m":"tn"')){onToneBridge(e.data);return}W.bmsg=performance.now();onBridge(e.data)};
+  ws.onopen=()=>{$('bDot').className='dot ok';$('bName').textContent='';try{if(VC.on)vcStart()}catch(e){}};
+  ws.onmessage=e=>{const sd=String(e.data);if(sd.startsWith('{"type":"v')){onVoc(sd);return}if(sd.startsWith('{"m":"tn"')){onToneBridge(e.data);return}W.bmsg=performance.now();onBridge(e.data)};
   ws.onclose=()=>bridgeRetry();ws.onerror=()=>{};
 }
 /* ponte collegato ma zitto da più di 3 s: lo dico (di solito Overbridge o la scheda audio del Takt si sono scollegati: riavvia il ponte) */
@@ -1258,6 +1297,8 @@ function lnKnob(m,t,cc,v){moKnob(m,t,cc,v);if(!LN.arm||!lnOpenNow())return;const
 function lnFx(id){if(!LN.arm||!lnOpenNow())return;const e=lnLib().find(q=>q[0]===id);const x=lnKey(LN.sel);if(!e||!x)return;
   if(lnLinks(LN.sel).some(q=>q.t==='fx'&&q.id===id))return;lnAdd(lnDefFx(id,e[1]));ok('IMPARATO: '+x.g+' + '+e[2])}
 function onTelSx(d){const k=d[3];
+  if(k===8){vcPlay('tel',d[4]>0,d[5]/127,d[6]/127);return}
+  if(k===9){vcFreeze('tel',d[4]>0);return}
   if(k===3){moSet(d[4],d[5]/127,'tel');return}
   if(k===4){const r=moR(d[4]);r.phone=!!d[5];if(d[5])moTouch(d[4]);else if(!r.ctl)moRelease(d[4]);return}
   if(k===5){const M=MO.list[d[4]];if(M){M.rl=d[5]?'stay':'back';moSave();moRender()}return}
@@ -1265,6 +1306,60 @@ function onTelSx(d){const k=d[3];
   if(k===6){try{const o=JSON.parse(s);if(o&&o.fx){FX=o;fxRender();if(lnOpenNow())lnBankUI()}}catch(e){}return}
   if(k===7){try{const o=JSON.parse(s);if(o&&FX.fx[o.id]){FX.fx[o.id].cfg=o.cfg||{};fxRender()}}catch(e){}return}
   if(k===1)lnFx(s);else if(k===2){try{const l=JSON.parse(s);if(Array.isArray(l)){LN.lib=l;if(lnOpenNow())lnRender()}}catch(e){}}}
+/* ---- VOCODER (12/12): il motore è il programma "vocoder" accanto al ponte; qui si imposta, il telefono lo suona (04 08 / 04 09) ---- */
+const VCD={on:false,mic:'mac',micN:'',car:'tn',trk:{tn:[0],tk:[]},bands:24,atk:5,rel:60,shift:0,cons:40,mix:85,vol:-6,gate:-48,out:{mac:true,tk:false,tn:false}};
+const VC=Object.assign({},VCD,store.get('voc',{}));VC.on=false;VC.trk=Object.assign({tn:[0],tk:[]},VC.trk||{});VC.out=Object.assign({},VCD.out,VC.out||{});
+const VCS={src:{},x:1,y:1,frz:{},mics:[],m:[],c:[],mic:0,t:0};
+const VCSL=[['atk','ATTACCO',1,80,1,v=>v+' ms'],['rel','RILASCIO',10,400,5,v=>v+' ms'],['shift','VOCE PIÙ ALTA / PIÙ BASSA',-12,12,1,v=>(v>0?'+':'')+v],
+ ['cons','CONSONANTI (S, T, F)',0,100,1,v=>v],['mix','MIX VOCODER / VOCE',0,100,1,v=>v],['vol','VOLUME',-40,6,1,v=>v+' dB']];
+const vcLine=k=>k==='trk'?'trk '+VC.trk[VC.car].join(' '):k==='cons'||k==='mix'?k+' '+(VC[k]/100):k==='vol'?'vol '+Math.pow(10,VC.vol/20).toFixed(4):k==='bands'?'bands '+VC.bands:k+' '+VC[k];
+const vcLines=()=>['bands','atk','rel','shift','cons','mix','vol','gate','trk'].map(vcLine);
+function vcSave(){const o=Object.assign({},VC);delete o.on;store.set('voc',o)}
+function vcStart(){if(!VC.on)return;bridgeSend({voc:'start',args:['--car',VC.car==='tn'?'Digitone':'Digitakt','--mic',VC.mic==='alt'?(VC.micN||'mac'):VC.mic,'--out-mac',VC.out.mac?'1':'0','--out-tk',VC.out.tk?'1':'0','--out-tn',VC.out.tn?'1':'0'],lines:vcLines()});
+  $('vcSt').className='';$('vcSt').textContent='avvio del vocoder…';vcPlayUpd()}
+function vcSet(k){vcSave();if(VC.on)bridgeSend({voc:'set',l:vcLine(k)})}
+/* suona finché qualcuno tiene: dito sul telefono, PROVA, tasto del controller */
+function vcPlay(src,on,x,y){if(on)VCS.src[src]=1;else delete VCS.src[src];if(x!=null){VCS.x=x;VCS.y=y}if(!on&&!Object.keys(VCS.src).length){VCS.x=1;VCS.y=1}vcPlayUpd()}
+function vcPlayUpd(){const p=Object.keys(VCS.src).length>0;if(VC.on){bridgeSend({voc:'set',l:'x '+VCS.x.toFixed(3)});bridgeSend({voc:'set',l:'y '+VCS.y.toFixed(3)});bridgeSend({voc:'set',l:'play '+(p?1:0)})}
+  if(p&&!VC.on)ok('vocoder spento: accendilo nella finestra VOCODER');$('vcPr').classList.toggle('on',!!VCS.src.prova)}
+function vcFreeze(src,on){if(on)VCS.frz[src]=1;else delete VCS.frz[src];const f=Object.keys(VCS.frz).length>0;if(VC.on)bridgeSend({voc:'set',l:'frz '+(f?1:0)});$('vcFz').classList.toggle('on',f)}
+function vcTel(){telGp([0x10,VC.car==='tn'?1:0,VC.on?1:0])}
+function vcRender(){const q=s=>document.querySelectorAll('#vcP '+s);
+  $('vcOn').textContent=VC.on?'ACCESO':'SPENTO';$('vcOn').classList.toggle('on',VC.on);
+  q('[data-mic]').forEach(b=>b.classList.toggle('on',b.dataset.mic===VC.mic));q('[data-car]').forEach(b=>b.classList.toggle('on',b.dataset.car===VC.car));
+  q('[data-bands]').forEach(b=>b.classList.toggle('on',+b.dataset.bands===VC.bands));q('[data-out]').forEach(b=>b.classList.toggle('on',!!VC.out[b.dataset.out]));
+  const ms=$('vcMicN');ms.style.display=VC.mic==='alt'?'block':'none';const l=VCS.mics.slice();if(VC.micN&&!l.includes(VC.micN))l.unshift(VC.micN);
+  ms.innerHTML=l.length?l.map(n=>`<option${n===VC.micN?' selected':''}>${n.replace(/</g,'')}</option>`).join(''):'<option value="">accendi il vocoder per vedere gli ingressi</option>';
+  ['tn','tk'].forEach(m=>{const el=$(m==='tn'?'vcTrTn':'vcTrTk');el.classList.toggle('off',VC.car!==m);
+    el.innerHTML=Array.from({length:16},(_,t)=>`<button data-vt="${m}:${t}" class="${VC.car===m&&VC.trk[m].includes(t)?'on':''}">T${t+1}<i data-vl="${m}:${t}" style="height:0"></i></button>`).join('')});
+  $('vcGate').value=VC.gate;$('vcGateV').textContent=VC.gate+' dB';
+  $('vcSl').innerHTML=VCSL.map(([k,n,a,b,s,f])=>`<div class="lb">${n}<b id="vcV_${k}">${f(VC[k])}</b></div><input type="range" data-vs="${k}" min="${a}" max="${b}" step="${s}" value="${VC[k]}">`).join('')}
+function vcDraw(){const c=$('vcSp');if(!c||!$('vcP').classList.contains('on'))return;const g=c.getContext('2d'),W=c.width,H=c.height;g.fillStyle='#000';g.fillRect(0,0,W,H);
+  const n=VCS.m.length||VC.bands,bw=W/n,cc=VC.car==='tn'?'#4fc3ff':'#ff8a1f';
+  for(let k=0;k<n;k++){const ch=(VCS.c[k]||0)*(H-8),mh=Math.min(ch,(VCS.m[k]||0)*(H-8));g.globalAlpha=.3;g.fillStyle=cc;g.fillRect(k*bw+3,H-ch,bw-6,ch);g.globalAlpha=1;g.fillRect(k*bw+3,H-mh,bw-6,mh);g.fillStyle='#fff';g.fillRect(k*bw+3,H-(VCS.m[k]||0)*(H-8)-3,bw-6,3)}
+  document.querySelectorAll('#vcP [data-vl]').forEach(i=>{const[m,t]=i.dataset.vl.split(':');const v=m==='tn'?TB.lv[+t]:VU.t[+t];i.style.height=Math.round(Math.min(1,vdb(v||0))*34)+'px'});
+  const mi=$('vcMic');if(!mi.children.length)mi.innerHTML='<i></i>'.repeat(24);const on=Math.round(vdb(VCS.mic)*24);[...mi.children].forEach((e,i)=>e.className=i<on?(i<17?'g':'y'):'')}
+function onVoc(raw){let m;try{m=JSON.parse(raw)}catch(e){return}const st=$('vcSt');
+  if(m.type==='voc'){VCS.m=m.m||[];VCS.c=m.c||[];VCS.mic=Math.max(+m.mic||0,VCS.mic*.7);VCS.t=performance.now();return}
+  if(m.type==='vmics'&&Array.isArray(m.l)){VCS.mics=m.l;if(VC.mic==='alt'&&!VC.micN&&m.l.length){VC.micN=m.l[0];vcSave()}vcRender();return}
+  if(m.type==='vinfo'){st.className='';st.textContent='voce: '+m.mic+' · portante: '+m.car+' · uscita: '+[m.out||'',m.tk?'Takt USB':'',m.tn?'Tone USB':''].filter(Boolean).join(' + ');return}
+  if(m.type==='vstatus'){st.className='err';st.textContent=m.msg;ok('vocoder: '+m.msg)}}
+function vcInit(){
+  $('vcB').onclick=()=>{$('vcP').classList.add('on');vcRender()};$('vcX').onclick=()=>$('vcP').classList.remove('on');
+  $('vcOn').onclick=()=>{VC.on=!VC.on;if(VC.on)vcStart();else{bridgeSend({voc:'stop'});$('vcSt').className='';$('vcSt').textContent='spento';VCS.m=[];VCS.c=[]}vcRender();vcTel();ok(VC.on?'vocoder acceso':'vocoder spento')};
+  const pr=$('vcPr'),up=()=>vcPlay('prova',false);pr.onpointerdown=e=>{pr.setPointerCapture(e.pointerId);vcPlay('prova',true,1,1)};pr.onpointerup=up;pr.onpointercancel=up;
+  const fz=$('vcFz'),fu=()=>vcFreeze('mac',false);fz.onpointerdown=e=>{fz.setPointerCapture(e.pointerId);vcFreeze('mac',true)};fz.onpointerup=fu;fz.onpointercancel=fu;
+  $('vcP').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+    if(d.mic){VC.mic=d.mic;vcSave();vcRender();vcStart()}
+    else if(d.car){if(VC.car!==d.car){VC.car=d.car;if(!VC.trk[VC.car].length)VC.trk[VC.car]=[0];vcSave();vcRender();vcStart();vcTel()}}
+    else if(d.bands){VC.bands=+d.bands;vcSet('bands');vcRender()}
+    else if(d.out){VC.out[d.out]=!VC.out[d.out];vcSave();vcRender();vcStart()}
+    else if(d.vt){const[m,t]=d.vt.split(':');if(VC.car!==m){VC.car=m;VC.trk[m]=[+t];vcSave();vcRender();vcStart();vcTel();return}
+      const a=VC.trk[m],i=a.indexOf(+t);if(i>=0){if(a.length>1)a.splice(i,1)}else a.push(+t);a.sort((x,y)=>x-y);vcSet('trk');vcRender()}});
+  $('vcP').addEventListener('input',e=>{const k=e.target.dataset.vs;if(k){VC[k]=+e.target.value;const f=VCSL.find(x=>x[0]===k)[5];$('vcV_'+k).textContent=f(VC[k]);vcSet(k)}
+    else if(e.target.id==='vcGate'){VC.gate=+e.target.value;$('vcGateV').textContent=VC.gate+' dB';vcSet('gate')}});
+  $('vcMicN').onchange=e=>{VC.micN=e.target.value;vcSave();vcStart()};
+  (function loop(){vcDraw();requestAnimationFrame(loop)})()}
 /* ---- motore dei parametri ---- */
 const lnCv=(b,x)=>b.cv==='exp'?Math.pow(x,2.5):b.cv==='log'?1-Math.pow(1-x,2.5):x;
 const lnVal=(b,pos)=>{const a=b.inv?b.hi:b.lo,z=b.inv?b.lo:b.hi;return Math.round(a+(z-a)*lnCv(b,Math.max(0,Math.min(1,pos))))};
@@ -1460,7 +1555,7 @@ function lnDropInit(){const b=$('lnBank'),v=$('lnSvg');let drag=null,hi=null;
     else if(drag.dj){lnAdd(lnDefDj(drag.dj));ok('IMPARATO: '+x.g+' + FILTRO DJ')}drag=null})}
 function lnSelect(k){if(!k)return;if(lnKey(k)||LNFIX[k])LN.sel=k;else{const ks=keysOf(k);if(!ks.length)return;LN.sel=ks.includes(LN.sel)?LN.sel:ks[0]}LN.li=0;LN.pick=null;LN.arm=!LNFIX[LN.sel]&&!lnLinks(LN.sel).length;lnRender()}
 function lnOpen(){$('lnP').classList.add('on');telGp([9]);lnSelect(LN.sel)}
-function lnInit(){lnDropInit();fxInit();
+function lnInit(){lnDropInit();fxInit();vcInit();
   const lg=()=>{$('lnLed').textContent='LUCE '+(LED.on?'●':'○');$('lnLed').style.opacity=LED.on?1:.5};lg();$('lnLed').onclick=()=>{LED.on=!LED.on;store.set('ledOn',LED.on);lg()};
   $('lnB').onclick=lnOpen;$('lnX').onclick=()=>{$('lnP').classList.remove('on');LN.arm=false;LN.pick=null};
   $('lnSvg').addEventListener('click',e=>{const t=e.target.closest('[data-k]');if(t){LN.dir='';lnSelect(t.dataset.k)}});

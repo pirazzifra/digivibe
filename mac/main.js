@@ -52,9 +52,42 @@ function scheduleRestart(k, ms) { clearTimeout(restartTimers[k]); restartTimers[
 const infoLines = {};
 function lastInfo(l, k) { if (l.includes('"type":"info"')) infoLines[k] = l; }
 
+/* ---------- vocoder (12/12): parte quando l'app lo accende, comandi dall'app via WebSocket ---------- */
+let voc = null, vocArgs = null, vocTimer = 0;
+function vocPath() {
+  const packaged = path.join(process.resourcesPath || '', 'vocoder');
+  if (app.isPackaged && fs.existsSync(packaged)) return packaged;
+  const dev = path.join(__dirname, 'helper', 'vocoder');
+  return fs.existsSync(dev) ? dev : null;
+}
+function vocStop() { clearTimeout(vocTimer); vocArgs = null; if (voc) { const v = voc; voc = null; try { v.stdin.write('quit\n'); } catch (e) {} setTimeout(() => { try { v.kill(); } catch (e) {} }, 300); } }
+function vocStart(args, lines) {
+  if (voc) { const v = voc; voc = null; try { v.kill(); } catch (e) {} }
+  clearTimeout(vocTimer); vocArgs = { args, lines };
+  const p = vocPath();
+  if (!p) { broadcast(JSON.stringify({ type: 'vstatus', msg: 'vocoder non incluso in questa versione: ricostruisci con helper/build.sh' })); return; }
+  const v = voc = spawn(p, args, { stdio: ['pipe', 'pipe', 'pipe'] });
+  for (const l of lines || []) v.stdin.write(l + '\n');
+  let buf = '';
+  v.stdout.on('data', d => { buf += d.toString('utf8'); let i; while ((i = buf.indexOf('\n')) >= 0) { const l = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (l) broadcast(l); } });
+  v.stderr.on('data', d => console.error('[vocoder]', d.toString().trim()));
+  v.stdin.on('error', () => {});
+  v.on('exit', () => { if (voc !== v) return; voc = null; if (!quitting && vocArgs) vocTimer = setTimeout(() => vocArgs && vocStart(vocArgs.args, vocArgs.lines), 2000); });
+}
+function onAppMsg(raw) {
+  let m; try { m = JSON.parse(raw); } catch (e) { return; }
+  if (!m || !m.voc) return;
+  if (m.voc === 'start') vocStart(Array.isArray(m.args) ? m.args.map(String) : [], Array.isArray(m.lines) ? m.lines.map(String) : []);
+  else if (m.voc === 'stop') vocStop();
+  else if (m.voc === 'set' && typeof m.l === 'string') {
+    if (vocArgs) { const k = m.l.split(' ')[0]; vocArgs.lines = vocArgs.lines.filter(x => x.split(' ')[0] !== k || k === 'play' || k === 'frz'); if (k !== 'play' && k !== 'frz' && k !== 'x' && k !== 'y') vocArgs.lines.push(m.l); }
+    if (voc) try { voc.stdin.write(m.l.replace(/[\r\n]/g, ' ') + '\n'); } catch (e) {}
+  }
+}
+
 function startBridge() {
   wss = new WebSocketServer({ host: '127.0.0.1', port: WS_PORT });
-  wss.on('connection', ws => { for (const k in infoLines) ws.send(infoLines[k]); });
+  wss.on('connection', ws => { for (const k in infoLines) ws.send(infoLines[k]); ws.on('message', d => onAppMsg(d.toString())); });
   wss.on('listening', () => { startHelper('tk'); startHelper('tn'); });
   wss.on('error', e => {
     /* porta occupata: di solito c'è ancora il vecchio ponte Python acceso. L'app si collega a quello. */
@@ -103,5 +136,5 @@ app.whenReady().then(() => {
   app.on('activate', () => { if (!win) createWindow(); });
 });
 
-app.on('before-quit', () => { quitting = true; for (const k in helpers) { clearTimeout(restartTimers[k]); if (helpers[k]) helpers[k].kill(); } if (wss) wss.close(); });
+app.on('before-quit', () => { quitting = true; for (const k in helpers) { clearTimeout(restartTimers[k]); if (helpers[k]) helpers[k].kill(); } vocStop(); if (wss) wss.close(); });
 app.on('window-all-closed', () => app.quit());

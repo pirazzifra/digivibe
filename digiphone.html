@@ -24,7 +24,8 @@ button,select,input{font:inherit;color:inherit}
 .dot.ok{background:var(--mc);box-shadow:0 0 6px var(--mc)}
 .dot.wait{background:transparent;border:1px solid var(--mc)}
 #scn{flex:1;display:flex;gap:4px;justify-content:center;min-width:0}
-/* v47: 8 lucette delle pagine (16 step l'una, fino a 128), come sul Takt */
+/* v48: pad VOCODER (col dito: ↔ quanta voce, ↕ volume) e FREEZE: il suono lo fa Digi Mac (04 08 / 04 09), il quadratino dice chi canta (03 10)
+   v47: 8 lucette delle pagine (16 step l'una, fino a 128), come sul Takt */
 #pg{flex:1;display:grid;grid-template-columns:repeat(4,12px);gap:5px 9px;justify-content:center;align-content:center;min-width:0}
 #pg i{width:12px;height:12px;border-radius:50%;background:#2a0808;border:1px solid #4a1010;flex:none}
 #pg i.on{background:#8f1515;border-color:#b51d1d}
@@ -360,7 +361,7 @@ button,select,input{font:inherit;color:inherit}
 </div>
 <script>
 'use strict';
-const VER='v47';
+const VER='v48';
 /* ---------- memoria (stesse chiavi dell'app grande, così sul Mac si condividono) ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('dv.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dv.'+k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
@@ -370,7 +371,7 @@ let SN=store.get('padSceneNames',['','','']);let VIB=store.get('padVib',true);
 const OV={};// opzioni del tasto imparato sul Mac, solo finché il tasto tiene acceso l'effetto
 const cfgOf=id=>{const c=Object.assign({ts:[],lo:0,hi:100,inv:false},PCFG[id]||{},OV[id]||{});if(!Array.isArray(c.ts))c.ts=[];if(c.t>=0&&!c.ts.length)c.ts=[c.t];delete c.t;return c};
 const tsLab=ts=>ts.length>3?'T×'+ts.length:'T'+ts.map(i=>i+1).join('·');
-const mkOf=id=>{const d=LIB[id];if(!d)return [];if(!d.both)return [d.m];const k=cfgOf(id).mk||'both';return k==='both'?['tk','tn']:[k]};
+const mkOf=id=>{const d=LIB[id];if(!d)return [];if(!d.both||d.vc)return [d.m];const k=cfgOf(id).mk||'both';return k==='both'?['tk','tn']:[k]};
 const mqH=id=>'<span class="mq">'+mkOf(id).map(m=>`<i class="${m}"></i>`).join('')+'</span>';
 const trLab=id=>{const d=LIB[id],c=cfgOf(id);if(!d.both)return c.ts.length?tsLab(c.ts):'';const a=[];
   mkOf(id).forEach(m=>{const l=Array.isArray(c[m])?c[m]:[];if(l.length)a.push(l.length>3?(m==='tk'?'TK':'TN')+'×'+l.length:l.map(i=>(m==='tk'?'TK':'TN')+(i+1)).join(' '))});return a.join(' ')};
@@ -698,6 +699,11 @@ function brk(m){const T=m==='tk';return {
  chp:{m,name:'TAGLIA',ax:'↔ QUANTI',ay:'↕ BUCO',...stepFx({div:3,begin(p){p.bL=own(p,p.ch,95)},move(p){p.vx=Math.round(p.x*100)+'%';const g=zl(p,[[3,'1/32'],[6,'1/16'],[12,'1/8']]);p.zi=null;p.L=g[0];p.vy=g[1]},
   step(p){if(p.cut){p.cut-=3;if(p.cut<=0){p.cut=0;cc(p.m,p.ch,95,p.bL)}return}if(Math.random()<p.x*.5){p.cut=p.L;cc(p.m,p.ch,95,0);dot(p,Math.random())}},end(p){p.cut=0}})}}}
 {const a=brk('tk'),b=brk('tn');for(const k in a){LIB[k]=a[k];LIB['n'+k]=b[k]}}
+/* v48 · VOCODER: suona su Digi Mac (voce dal microfono, portante = tracce vere del Tone o del Takt). Qui solo il dito. */
+const v7=x=>Math.round(clamp(x,0,1)*127);
+LIB.voc={m:'tn',both:true,vc:1,name:'VOCODER',sg:'VOC',ax:'↔ VOCE',ay:'↕ VOL',hx:1,hy:.8,
+ start(p){toMacB(8,1,v7(p.x),v7(p.y));this.move(p)},move(p){p.vx=Math.round(p.x*100)+'%';p.vy=Math.round(p.y*100)+'%';toMacB(8,2,v7(p.x),v7(p.y))},stop(){toMacB(8,0,0,0)}};
+LIB.vfz={m:'tn',both:true,vc:1,name:'FREEZE',sg:'FRZ',ax:'',ay:'',hx:.5,hy:.5,start(p){p.vx='TIENI';p.vy='';toMacB(9,1)},move(){},stop(){toMacB(9,0)}};
 /* ---------- v39 · EFFETTI A TEMPO ----------
    Più parametri di Takt e Tone mossi insieme, a tempo col clock. Si memorizzano i valori delle tracce attive, si parte sulla battuta,
    si finisce sulla battuta e si torna ai valori di prima con una rampa breve. Una manopola girata a mano durante l'effetto resta com'è. */
@@ -939,6 +945,7 @@ function mini(g,ty,p,t,x0,y0,w,A,d){g.strokeStyle=WH;g.fillStyle=WH;g.lineWidth=
  if(ty==='rol'){let q=0;while(q<w){const f=q/w,st=(w/6)*(1-f*.85),bh=A*(.3+f*(.5+p.y));g.globalAlpha=.4+.6*f;g.fillRect(x0+q,y0+A-bh,Math.max(2*d,st*.45),bh);q+=st}g.globalAlpha=1}
  if(ty==='gat'){const n=4,per=w/n,du=1-(.25+.5*p.y),ph=(t/1600*w)%per;g.save();g.beginPath();g.rect(x0,y0-A-4*d,w,2*A+8*d);g.clip();g.beginPath();for(let i=-1;i<=n;i++){const X=x0+i*per-ph+per;g.lineTo(X,y0-A);g.lineTo(X+per*du,y0-A);g.lineTo(X+per*du,y0+A);g.lineTo(X+per,y0+A)}g.stroke();g.restore()}
  if(ty==='pan'){const sp=[3200,1600,800,400][p.zi]||1600,am=p.y*.45,bx=x0+w/2+Math.sin(t/sp*Math.PI*2)*am*w;g.globalAlpha=.4;g.beginPath();g.moveTo(x0+w*(.5-am),y0);g.lineTo(x0+w*(.5+am),y0);g.stroke();g.globalAlpha=1;g.beginPath();g.arc(bx,y0,7*d,0,7);g.fill()}}
+VZ.voc={sg:'VOC',v:'dots'};VZ.vfz={sg:'FRZ',v:'dots'};
 function drawPad(e,p,t){const c=e.querySelector('canvas');if(!c)return;const r=e.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1),w=Math.round(r.width*d),h=Math.round(r.height*d);
  if(c.width!==w||c.height!==h){c.width=w;c.height=h}const g=c.getContext('2d');g.clearRect(0,0,w,h);
  if(p.d.tfx){drawTfx(g,p,w,h,d,t);return}
@@ -1052,6 +1059,7 @@ function gpIn(a){const c=a[0];
   if(c===12){const m=MOS.find(q=>q.i===a[1]);if(m&&MOD.i!==a[1]){m.p=a[2];moPos(m)}return}
   if(c===13){try{const o=JSON.parse(String.fromCharCode(...a.slice(1)));if(o&&LIB[o.id]){if(o.cfg&&Object.keys(o.cfg).length)PCFG[o.id]=o.cfg;else delete PCFG[o.id];store.set('padCfg',PCFG);stopPad(PST[o.id]);renderPads();if($('master').classList.contains('open'))mRender()}}catch(e){}return}
   if(c===14){try{const l=JSON.parse(String.fromCharCode(...a.slice(1)));if(Array.isArray(l)){CTL=l;if($('master').classList.contains('open')&&ED&&!DR)mRender()}}catch(e){}return}
+  if(c===16){const m=a[1]?'tn':'tk';if(LIB.voc.m!==m){LIB.voc.m=LIB.vfz.m=m;['voc','vfz'].forEach(id=>{if(PST[id])PST[id].m=m});try{renderPads()}catch(e){}}return}
   if(c===15){const id=String.fromCharCode(...a.slice(2)),p=PST[id];if(!p)return;if(a[1]){if(!p.on){startPad(p);if(p.P&&p.P.dito){p.ry=.8;doMove(p)}}}else if(p.on)stopPad(p);return}
   if(c===9){toMac(6,fxDetails());toMac(2,JSON.stringify(Object.keys(LIB).map(id=>[id,LIB[id].both?'both':LIB[id].m,LIB[id].name])).replace(/[\u0080-\uffff]/g,ch=>'\\u'+ch.charCodeAt(0).toString(16).padStart(4,'0')));return}
   if(c===1&&glOf(a[1]).length){glOf(a[1]).forEach(b=>glPress(a[1],b,!!a[2]));return}
