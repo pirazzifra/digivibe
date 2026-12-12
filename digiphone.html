@@ -24,6 +24,9 @@ button,select,input{font:inherit;color:inherit}
 .dot.ok{background:var(--mc);box-shadow:0 0 6px var(--mc)}
 .dot.wait{background:transparent;border:1px solid var(--mc)}
 #scn{flex:1;display:flex;gap:4px;justify-content:center;min-width:0}
+/* v49: effetti comuni (BIT, SRR, OVERDRIVE, CHORUS, DELAY, REVERB) un pad solo per Takt e Tone, tracce scelte da te; colori solo per gli effetti di una macchina;
+   valori neutri conosciuti (filtri aperti, mandate, BIT/SRR/OVR a 0, livello 100, pan al centro) così filtri, DROP e TELEFONO lavorano subito e tornano indietro;
+   filtri col dito senza ritardo; attacco a tempo sul sedicesimo per gli effetti ritmici (lo stacco resta libero) */
 /* v48: pad VOCODER (col dito: ↔ quanta voce, ↕ volume) e FREEZE: il suono lo fa Digi Mac (04 08 / 04 09), il quadratino dice chi canta (03 10)
    v47: 8 lucette delle pagine (16 step l'una, fino a 128), come sul Takt */
 #pg{flex:1;display:grid;grid-template-columns:repeat(4,12px);gap:5px 9px;justify-content:center;align-content:center;min-width:0}
@@ -361,12 +364,14 @@ button,select,input{font:inherit;color:inherit}
 </div>
 <script>
 'use strict';
-const VER='v48';
+const VER='v49';
 /* ---------- memoria (stesse chiavi dell'app grande, così sul Mac si condividono) ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('dv.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dv.'+k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
 let LATCH=false;// v20: niente tasto LATCH, si tiene acceso col doppio tocco
-let PCFG=store.get('padCfg',{});// per pad: t = traccia fissa (-1 = attiva), lo/hi = gamma in %, inv = verso
+let PCFG=store.get('padCfg',{});
+{const AL={kbit:['gbit','tk'],tbit:['gbit','tn'],ksrr:['gsrr','tk'],tsrr:['gsrr','tn'],kovr:['govr','tk'],tovr:['govr','tn'],kchr:['gchr','tk'],tchr:['gchr','tn'],kdel:['gdel','tk'],tdel:['gdel','tn'],krev:['grev','tk'],trev:['grev','tn']};
+ for(const o in AL){const c=PCFG[o];if(!c)continue;const [n,m]=AL[o],t=Array.isArray(c.ts)?c.ts:c.t>=0?[c.t]:[];if(t.length){const d=PCFG[n]||(PCFG[n]={});d[m]=t.slice()}delete PCFG[o]}store.set('padCfg',PCFG)}// per pad: t = traccia fissa (-1 = attiva), lo/hi = gamma in %, inv = verso
 let SN=store.get('padSceneNames',['','','']);let VIB=store.get('padVib',true);
 const OV={};// opzioni del tasto imparato sul Mac, solo finché il tasto tiene acceso l'effetto
 const cfgOf=id=>{const c=Object.assign({ts:[],lo:0,hi:100,inv:false},PCFG[id]||{},OV[id]||{});if(!Array.isArray(c.ts))c.ts=[];if(c.t>=0&&!c.ts.length)c.ts=[c.t];delete c.t;return c};
@@ -392,7 +397,8 @@ const K={tk:{},tn:{}};
 (function fromPiece(){const pz=store.get('pz',[]),cur=store.get('pzCur',null);const p=Array.isArray(pz)&&pz.find(x=>x.id===cur);
   if(p&&p.vc)for(const ch in p.vc)for(const c in p.vc[ch]){(K.tk[ch]||(K.tk[ch]={}))[c]=+p.vc[ch][c]}})();
 let kSave=0;const saveK=()=>{clearTimeout(kSave);kSave=setTimeout(()=>store.set('padVc2',K),500)};
-const SURE={tn:{1:1,2:1}};
+/* v49: parametri con un valore neutro sicuro (filtro base/larghezza aperto, mandate 0, BIT/SRR/OVR 0, livello 100, pan centro): se la macchina non li ha mandati si parte da lì e si torna lì */
+const SURE={tk:{12:1,26:1,27:1,54:1,55:1,57:1,84:1,85:1,90:1,95:1},tn:{1:1,2:1,27:1,28:1,29:1,30:1,31:1,78:1,79:1,81:1,89:1,95:1}};
 /* mute ricevuti dalla macchina da quando l'app è aperta: macchina -> canale -> 94/110 -> 0/1 (quelli del Gate non arrivano: li manda l'app) */
 const MU={tk:{},tn:{}};
 const PM={tk:false,tn:false};// true = l'ultimo mute arrivato dalla macchina era di pattern (CC 110): indicatori viola
@@ -707,8 +713,8 @@ LIB.vfz={m:'tn',both:true,vc:1,name:'FREEZE',sg:'FRZ',ax:'',ay:'',hx:.5,hy:.5,st
 /* ---------- v39 · EFFETTI A TEMPO ----------
    Più parametri di Takt e Tone mossi insieme, a tempo col clock. Si memorizzano i valori delle tracce attive, si parte sulla battuta,
    si finisce sulla battuta e si torna ai valori di prima con una rampa breve. Una manopola girata a mano durante l'effetto resta com'è. */
-const TFXCOL='#c8ff2a';
-const TFXC={hpf:[26,27],lpf:[27,28],dsend:[84,30],rsend:[85,31],csend:[12,29],odr:[57,81],bit:[54,78],lvl:[95,95],pan:[90,89],fdb:[24,24,'fx'],rdec:[30,30,'fx'],pit:[16,null]};
+const TFXCOL='#d8d8d8';// v49: gli effetti comuni non hanno colore di macchina
+const TFXC={hpf:[26,27],lpf:[27,28],dsend:[84,30],rsend:[85,31],csend:[12,29],odr:[57,81],bit:[54,78],srr:[55,79],lvl:[95,95],pan:[90,89],fdb:[24,24,'fx'],rdec:[30,30,'fx'],pit:[16,null]};
 const sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 /* v40: ogni effetto si imposta dalla finestra EFFETTI di Digi Mac (o dall'ingranaggio): macchine (mk), tracce (tk/tn: indici, vuoto = tracce attive),
    partenza q (0 = subito, 24 = quarto, 96 = battuta), durata bars (0 = finché tengo), ritorno ret (tick di rampa), dito (il dito dosa quanto effetto),
@@ -759,18 +765,24 @@ tfx('fgat','GATER','GAT',{ret:6,lanes:[{k:'lvl',mul:.12,f:x=>sm(0,.12,x)*(((x/.0
 tfx('ftrm','TREMOLO','TRM',{ret:6,lanes:[{k:'lvl',mul:.45,f:x=>sm(0,.2,x)*Math.abs(((x*8)%1)*2-1)}]});
 tfx('fwob','WOBBLE','WOB',{ret:12,lanes:[{k:'lpf',to:30,f:x=>sm(0,.3,x)*(.5+.5*SINE(x,2))}]});
 tfx('fapn','AUTOPAN','APN',{ret:12,lanes:[{k:'pan',to:127,f:x=>sm(0,.3,x)*SINE(x,4)}]});
-tfx('fhpf','PASSA-ALTO','HPF',{dito:1,px:'HP',ret:12,lanes:[{k:'hpf',to:120,f:()=>1}]});
-tfx('flpf','PASSA-BASSO','LPF',{dito:1,px:'LP',ret:12,lanes:[{k:'lpf',to:4,f:()=>1}]});
-tfx('fbpf','PASSA-BANDA','BPF',{dito:1,ret:12,lanes:[{k:'hpf',to:72,f:()=>1},{k:'lpf',to:30,f:()=>1}]});
+tfx('fhpf','PASSA-ALTO','HPF',{dito:1,px:'HP',ret:0,lanes:[{k:'hpf',to:120,f:()=>1}]});
+tfx('flpf','PASSA-BASSO','LPF',{dito:1,px:'LP',ret:0,lanes:[{k:'lpf',to:4,f:()=>1}]});
+tfx('fbpf','PASSA-BANDA','BPF',{dito:1,ret:0,lanes:[{k:'hpf',to:72,f:()=>1},{k:'lpf',to:30,f:()=>1}]});
+/* v49 · effetti che hanno tutte e due le macchine: un pad solo, tracce di Takt e Tone scelte da te (tieni il pad e tocca le tracce, o dall'ingranaggio / da Digi Mac) */
+[['gbit','BIT REDUCTION','BIT','bit','BR'],['gsrr','SAMPLE RATE','SRR','srr','SRR'],['govr','OVERDRIVE','OVR','odr','OD'],['gchr','MANDATA CHORUS','CHR','csend','CHR'],['gdel','MANDATA DELAY','DEL','dsend','DEL'],['grev','MANDATA RIVERB.','REV','rsend','REV']]
+ .forEach(([id,n,sg,k,px])=>tfx(id,n,sg,{dito:1,px,ret:0,g:1,lanes:[{k,to:127,f:()=>1}]}));
+const ALIAS={kbit:'gbit',tbit:'gbit',ksrr:'gsrr',tsrr:'gsrr',kovr:'govr',tovr:'govr',kchr:'gchr',tchr:'gchr',kdel:'gdel',tdel:'gdel',krev:'grev',trev:'grev'};
+for(const k in ALIAS)delete LIB[k];
 
 const DEFSCN_OLD=[['rpt','rol','cru','was','gat','tap','flt','del'],['nflt','ndel','nwas','ncru','ngat','ntap','nmod','ndrv'],['kbit','krev','kdel','kfrq','tvol','tpan','tmw','tpb']];
-const DEFSCN=[['kbit','ksrr','kdel','krev','kovr'],['tbit','tsrr','tovr','tchr','tdel','trev'],['kbit','ksrr','kdel','krev','kovr','tbit','tsrr','tovr','tchr','tdel','trev']];
+const DEFSCN=[['gbit','gsrr','govr','gchr','gdel','grev'],['fhpf','flpf','fbpf','ftel','fdrp','fris'],['rpt','nrpt','rol','nrol']];
 const MAXS=12;// + il pad back to state// riquadri al massimo per scena
-let SCN=(()=>{if(store.get('padLibV',0)<29){store.set('padLibV',29);store.set('padScenes',null)}const v=store.get('padScenes',null);if(Array.isArray(v)&&v.length===3)return v.map(a=>(a||[]).filter(id=>LIB[id]).slice(0,MAXS));
+const unAl=a=>{const o=[];(a||[]).forEach(id=>{id=ALIAS[id]||id;if(!o.includes(id))o.push(id)});return o};
+let SCN=(()=>{if(store.get('padLibV',0)<29){store.set('padLibV',29);store.set('padScenes',null)}const v0=store.get('padScenes',null),v=Array.isArray(v0)?v0.map(unAl):v0;if(Array.isArray(v)&&v.length===3)return v.map(a=>(a||[]).filter(id=>LIB[id]).slice(0,MAXS));
   const o=store.get('padOrder',null);if(Array.isArray(o)){const l=o.filter(id=>LIB[id]);return [0,1,2].map(i=>{const a=l.slice(i*12,i*12+12);return a.length?a:DEFSCN[i].slice()})}
   return DEFSCN.map(a=>a.slice())})();
 /* v39: ogni effetto nuovo della libreria compare da solo nella prima scena con posto (poi lo sposti dall'ingranaggio) e c'è un avviso */
-const NEWFX=(()=>{const base=['kbit','ksrr','kdel','krev','kovr','tbit','tsrr','tdel','trev','tovr','tchr'];let seen=store.get('padSeen',null);if(!seen){seen=base.slice();store.set('padSeen',seen)}
+const NEWFX=(()=>{const base=['gbit','gsrr','govr','gchr','gdel','grev'];let seen=store.get('padSeen',null);if(!seen){seen=base.slice();store.set('padSeen',seen)}
   const nw=Object.keys(LIB).filter(id=>!seen.includes(id));if(!nw.length)return [];
   nw.forEach(id=>{if(SCN.some(a=>a.includes(id)))return;const sc=[0,1,2].map(i=>[SCN[i].length,i]).sort((x,y)=>x[0]-y[0]).find(([n])=>n<MAXS);if(sc)SCN[sc[1]].push(id)});
   store.set('padSeen',seen.concat(nw));store.set('padScenes',SCN);return nw})();
@@ -881,14 +893,18 @@ function padChs(p){const c=cfgOf(p.id);if(c.ts.length)return c.ts.map(i=>MC[p.m]
 const VIEWK=['vx','vy','ax','ay','zi','kn','cur','live','t0','ms','depth','txt','dots'];
 function syncView(p){if(!p.subs||!p.subs.length)return;const q=p.subs[0];VIEWK.forEach(k=>p[k]=q[k])}
 function eachSub(p,f){if(p.subs){p.subs.forEach(q=>{q.x=p.x;q.y=p.y;q.rx=p.rx;q.ry=p.ry;f(q)});syncView(p)}else f(p)}
-function doMove(p){eachSub(p,q=>p.d.move(q))}
+function doMove(p){if(p.wq)return;eachSub(p,q=>p.d.move(q))}
 function doGrab(p){if(p.d.grab)eachSub(p,q=>p.d.grab(q))}
 const mkSub=(p,ch)=>({id:p.id+'#'+ch,cid:p.id,d:p.d,m:p.m,ch,fx:p.fx,keys:new Set()});
 function startPad(p){const chs=padChs(p).filter(ch=>!muOf(p.m,ch));p.keys=new Set();buzz(12);p.fx=MC[p.m].fx;p.on=true;p.ch=chs[0]||0;
   p.subs=chs.length&&!p.d.both?chs.map(ch=>mkSub(p,ch)):null;if(p.d.both)p.ch=0;
   {const q0=p.subs?p.subs[0]:p,h=p.d.home?p.d.home(q0):[p.d.hx??0,p.d.hy??0];p.x=h[0];p.y=h[1];p.rx=rawOf(p,p.x);p.ry=rawOf(p,p.y)}
-  eachSub(p,q=>p.d.start(q));padUI(p);trkUI();stateMsg()}
-function stopPad(p){if(!p.on)return;if(p.d.defer&&p.d.defer(p))return;delete OV[p.id];p.gl=null;if(p.subs){p.subs.forEach(q=>{p.d.stop(q);releaseAll(q)});p.subs=null}else{p.d.stop(p);releaseAll(p)}p.on=false;p.lat=false;p.pid=null;padUI(p);trkUI();stateMsg()}
+  /* v49: gli effetti ritmici partono sul prossimo sedicesimo del clock; manopole, filtri col dito e vocoder partono subito */
+  if(qzOf(p)){p.wq=Math.ceil((tickN+1)/6)*6;p.wt=n=>{if(n<p.wq)return;tickers.delete(p.wt);p.wt=null;p.wq=0;eachSub(p,q=>p.d.start(q));if(p.moved)doMove(p);padUI(p);if(p.sa){p.sa=false;stopPad(p)}};tickers.add(p.wt)}
+  else eachSub(p,q=>p.d.start(q));padUI(p);trkUI();stateMsg()}
+function qzOf(p){const d=p.d;if(d.k||d.vc||d.g)return false;if(d.tfx&&tfxPar(p.id).dito)return false;return CK.run&&performance.now()-(CK.ext||0)<500}
+function stopPad(p){if(!p.on)return;
+  if(p.wq){if(CK.run&&performance.now()-(CK.ext||0)<500){p.sa=true;return}tickers.delete(p.wt);p.wt=null;p.wq=0;p.sa=false;delete OV[p.id];p.gl=null;p.subs=null;p.keys.clear();p.on=false;p.lat=false;p.pid=null;padUI(p);trkUI();stateMsg();return}if(p.d.defer&&p.d.defer(p))return;delete OV[p.id];p.gl=null;if(p.subs){p.subs.forEach(q=>{p.d.stop(q);releaseAll(q)});p.subs=null}else{p.d.stop(p);releaseAll(p)}p.on=false;p.lat=false;p.pid=null;padUI(p);trkUI();stateMsg()}
 
 
 /* ---------- pad accesi: disegno (animazioni a quadratini ricalcate dallo schermo del Takt, come in Digivibe) ---------- */
@@ -1022,7 +1038,7 @@ function fxDetails(){const o={};for(const id in LIB){const d=LIB[id];o[id]={n:d.
 function ctlSec(){if(!CTL.length)return '<div class="sec">DAL CONTROLLER</div><div class="hint">Nessun tasto collegato: si collegano da IMPARA in Digi Mac.</div>';
   return '<div class="sec">DAL CONTROLLER · cosa lanci coi tasti (anche gli effetti che stanno solo sul Mac)</div><div class="ctl">'+CTL.map(([k,n,ms,w,on,id])=>{const lit=on||(id&&PST[id]&&PST[id].on);
     return `<div class="${lit?'on':''}"><u>${k}</u>${n}<em>${w==='mac'?'solo Mac':'telefono'}</em><span class="mq">${(ms==='both'?['tk','tn']:[ms]).map(m=>`<i class="${m}"></i>`).join('')}</span></div>`}).join('')+'</div>'}
-const glOf=n=>{const v=GL[n];return (Array.isArray(v)?v:v?[v]:[]).filter(b=>b&&LIB[b.id])};
+const glOf=n=>{const v=GL[n];return (Array.isArray(v)?v:v?[v]:[]).filter(b=>{if(b&&ALIAS[b.id])b.id=ALIAS[b.id];return b&&LIB[b.id]})};
 /* MORPH (10/12): il Mac manda l'elenco (03 0B json) e la posizione (03 0C i v); il dito sul fader manda 04 03 i v, 04 04 i 1/0, il tasto a destra 04 05 i 0/1 */
 let MOS=store.get('padMorph',[]);const MOD={i:-1,asked:{}};
 function toMacB(...b){const lp=LINK.port;if(!lp)return;try{lp.send([0xF0,0x7D,0x04,...b.map(x=>x&127),0xF7])}catch(e){}}
@@ -1060,7 +1076,7 @@ function gpIn(a){const c=a[0];
   if(c===13){try{const o=JSON.parse(String.fromCharCode(...a.slice(1)));if(o&&LIB[o.id]){if(o.cfg&&Object.keys(o.cfg).length)PCFG[o.id]=o.cfg;else delete PCFG[o.id];store.set('padCfg',PCFG);stopPad(PST[o.id]);renderPads();if($('master').classList.contains('open'))mRender()}}catch(e){}return}
   if(c===14){try{const l=JSON.parse(String.fromCharCode(...a.slice(1)));if(Array.isArray(l)){CTL=l;if($('master').classList.contains('open')&&ED&&!DR)mRender()}}catch(e){}return}
   if(c===16){const m=a[1]?'tn':'tk';if(LIB.voc.m!==m){LIB.voc.m=LIB.vfz.m=m;['voc','vfz'].forEach(id=>{if(PST[id])PST[id].m=m});try{renderPads()}catch(e){}}return}
-  if(c===15){const id=String.fromCharCode(...a.slice(2)),p=PST[id];if(!p)return;if(a[1]){if(!p.on){startPad(p);if(p.P&&p.P.dito){p.ry=.8;doMove(p)}}}else if(p.on)stopPad(p);return}
+  if(c===15){const id0=String.fromCharCode(...a.slice(2)),id=ALIAS[id0]||id0,p=PST[id];if(!p)return;if(a[1]){if(!p.on){startPad(p);if(p.P&&p.P.dito){p.ry=.8;doMove(p)}}}else if(p.on)stopPad(p);return}
   if(c===9){toMac(6,fxDetails());toMac(2,JSON.stringify(Object.keys(LIB).map(id=>[id,LIB[id].both?'both':LIB[id].m,LIB[id].name])).replace(/[\u0080-\uffff]/g,ch=>'\\u'+ch.charCodeAt(0).toString(16).padStart(4,'0')));return}
   if(c===1&&glOf(a[1]).length){glOf(a[1]).forEach(b=>glPress(a[1],b,!!a[2]));return}
   if(c===1){const n=a[1];
