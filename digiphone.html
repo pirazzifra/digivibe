@@ -24,6 +24,13 @@ button,select,input{font:inherit;color:inherit}
 .dot.ok{background:var(--mc);box-shadow:0 0 6px var(--mc)}
 .dot.wait{background:transparent;border:1px solid var(--mc)}
 #scn{flex:1;display:flex;gap:4px;justify-content:center;min-width:0}
+/* v47: 8 lucette delle pagine (16 step l'una, fino a 128), come sul Takt */
+#pg{flex:1;display:grid;grid-template-columns:repeat(4,12px);gap:5px 9px;justify-content:center;align-content:center;min-width:0}
+#pg i{width:12px;height:12px;border-radius:50%;background:#2a0808;border:1px solid #4a1010;flex:none}
+#pg i.on{background:#8f1515;border-color:#b51d1d}
+#pg i.on.b{background:#ff2a2a;border-color:#ff6a6a;box-shadow:0 0 7px rgba(255,42,42,.75)}
+#pg i.cur{background:#c41c1c}
+@media (orientation:portrait){#pg{flex:none;grid-template-columns:repeat(4,7px);gap:3px 4px}#pg i{width:7px;height:7px}}
 #scn button{width:32px;height:30px;border-radius:6px;border:1px solid var(--line);background:var(--off);font-size:13px;padding:0;position:relative}
 #scn button.on{background:#fff;color:#000;border-color:#fff}
 #scn button.fx::after{content:'';position:absolute;right:3px;top:3px;width:5px;height:5px;border-radius:50%;background:var(--tk)}
@@ -328,6 +335,7 @@ button,select,input{font:inherit;color:inherit}
 <div id="top">
   <button class="tb" id="mixB" title="Mixer delle 32 tracce">MIX</button>
   <span id="scn"><button data-s="0">1</button><button data-s="1">2</button><button data-s="2">3</button></span>
+  <span id="pg" aria-label="pagine del pattern"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
   <span id="cst"><b id="cTk"><i></i><s>TAKT</s></b><b id="cTn"><i></i><s>TONE</s></b><b id="cNo" class="gone"><i></i><s>NESSUNA MACCHINA</s></b><b id="cCk"><i></i><s>CLOCK</s></b></span>
   <span id="bpm">---</span>
   <button class="tb" id="mB" title="Impostazioni, scene e verifica">⚙</button>
@@ -352,7 +360,7 @@ button,select,input{font:inherit;color:inherit}
 </div>
 <script>
 'use strict';
-const VER='v46';
+const VER='v47';
 /* ---------- memoria (stesse chiavi dell'app grande, così sul Mac si condividono) ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('dv.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dv.'+k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
@@ -459,7 +467,7 @@ function onMidi(m,e){
     const span=t-CK.w[0];if(span>=1000){const n=CK.w.filter(x=>x>CK.w[0]+1).length,b=n/24/(span/60000);if(b>30&&b<300)bpm=Math.round(b*10)/10}tick();return}
   if(st===0xFA&&clk){CK.run=true;CK.bar=true;CK.w.length=0;tickN=-1;bpmUI();return}
   if(st===0xFB&&clk){CK.run=true;bpmUI();return}
-  if(st===0xFC&&clk){CK.run=false;store.set('lastBpm',Math.round(bpm));bpmUI();return}
+  if(st===0xFC&&clk){CK.run=false;setTimeout(pgUI,0);store.set('lastBpm',Math.round(bpm));bpmUI();return}
   if(st>=0xF0)return;
   if((st&0xF0)===0x90&&d[2]>0){{const k=m+':'+((st&0x0F)+1);LASTN[k]=d[1];const ph=PHR[k]||(PHR[k]=[]);ph.push(d[1]);if(ph.length>16)ph.shift()}const t=MC[m].ch.indexOf((st&0x0F)+1);if(t>=0)mixHit(m,t,d[2]);return}
   if((st&0xF0)===0xC0){K[m]={};return}
@@ -498,7 +506,9 @@ function beatUI(n){const e=$('beat');if(!e)return;const ok=CK.run&&clockOn()&&CK
   e.querySelectorAll('i').forEach((q,i)=>q.classList.toggle('on',ok&&b%4===i));
   e.querySelector('span').textContent=!ok?'--':PLEN?((bar-1)%PLEN+1)+'/'+PLEN:'BATT '+bar}
 const tickers=new Set();
-function tick(){tickN++;tickers.forEach(f=>f(tickN))}
+function tick(){tickN++;tickers.forEach(f=>f(tickN));pgUI()}
+const PGI=[...document.querySelectorAll('#pg i')];let pgK='';
+function pgUI(){const run=CK.run&&tickN>=0,st=run?Math.floor(tickN/6)%128:-1,pg=run?Math.floor(st/16):-1,b=run&&tickN%24<8,k=pg+':'+b;if(k===pgK)return;pgK=k;PGI.forEach((e,i)=>{e.classList.toggle('on',i<=pg);e.classList.toggle('cur',i===pg);e.classList.toggle('b',b&&i<=pg)})}
 
 /* ---------- chi sta muovendo cosa: alla fine si torna al valore di partenza ---------- */
 const OWN={};
