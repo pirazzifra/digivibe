@@ -333,6 +333,7 @@ button,select,input{font:inherit;color:inherit}
 .pad.on{border-color:var(--li);background:color-mix(in srgb,var(--li) 58%,#0b0b0b)}
 .mq{position:absolute;right:7px;top:7px;display:flex;gap:3px;pointer-events:none}.mq i{width:12px;height:12px;display:block}.mq i.tk{background:var(--tk)}.mq i.tn{background:var(--tn)}
 .pad.on .mq{opacity:.9}
+.pad .mq,.et .mq{display:none}/* v51: niente quadratini di macchina, gli effetti sono tutti comuni */
 .et{border-color:#3a3a3a;background:#141414;color:#e8e8e8}.et small{color:#8a8a8a}.et .mq{right:22px;top:5px}.et .mq i{width:8px;height:8px}
 .et.add{background:transparent;color:#9a9a9a}
 .mini b{color:#e8e8e8;background:#141414;border-color:#3a3a3a}.mini b.lat{background:var(--li);color:#000;border-color:var(--li)}
@@ -371,7 +372,7 @@ button,select,input{font:inherit;color:inherit}
 </div>
 <script>
 'use strict';
-const VER='v50';
+const VER='v51';
 /* ---------- memoria (stesse chiavi dell'app grande, così sul Mac si condividono) ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('dv.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dv.'+k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
