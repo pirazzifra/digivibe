@@ -1,7 +1,7 @@
 {
   "name": "digi-mac",
   "productName": "Digi Mac",
-  "version": "1.8.1",
+  "version": "1.8.2",
   "description": "Digi Mac: monitor live per Digitakt e Digitone con il ponte audio incluso",
   "main": "main.js",
   "author": "Francesco Pirazzi",

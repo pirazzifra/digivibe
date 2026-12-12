@@ -87,6 +87,8 @@ button{cursor:pointer;background:#141414;border:2px solid var(--line)}
 .cell .w em{color:var(--acc)}
 body.solo #scr{border-color:var(--cyan);box-shadow:0 0 22px rgba(42,212,255,.3)}
 .key .bt .mb{cursor:default}
+/* 12/12: mute e solo non si gestiscono da Digi Mac, si vedono soltanto (scritta MUTE e tasto grigio) */
+.key .bt{display:none!important}
 body.drop::after{content:'RILASCIA IL FILE .SYX DEL PROGETTO';position:fixed;inset:12px;border:3px dashed var(--fg);background:rgba(0,0,0,.75);color:var(--fg);display:flex;align-items:center;justify-content:center;font-size:28px;z-index:999;pointer-events:none}
 .cell.fl::after{content:'';position:absolute;inset:0;border:1px solid var(--fg);pointer-events:none;animation:fl 140ms ease-out 1 forwards}
 @keyframes fl{0%{opacity:1}100%{opacity:0}}
@@ -624,8 +626,6 @@ function buildKeysTn(){const k=$('keysTn');k.innerHTML='';keyTn.length=0;
     d.innerHTML=`<div class="led"></div><span class="hd"><span class="n">${i+1}</span><span class="nm"></span></span><span class="st"></span><span class="mc" title="Machine della traccia sul Tone: le frecce la cambiano (FMT FMD WAV SWM)"><i data-d="-1">‹</i><b>—</b><i data-d="1">›</i></span><span class="bt"><span class="mb">M</span><span class="sb">S</span></span><div class="me"><div class="mf"></div><div class="pk"></div></div><div class="cl"></div>`;
     k.appendChild(d);keyTn.push(d)}
   k.onclick=e=>{const d=e.target.closest('.key');if(!d)return;const t=+d.dataset.t;
-    if(e.target.closest('.sb')){setSoloTn(t);return}
-    if(e.target.closest('.mb,.led')){if(!TN_CH[t]){ok('Tone T'+(t+1)+' senza canale');return}if(e.shiftKey)setPMTn(t,!TN.pm[t],true);else setGMTn(t,!TN.gm[t],true);return}
     const ar=e.target.closest('.mc i');if(ar){const j=TMACH.indexOf(TN.mc[t]);TN.mc[t]=TMACH[((j<0?0:j)+(+ar.dataset.d)+TMACH.length)%TMACH.length];store.set('mcTn',TN.mc);renderKeysTn();ok('Tone T'+(t+1)+' MACHINE '+(TMNAME[TN.mc[t]]||'NESSUNA'));return}
     setHandTn(t)};
   k.ondblclick=e=>{const nm=e.target.closest('.nm');if(!nm)return;const t=+nm.closest('.key').dataset.t;
@@ -650,8 +650,6 @@ function buildKeys(){
   }
   k.onclick=e=>{
     const d=e.target.closest('.key');if(!d)return;const t=+d.dataset.t;
-    if(e.target.closest('.sb')){setSolo(t);return}
-    if(e.target.closest('.mb,.led')){if(!S.ch[t]){ok('T'+(t+1)+' senza canale');return}if(e.shiftKey)setPM(t,!S.pm[t],true);else setGM(t,!S.gm[t],true);return}
     const ar=e.target.closest('.mc i');if(ar){stepMach(t,+ar.dataset.d);return}
     setHand(t);
   };
