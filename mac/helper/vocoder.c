@@ -178,12 +178,13 @@ static OSStatus outProc(AudioObjectID dev, const AudioTimeStamp *now, const Audi
   static float tmp[NOUT][BLK];
   if (frames > BLK) frames = BLK;
   vr_read(&outRing[o], tmp[o], (int)frames, carRate / outRate[o]);
-  /* scrivo sui primi due canali (sinistra e destra) */
-  int done = 0;
-  for (UInt32 b = 0; b < out->mNumberBuffers && done < 2; b++) {
+  /* Mac: primi due canali (sinistra e destra). Overbridge: tutte le uscite, perché non sappiamo ancora quale coppia
+     arriva all'USB IN della macchina (12/12: con 1-2 il Takt non sentiva niente) */
+  int done = 0, lim = o == O_MAC ? 2 : MAXCH;
+  for (UInt32 b = 0; b < out->mNumberBuffers && done < lim; b++) {
     AudioBuffer *ab = &out->mBuffers[b]; int n = (int)ab->mNumberChannels; if (n < 1 || !ab->mData) continue;
     float *d = (float *)ab->mData;
-    for (int k = 0; k < n && done < 2; k++, done++) for (UInt32 i = 0; i < frames; i++) d[(size_t)i * n + k] = tmp[o][i];
+    for (int k = 0; k < n && done < lim; k++, done++) for (UInt32 i = 0; i < frames; i++) d[(size_t)i * n + k] = tmp[o][i];
   }
   return 0;
 }
@@ -279,8 +280,9 @@ int main(int argc, char **argv) {
   if (!start_io(md, micProc, NULL, "il microfono")) return 4;
   for (int o = 0; o < NOUT; o++) if (outOn[o]) start_io(od[o], outProc, (void *)(intptr_t)o, "l'uscita");
   if (!start_io(cd, carProc, NULL, "la scheda Overbridge")) return 4;
-  printf("{\"type\":\"vinfo\",\"car\":\"%s\",\"mic\":\"%s\",\"out\":\"%s\",\"rate\":%d,\"micRate\":%d,\"tk\":%d,\"tn\":%d}\n",
-         jc, jm, jo, (int)carRate, (int)micRate, outOn[O_TK], outOn[O_TN]);
+  printf("{\"type\":\"vinfo\",\"car\":\"%s\",\"mic\":\"%s\",\"out\":\"%s\",\"rate\":%d,\"micRate\":%d,\"tk\":%d,\"tn\":%d,\"tkch\":%d,\"tnch\":%d}\n",
+         jc, jm, jo, (int)carRate, (int)micRate, outOn[O_TK], outOn[O_TN],
+         outOn[O_TK] ? dev_channels(od[O_TK], kAudioObjectPropertyScopeOutput) : 0, outOn[O_TN] ? dev_channels(od[O_TN], kAudioObjectPropertyScopeOutput) : 0);
   fflush(stdout);
 
   for (;;) {

@@ -1342,7 +1342,7 @@ function vcDraw(){const c=$('vcSp');if(!c||!$('vcP').classList.contains('on'))re
 function onVoc(raw){let m;try{m=JSON.parse(raw)}catch(e){return}const st=$('vcSt');
   if(m.type==='voc'){VCS.m=m.m||[];VCS.c=m.c||[];VCS.mic=Math.max(+m.mic||0,VCS.mic*.7);VCS.t=performance.now();return}
   if(m.type==='vmics'&&Array.isArray(m.l)){VCS.mics=m.l;if(VC.mic==='alt'&&!VC.micN&&m.l.length){VC.micN=m.l[0];vcSave()}vcRender();return}
-  if(m.type==='vinfo'){st.className='';st.textContent='voce: '+m.mic+' · portante: '+m.car+' · uscita: '+[m.out||'',m.tk?'Takt USB':'',m.tn?'Tone USB':''].filter(Boolean).join(' + ');return}
+  if(m.type==='vinfo'){st.className='';st.textContent='voce: '+m.mic+' · portante: '+m.car+' · uscita: '+[m.out||'',m.tk?'Takt USB ('+m.tkch+' canali)':'',m.tn?'Tone USB ('+m.tnch+' canali)':''].filter(Boolean).join(' + ');return}
   if(m.type==='vstatus'){st.className='err';st.textContent=m.msg;ok('vocoder: '+m.msg)}}
 function vcInit(){
   $('vcB').onclick=()=>{$('vcP').classList.add('on');vcRender()};$('vcX').onclick=()=>$('vcP').classList.remove('on');
