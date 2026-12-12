@@ -352,7 +352,7 @@ button,select,input{font:inherit;color:inherit}
 </div>
 <script>
 'use strict';
-const VER='v44';
+const VER='v45';
 /* ---------- memoria (stesse chiavi dell'app grande, così sul Mac si condividono) ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('dv.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dv.'+k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
@@ -460,7 +460,7 @@ function onMidi(m,e){
   if(st===0xFB&&clk){CK.run=true;bpmUI();return}
   if(st===0xFC&&clk){CK.run=false;store.set('lastBpm',Math.round(bpm));bpmUI();return}
   if(st>=0xF0)return;
-  if((st&0xF0)===0x90&&d[2]>0){LASTN[m+':'+((st&0x0F)+1)]=d[1];const t=MC[m].ch.indexOf((st&0x0F)+1);if(t>=0)mixHit(m,t,d[2]);return}
+  if((st&0xF0)===0x90&&d[2]>0){{const k=m+':'+((st&0x0F)+1);LASTN[k]=d[1];const ph=PHR[k]||(PHR[k]=[]);ph.push(d[1]);if(ph.length>16)ph.shift()}const t=MC[m].ch.indexOf((st&0x0F)+1);if(t>=0)mixHit(m,t,d[2]);return}
   if((st&0xF0)===0xA0){const t=MC[m].ch.indexOf((st&0x0F)+1);if(t>=0){MX.mv[m][t]=d[2]/127;MX.mt=performance.now()}return}
   if((st&0xF0)===0xB0){const ch=(st&0x0F)+1,c=d[1],v=d[2];
     if(c!==94&&c!==110&&MX.open)mixMsg('DAL '+MC[m].name+' · CH'+ch+' CC'+c+'='+v);// v22: ultimo messaggio ricevuto, per capire cosa arriva
@@ -510,7 +510,7 @@ function guesses(p){return (p.subs?p.subs.flatMap(q=>[...q.keys]):[...p.keys]).f
 /* ---------- effetti ---------- */
 const NOTE=60;
 /* v43: il repeat ripete l'ultima nota suonata da quella traccia (se la macchina manda le note), sennò il Do centrale; sul Tone il tono si sposta di semitoni */
-const LASTN={};
+const LASTN={},PHR={};// ultima nota e ultime 16 note sentite per canale (la frase)
 function rep(p,vel,gateTicks){const n=clamp((LASTN[p.m+':'+p.ch]??NOTE)+(p.semi||0),0,127);noteOn(p.m,p.ch,n,vel);const ms=Math.max(15,gateTicks*60000/bpm/24);setTimeout(()=>noteOff(p.m,p.ch,n),ms)}
 const DIVS=[[24,'1/4'],[12,'1/8'],[6,'1/16'],[3,'1/32']];
 // risonatore: passi del pettine (1 CC circa 1 semitono, da accordare sulla macchina)
@@ -656,6 +656,36 @@ Object.assign(LIB,{
   begin(p){p.bF=own(p,p.ch,16);own(p,p.ch,17);p.iv=6;p.k=0},
   move(p){p.zi=Math.min(3,Math.floor(p.x*4));p.sh=RSO[p.zi];const fb=Math.round(lerp(60,110,p.y));cc(p.m,p.ch,17,fb);p.vy=fb},
   hit(p){cc(p.m,p.ch,16,clamp(Math.min(p.bF,112)+p.sh[p.k++%4],0,127))}})}});
+/* v45 · BREAK E SLICE. Takt: machine Grid col break; il telefono sceglie la slice con SLICE (CC 20, valore = numero della slice, da verificare)
+   e la suona con una nota; il tono con TUNE. Tone: lo stesso gesto sulle ultime 16 note sentite su quel canale (la frase).
+   Il passo segue il clock: 6 tick = 1/16, la slice è il sedicesimo della battuta (16 slice = 1 battuta). */
+const SLN=16,SNR=4;// slice per battuta, slice del rullante
+function slc(p,k,vel,gate,semi){k=((k%SLN)+SLN)%SLN;if(p.m==='tk'){cc(p.m,p.ch,20,k);cc(p.m,p.ch,16,clamp(p.b16+(semi||0),4,124));p.semi=0}
+  else{const ph=PHR[p.m+':'+p.ch];p.semi=(ph&&ph.length?ph[k%ph.length]-(LASTN[p.m+':'+p.ch]??NOTE):0)+(semi||0)}
+  rep(p,vel,gate);dot(p,k/SLN)}
+const stepFx=(o)=>Object.assign({hx:.5,hy:.5,start(p){p.dots=[];p.i=0;if(p.m==='tk'){own(p,p.ch,20);p.b16=own(p,p.ch,16)}o.begin&&o.begin(p);this.move(p);
+  p.tk=n=>{const d=o.div||6;if(((n%d)+d)%d)return;o.step(p,Math.floor(n/6))};tickers.add(p.tk)},stop(p){tickers.delete(p.tk);p.semi=0;o.end&&o.end(p)}},o);
+const zl=(p,a)=>{p.zi=Math.min(a.length-1,Math.floor(p.x*a.length));return a[p.zi]};
+const RIO=[[0,1,0,3,4,5,4,7],[0,0,2,3,0,0,6,7],[4,1,2,4,0,5,4,3],[7,6,5,4,3,2,1,0]];
+function brk(m){const T=m==='tk';return {
+ shf:{m,name:'SLICE A CASO',ax:'↔ CAOS',ay:'↕ DISTANZA',...stepFx({move(p){p.vx=Math.round(p.x*100)+'%';p.vy='±'+Math.round(1+p.y*7)},
+  step(p,s){let k=s%SLN;if(Math.random()<p.x)k+=Math.round((Math.random()*2-1)*(1+p.y*7));slc(p,k,100,5)}})},
+ lop:{m,name:'LOOP CORTO',ax:'↔ LUNGHEZZA',ay:'↕ TONO',...stepFx({begin(p){p.s0=null},move(p){p.n=zl(p,[8,4,2,1]);p.vx=['1/2','1/4','1/8','1/16'][p.zi];const s=Math.round((p.y-.5)*24);p.semi2=s;p.vy=(s>0?'+':'')+s},
+  step(p,s){if(p.s0==null)p.s0=s;const k=Math.floor(p.s0/p.n)*p.n+(p.i++%p.n);slc(p,k,105,5,p.semi2)}})},
+ snr:{m,name:'RULLATA',ax:'↔ DURATA',ay:'↕ SALITA',...stepFx({div:1,begin(p){p.t=0;p.nx=0},move(p){p.len=zl(p,[24,48,96]);p.vx=['1/4','1/2','1b'][p.zi];p.rise=Math.round(p.y*12);p.vy='+'+p.rise},
+  step(p){const f=Math.min(1,p.t/p.len);if(p.t>=p.nx){const iv=f<.34?6:f<.67?3:f<.9?2:1;slc(p,SNR,Math.round(lerp(60,127,f)),Math.max(1,iv*.8),Math.round(p.rise*f));p.nx=p.t+iv}p.t++}})},
+ rio:{m,name:'RIORDINA',ax:'↔ SCHEMA',ay:'↕ TONO',...stepFx({move(p){p.sc=zl(p,RIO);p.vx='ABCD'[p.zi];const s=Math.round((p.y-.5)*12);p.semi2=s;p.vy=(s>0?'+':'')+s},
+  step(p,s){const b=Math.floor((s%SLN)/8)*8;slc(p,b+p.sc[s%8],105,5,p.semi2)}})},
+ sca:{m,name:'SCALA',ax:'↔ GIÙ / SU',ay:'↕ PASSO',...stepFx({move(p){p.dir=p.x<.5?-1:1;p.zi=p.dir<0?0:1;p.vx=p.dir<0?'GIÙ':'SU';p.ps=Math.round(lerp(.5,3,p.y)*2)/2;p.vy=p.ps+'st'},
+  step(p,s){const j=s%SLN;slc(p,j,100,5,Math.round(p.dir*p.ps*j/2))}})},
+ rvr:{m,name:T?'REVERSE A CASO':'GONFIA A CASO',ax:'↔ QUANTI',ay:'↕ DOPPI',...stepFx({begin(p){if(T)p.bP=own(p,p.ch,17);else p.bA=own(p,p.ch,84)},move(p){p.vx=Math.round(p.x*100)+'%';p.vy=Math.round(p.y*100)+'%'},
+  step(p,s){const r=Math.random()<p.x;if(T)cc(p.m,p.ch,17,r?p.bP^1:p.bP);else cc(p.m,p.ch,84,r?100:p.bA);const k=s%SLN;
+   if(Math.random()<p.y*.5){slc(p,k,105,2);setTimeout(()=>{if(p.tk&&tickers.has(p.tk))slc(p,k,90,2)},3*60000/bpm/24)}else slc(p,k,105,5)}})},
+ gho:{m,name:'GHOST',ax:'↔ QUANTI',ay:'↕ FORZA',...stepFx({div:3,move(p){p.vx=Math.round(p.x*100)+'%';p.vy=Math.round(lerp(25,70,p.y))},
+  step(p){if(Math.random()<p.x*.6)slc(p,SNR,Math.round(lerp(25,70,p.y)),2)}})},
+ chp:{m,name:'TAGLIA',ax:'↔ QUANTI',ay:'↕ BUCO',...stepFx({div:3,begin(p){p.bL=own(p,p.ch,95)},move(p){p.vx=Math.round(p.x*100)+'%';const g=zl(p,[[3,'1/32'],[6,'1/16'],[12,'1/8']]);p.zi=null;p.L=g[0];p.vy=g[1]},
+  step(p){if(p.cut){p.cut-=3;if(p.cut<=0){p.cut=0;cc(p.m,p.ch,95,p.bL)}return}if(Math.random()<p.x*.5){p.cut=p.L;cc(p.m,p.ch,95,0);dot(p,Math.random())}},end(p){p.cut=0}})}}}
+{const a=brk('tk'),b=brk('tn');for(const k in a){LIB[k]=a[k];LIB['n'+k]=b[k]}}
 /* ---------- v39 · EFFETTI A TEMPO ----------
    Più parametri di Takt e Tone mossi insieme, a tempo col clock. Si memorizzano i valori delle tracce attive, si parte sulla battuta,
    si finisce sulla battuta e si torna ai valori di prima con una rampa breve. Una manopola girata a mano durante l'effetto resta com'è. */
@@ -886,7 +916,7 @@ const VZ={rpt:{sg:'RPT',v:'z',z:['1/4','1/8','1/16','1/32'],yl:'TONO'},rol:{sg:'
  gat:{sg:'GAT',v:'z',z:['1/8','1/16','1/32'],yl:'TAGLIO'},pan:{sg:'PAN',v:'z',z:['4b','2b','1b','1/2'],yl:'AMPIEZZA'},
  cru:{sg:'CRU',v:'px2',a:'SRR',b:'BR',xl:'SRR',yl:'BIT'},drv:{sg:'DRV',v:'px2',a:'OD',b:'CHR',xl:'OVER',yl:'CHORUS'},
  del:{sg:'DEL',v:'trail',a:'DEL',xl:'MANDATA',yl:'FEEDBACK'},was:{sg:'WSH',v:'trail',a:'REV',xl:'RIVERB.',yl:'FEEDBACK'},
- flt:{sg:'FLT',v:'flt',xl:'FREQ',yl:'RISON.'},cmb:{sg:'CMB',v:'flt',xl:'FREQ',yl:'FEEDB.'},grn:{sg:'GRN',v:'dots',xl:'',yl:''},nuv:{sg:'NUV',v:'dots',xl:'',yl:''},glt:{sg:'GLT',v:'dots',xl:'CAOS',yl:'CRUSH'},
+ flt:{sg:'FLT',v:'flt',xl:'FREQ',yl:'RISON.'},cmb:{sg:'CMB',v:'flt',xl:'FREQ',yl:'FEEDB.'},grn:{sg:'GRN',v:'dots',xl:'',yl:''},shf:{sg:'SHF',v:'dots'},lop:{sg:'LOP',v:'dots'},snr:{sg:'RUL',v:'dots'},rio:{sg:'RIO',v:'dots'},sca:{sg:'SCA',v:'dots'},rvr:{sg:'RVR',v:'dots'},gho:{sg:'GHO',v:'dots'},chp:{sg:'CHP',v:'dots'},nuv:{sg:'NUV',v:'dots',xl:'',yl:''},glt:{sg:'GLT',v:'dots',xl:'CAOS',yl:'CRUSH'},
  rvs:{sg:'REV',v:'z',z:['1b','1/2','1/4'],yl:'TONO'},rso:{sg:'RSO',v:'z',z:['OTT','MAG','MIN','5ª'],yl:'FEEDB.'},tap:{sg:'TAP',v:'tap',xl:'DURATA',yl:'PROF.'},mod:{sg:'MAC',v:'mac',xl:'MOD',yl:'BREATH'}};
 const WH='#fff';
 function f1(g,s,x,y,sz,al,d,a,mw){g.font=`${sz*d}px VT323, monospace`;if(mw)while(sz>10&&g.measureText(s).width>mw){sz-=1;g.font=`${sz*d}px VT323, monospace`}g.textAlign=al;g.fillStyle=a==null?WH:`rgba(255,255,255,${a})`;g.fillText(s,x,y)}
