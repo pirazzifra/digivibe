@@ -352,7 +352,7 @@ button,select,input{font:inherit;color:inherit}
 </div>
 <script>
 'use strict';
-const VER='v45';
+const VER='v46';
 /* ---------- memoria (stesse chiavi dell'app grande, così sul Mac si condividono) ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('dv.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dv.'+k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
@@ -378,7 +378,8 @@ const MC={
 };
 let tab=store.get('padTab','tk');
 /* valori conosciuti: macchina -> canale -> cc -> valore */
-const K=store.get('padVc2',null)||{tk:store.get('padVc',{}),tn:{}};
+/* v46: i valori si imparano solo in questa sessione, da quello che manda la macchina: quelli vecchi (altro kit, altro giorno) rompevano i suoni al rilascio */
+const K={tk:{},tn:{}};
 (function fromPiece(){const pz=store.get('pz',[]),cur=store.get('pzCur',null);const p=Array.isArray(pz)&&pz.find(x=>x.id===cur);
   if(p&&p.vc)for(const ch in p.vc)for(const c in p.vc[ch]){(K.tk[ch]||(K.tk[ch]={}))[c]=+p.vc[ch][c]}})();
 let kSave=0;const saveK=()=>{clearTimeout(kSave);kSave=setTimeout(()=>store.set('padVc2',K),500)};
@@ -413,7 +414,7 @@ function linkIn(e){const d=e.data;
 setInterval(()=>{if(LINK.on&&LINK.tone&&performance.now()-LINK.seen>6000){LINK.tone=false;pickPorts()}},2000);
 function send(m,b){const o=MC[m].out;if(o)try{o.send(b)}catch(e){}}
 const last={};
-function cc(m,ch,c,v){if(!ch)return;v=clamp(Math.round(v),0,127);const k=m+ch+':'+c;if(last[k]===v)return;last[k]=v;send(m,[0xB0|(ch-1),c,v])}
+function cc(m,ch,c,v){if(!ch)return;{const o=OWN[m+':'+ch+':'+c];if(o&&o.guess&&!o.free)return}v=clamp(Math.round(v),0,127);const k=m+ch+':'+c;if(last[k]===v)return;last[k]=v;send(m,[0xB0|(ch-1),c,v])}
 function ccForce(m,ch,c,v){if(!ch)return;v=clamp(Math.round(v),0,127);last[m+ch+':'+c]=v;send(m,[0xB0|(ch-1),c,v])}
 function noteOn(m,ch,n,v){if(ch)send(m,[0x90|(ch-1),n,v])}
 function noteOff(m,ch,n){if(ch)send(m,[0x80|(ch-1),n,0])}
@@ -461,6 +462,7 @@ function onMidi(m,e){
   if(st===0xFC&&clk){CK.run=false;store.set('lastBpm',Math.round(bpm));bpmUI();return}
   if(st>=0xF0)return;
   if((st&0xF0)===0x90&&d[2]>0){{const k=m+':'+((st&0x0F)+1);LASTN[k]=d[1];const ph=PHR[k]||(PHR[k]=[]);ph.push(d[1]);if(ph.length>16)ph.shift()}const t=MC[m].ch.indexOf((st&0x0F)+1);if(t>=0)mixHit(m,t,d[2]);return}
+  if((st&0xF0)===0xC0){K[m]={};return}
   if((st&0xF0)===0xA0){const t=MC[m].ch.indexOf((st&0x0F)+1);if(t>=0){MX.mv[m][t]=d[2]/127;MX.mt=performance.now()}return}
   if((st&0xF0)===0xB0){const ch=(st&0x0F)+1,c=d[1],v=d[2];
     if(c!==94&&c!==110&&MX.open)mixMsg('DAL '+MC[m].name+' · CH'+ch+' CC'+c+'='+v);// v22: ultimo messaggio ricevuto, per capire cosa arriva
@@ -470,7 +472,7 @@ function onMidi(m,e){
       // salvato prima di sapere questo mute: lo stato di allora era l'opposto
       if(SNAP&&!(SNAP.MU[m][ch]&&SNAP.MU[m][ch][c]!=null))(SNAP.MU[m][ch]||(SNAP.MU[m][ch]={}))[c]=1-mv;return}
     if(!busy(m,ch,c)){(K[m][ch]||(K[m][ch]={}))[c]=v;saveK();if(c===VOLC[m])mixDirty()}
-    else{const o=OWN[m+':'+ch+':'+c],lv=last[m+ch+':'+c];if(o&&lv!=null&&Math.abs(v-lv)>1){o.base=v;o.user=true;(K[m][ch]||(K[m][ch]={}))[c]=v;saveK()}}/* v39: manopola girata a mano durante un effetto a tempo: resta dove l'hai messa */
+    else{const o=OWN[m+':'+ch+':'+c],lv=last[m+ch+':'+c];if(o&&o.guess){o.base=v;o.guess=false;o.user=true;(K[m][ch]||(K[m][ch]={}))[c]=v}else if(o&&lv!=null&&Math.abs(v-lv)>1){o.base=v;o.user=true;(K[m][ch]||(K[m][ch]={}))[c]=v;saveK()}}/* v39: manopola girata a mano durante un effetto a tempo: resta dove l'hai messa */
     const t=MC[m].ch.indexOf(ch);if(t>=0&&t!==MC[m].hand&&!MC[m].sel.has(t)){MC[m].hand=t;store.set(m==='tk'?'padHand':'padHandTn',t);trkSoon();handFlash(m,t)}}
 }
 /* v24: quando la traccia attiva cambia perché hai girato una manopola sul Takt, il suo tasto lampeggia di bianco per un secondo */
@@ -504,7 +506,7 @@ function busy(m,ch,c){return !!OWN[m+':'+ch+':'+c]}
 function own(p,ch,c){const m=p.m;if(!ch)return baseOf(m,ch,c);const k=m+':'+ch+':'+c;let o=OWN[k];
   if(!o){o=OWN[k]={m,ch,c,base:baseOf(m,ch,c),guess:!known(m,ch,c),by:new Set()}}o.by.add(p.id);p.keys.add(k);return o.base}
 function ownM(p,m,ch,c){if(!ch)return baseOf(m,ch,c);const k=m+':'+ch+':'+c;let o=OWN[k];if(!o){o=OWN[k]={m,ch,c,base:baseOf(m,ch,c),guess:!known(m,ch,c),by:new Set()}}o.by.add(p.id);p.keys.add(k);return o.base}
-function releaseAll(p){p.keys.forEach(k=>{const o=OWN[k];if(!o)return;o.by.delete(p.id);if(!o.by.size){ccForce(o.m,o.ch,o.c,o.base);delete OWN[k]}});p.keys.clear()}
+function releaseAll(p){p.keys.forEach(k=>{const o=OWN[k];if(!o)return;o.by.delete(p.id);if(!o.by.size){if(!o.guess)ccForce(o.m,o.ch,o.c,o.base);delete OWN[k]}});p.keys.clear()}
 function guesses(p){return (p.subs?p.subs.flatMap(q=>[...q.keys]):[...p.keys]).filter(k=>OWN[k]&&OWN[k].guess).map(k=>OWN[k].c)}
 
 /* ---------- effetti ---------- */
@@ -587,7 +589,7 @@ const KN=[// id, macchina, cc, canale FX, sigla, nome, animazione, bipolare
 const STAY=new Set(['kvol','kpan','tvol','tpan']);// volume e pan restano dove li lasci
 KN.forEach(([id,m,c,fx,sg,name,px,bi])=>{const pb=c<0,span=pb?16383:127,stay=STAY.has(id);LIB[id]={m,name,sg,px,bi,k:1,ax:'',ay:'',stay,
  home(q){if(pb)return [.5,.5];const v=baseOf(q.m,fx?q.fx:q.ch,c)/127;return [.5,cfgOf(q.cid||q.id).inv?1-v:v]},
- start(p){p.tc=fx?p.fx:p.ch;p.base=pb?8192:own(p,p.tc,c);p.cur=p.base;this.show(p)},
+ start(p){p.tc=fx?p.fx:p.ch;p.base=pb?8192:own(p,p.tc,c);if(!pb){const o=OWN[p.m+':'+p.tc+':'+c];if(o)o.free=true}p.cur=p.base;this.show(p)},
  grab(){},
  move(p){const g=cfgOf(p.cid||p.id),yy=g.inv?1-p.y:p.y;let v=clamp(Math.round(yy*span),Math.round(g.lo/100*span),Math.round(g.hi/100*span));if(c===16)v=clamp(v,4,124);p.cur=v;if(pb)bend(p.m,p.ch,v);else cc(p.m,p.tc,c,v);this.show(p)},
  show(p){const v=p.cur;p.kn=v/span;const pv=Math.round((v-8192)/128);p.vx=pb?(pv>0?'+':'')+pv:bi?((v-64>0?'+':'')+(v-64)):String(v)},
@@ -696,7 +698,7 @@ const sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
    partenza q (0 = subito, 24 = quarto, 96 = battuta), durata bars (0 = finché tengo), ritorno ret (tick di rampa), dito (il dito dosa quanto effetto),
    ln = per ogni riga {off, v = dove arriva 0-127, cap = tetto}. Tetto di sicurezza sul feedback del delay. */
 const TCAP={fdb:100};
-function tfxPar(id){const D=LIB[id],c=cfgOf(id);return {q:c.q??0,bars:c.bars??(D.mode==='dur'?D.bars:0),ret:c.ret??D.ret,dito:c.dito??!!D.dito,ln:c.ln||{},mk:mkOf(id),tr:{tk:Array.isArray(c.tk)?c.tk:[],tn:Array.isArray(c.tn)?c.tn:[]}}}
+function tfxPar(id){const D=LIB[id],c=cfgOf(id);return {q:0,bars:c.bars??(D.mode==='dur'?D.bars:0),ret:c.ret??D.ret,dito:c.dito??!!D.dito,ln:c.ln||{},mk:mkOf(id),tr:{tk:Array.isArray(c.tk)?c.tk:[],tn:Array.isArray(c.tn)?c.tn:[]}}}
 function tfxChs(P,m){const l=P.tr[m];if(l.length)return l.map(i=>MC[m].ch[i]).filter(Boolean);return actChs(m).filter(ch=>ch)}
 function tfxApply(p,x,k){const D=p.d,P=p.P;
   D.lanes.forEach((L,li)=>{const o=P.ln[li]||{};if(o.off)return;const a=L.f(x)*k;
@@ -718,12 +720,12 @@ function tfx(id,name,sg,o){LIB[id]=Object.assign({m:'tk',both:true,tfx:true,col:
   home(q){return tfxPar(q.cid||q.id).dito?[.5,0]:[.5,.5]},move(p){if(p.P&&p.P.dito&&p.tst&&p.tst!=='arm')tfxTick(p,tickN-(tickN%2))},
   start(p){p.P=tfxPar(p.id);p.fin=false;p.relAt=null;p.tprog=0;p.tk=n=>tfxTick(p,n);tickers.add(p.tk);
     if(p.P.q>0){p.tst='arm';p.t0=null;p.ts=Math.ceil((tickN+1)/p.P.q)*p.P.q}else{p.tst='on';p.t0=tickN;tfxTick(p,tickN-(tickN%2))}},
-  defer(p){if(p.fin)return false;if(p.tst==='arm'){tickers.delete(p.tk);return false}const P=p.P;if(!P.dito&&P.bars>0)return true;
+  defer(p){if(p.fin)return false;if(p.tst==='arm'){tickers.delete(p.tk);return false}const P=p.P;
     if(p.relAt==null)p.relAt=P.q>0?Math.ceil((tickN+1)/P.q)*P.q:tickN;if(P.ret<=0){p.tst='back';p.tb=tickN;tfxApply(p,0,0);p.fin=true;tickers.delete(p.tk);return false}return true},
   stop(p){tickers.delete(p.tk);if(this.lanes.some(L=>L.bend))actChs('tn').forEach(ch=>{if(ch)bend('tn',ch,8192)});p.tst=null}},o)}
 function drawTfx(g,p,w,h,d,t){const D=p.d,st=p.tst||'arm',big=Math.min(46,Math.max(28,h/d/4));
-  if(p.P&&p.P.dito&&st!=='arm'){f2(g,D.name,9*d,16*d,'left',d,.9);drawKnob(g,p,w,h,d,big);return}
-  f2(g,D.name,9*d,16*d,'left',d,.9);
+  if(p.P&&p.P.dito&&st!=='arm'){f2(g,D.name+(guesses(p).length?' ?':''),9*d,16*d,'left',d,.9);drawKnob(g,p,w,h,d,big);return}
+  f2(g,D.name+(guesses(p).length?' ?':''),9*d,16*d,'left',d,.9);
   if(st==='arm'){g.save();g.setLineDash([9*d,6*d]);g.lineWidth=3*d;g.strokeStyle=WH;g.globalAlpha=Math.floor(t/250)%2?.3:1;g.strokeRect(3*d,3*d,w-6*d,h-6*d);g.restore();
     f1(g,D.sg,w/2,h*.55,big*1.5,'center',d,.9);f2(g,p.P&&p.P.q===24?'ARMATO · PARTE SUL QUARTO':'ARMATO · PARTE SULLA BATTUTA',w/2,h-12*d,'center',d,.9)}
   else{const P=p.P||{};f1(g,D.sg,w/2,h*.55,big*1.5,'center',d);f2(g,st==='back'?'TORNO AI VALORI':P.bars>0?'IN CORSO · '+P.bars+' BAT':'ATTIVO · LASCIA PER FINIRE',w/2,h-18*d,'center',d,.9);
@@ -1080,7 +1082,6 @@ function tfxPanel(id){const d=LIB[id],c=cfgOf(id),P=tfxPar(id),mk=c.mk||'both';
   <span>macchine</span><div class="rw">${bt('data-cmk','both',mk==='both','TAKT + TONE')}${bt('data-cmk','tk',mk==='tk','SOLO TAKT')}${bt('data-cmk','tn',mk==='tn','SOLO TONE')}</div>
   ${P.mk.includes('tk')?`<span>tracce Takt</span><div>${row('tk')}</div>`:''}${P.mk.includes('tn')?`<span>tracce Tone</span><div>${row('tn')}</div>`:''}
   <span></span><div style="color:var(--dim)">nessuna traccia accesa = le tracce attive della riga in alto</div>
-  <span>partenza</span><div class="rw">${bt('data-cq',0,P.q===0,'SUBITO')}${bt('data-cq',24,P.q===24,'QUARTO')}${bt('data-cq',96,P.q===96,'BATTUTA')}</div>
   <span>durata</span><div class="rw">${[0,1,2,4,8,16].map(n=>bt('data-cb',n,P.bars===n,n?n+' BAT':'FINCHÉ TENGO')).join('')}</div>
   <span>ritorno</span><div class="rw">${[[0,'SUBITO'],[6,'1/16'],[24,'1/4'],[96,'1 BAT'],[384,'4 BAT']].map(([n,l])=>bt('data-cr',n,P.ret===n,l)).join('')}</div>
   <span>modo</span><div class="rw">${bt('data-cd',0,!P.dito,'AUTOMATICO')}${bt('data-cd',1,P.dito,'COL DITO')}</div>
