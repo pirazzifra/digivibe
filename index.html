@@ -153,6 +153,26 @@ input[type=range]{width:100%;accent-color:var(--fg)}
 
 /* banco: 16 colonne allineate ai tasti traccia */
 #scrHd{flex-wrap:wrap}
+body.split #grid,body.split #pages,body.split #scrHint{display:none}
+body:not(.split) #split,body:not(.split) #spTabs{display:none}
+#spTabs{display:flex;gap:4px;margin-left:12px}
+#spTabs button{font-size:12px;padding:2px 9px;border-width:1px;color:#7a7a7a;background:#000}
+#spTabs button.on{border-color:var(--fg);color:var(--fg)}
+#split{flex:1;min-height:0;display:grid;grid-template-columns:46px repeat(16,minmax(0,1fr)) 10px repeat(16,minmax(0,1fr));column-gap:2px;row-gap:3px}
+#split .sh{font-weight:normal;font-size:14px;padding:2px 8px;color:#000;align-self:center;justify-self:start;white-space:nowrap}
+#split .sh.tk{background:var(--acc)}#split .sh.tn{background:var(--cyan)}
+#split .pl{font-weight:normal;font-size:12px;color:var(--dim);display:flex;align-items:center}
+.sc{border:1px solid #222;background:#080808;text-align:center;overflow:hidden;display:flex;flex-direction:column;align-items:center;min-height:0;padding:2px 1px 1px;cursor:ns-resize}
+.sc.tk{--mc:var(--acc)}.sc.tn{--mc:var(--cyan)}
+.sc .n{font-family:'VT323';font-size:20px;line-height:17px;color:var(--fg)}
+.sc .d{flex:1;min-height:0;width:100%;display:flex}
+.sc .d svg{width:100%;height:100%}
+.sc.hc{border-color:var(--red)}
+.sc.mt{opacity:.4}
+.sc.na{background:transparent;border-style:dashed;border-color:#1a1a1a;cursor:default}
+.sc .cl{font-size:7px;color:#777;line-height:9px}
+.sc .ad{display:grid;grid-template-columns:1fr 1fr;width:100%;font-family:'VT323';font-size:13px;line-height:14px;gap:1px;padding-top:2px}
+.sc .ad b{font-weight:normal;color:var(--fg)}.sc .ad i{font-style:normal;color:#777;margin-right:2px}
 #pages{display:flex;gap:4px;margin-left:12px}
 #pages button{font-size:12px;padding:2px 9px;border-width:1px;color:#7a7a7a;background:#000}
 #pages button.on{border-color:var(--fg);color:var(--fg)}
@@ -317,8 +337,8 @@ body.vmx #pages{display:none}
  <div id="fsel"></div>
  <div id="mid">
   <div id="scr">
-   <div id="scrHd"><span id="hTag">T1</span><span id="hName">T1</span><span id="hCh" style="color:var(--dim)">CH 1</span><div id="pages"></div><span id="scrHint">la pagina segue la manopola che giri sul Takt o sul Tone · CLIC SU UNA COLONNA = TRACCIA ATTIVA · ROTELLA SU UNA CASELLA = MANDA CC</span></div>
-   <div id="grid"></div>
+   <div id="scrHd"><span id="hTag">T1</span><span id="hName">T1</span><span id="hCh" style="color:var(--dim)">CH 1</span><div id="pages"></div><div id="spTabs"></div><button id="spB" title="Vista divisa: Takt a sinistra e Tone a destra / vista singola come prima" style="font-size:11px;padding:2px 8px;margin-left:6px">⇄ DIVISA</button><span id="scrHint">la pagina segue la manopola che giri sul Takt o sul Tone · CLIC SU UNA COLONNA = TRACCIA ATTIVA · ROTELLA SU UNA CASELLA = MANDA CC</span></div>
+   <div id="grid"></div><div id="split"></div>
   </div>
  </div>
  <div id="keysWrap">
@@ -475,6 +495,7 @@ function fillClip(cc,v,t=GH()){const EN=c=>window.EN(c,t);
 let RGq=0;
 function renderGrid(){if(!RGq)RGq=requestAnimationFrame(()=>{RGq=0;renderGridNow()})} // al massimo un disegno per fotogramma
 function renderGridNow(){
+  if(SPLIT){spRender();return}
   if(GB.view!==S.view||GB.m!==HANDM||(S.view!=='mx'&&GB.page!==S.page)){GB.m=HANDM;buildGrid();buildPagesBtn()}
   document.querySelectorAll('#pages button').forEach(b=>b.classList.toggle('on',b.dataset.p===S.page));
   const H=GH(),mx=S.view==='mx';
@@ -534,8 +555,8 @@ function picon(cc){const a=PI[PIC[cc]]||PI.lev;let r='';a.forEach((row,y)=>{for(
 /* caselle disegnate come sullo schermo del Takt: il filtro (FREQ, RESO, TYPE) e gli inviluppi */
 const FENV=[70,71,72,73],AENV=[79,80,81,82,83];
 const DRAW={54:'px',57:'px',55:'px',84:'px',85:'px',12:'px',74:'f',75:'f',76:'f',70:'fe',71:'fe',72:'fe',73:'fe',79:'ae',80:'ae',81:'ae',82:'ae',83:'ae'};
-function filterPath(ch,W,H){
-  const fc=gV(ch,74)??127,rs=gV(ch,75)??0,ty=gV(ch,76)??0;
+function filterPath(ch,W,H,g=gV){
+  const fc=g(ch,74)??127,rs=g(ch,75)??0,ty=g(ch,76)??0;
   const Q=0.6+rs/127*7,t=ty/127,N=60;let d='';
   for(let k=0;k<=N;k++){
     const x=k/N,w=Math.pow(2,(x-fc/127)*9); /* asse delle frequenze logaritmico, 9 ottave */
@@ -546,9 +567,9 @@ function filterPath(ch,W,H){
   }
   return d;
 }
-function envPts(ch,ccs,W,H){
+function envPts(ch,ccs,W,H,g=gV){
   /* segmenti in proporzione ai valori; il sustain è un tratto fisso */
-  const v=cc=>gV(ch,cc)??(cc===72||cc===82?100:20);
+  const v=cc=>g(ch,cc)??(cc===72||cc===82?100:20);
   const amp=ccs.length===5,sus=v(amp?82:72)/127,seg=[];
   const A=v(ccs[0])+2,Hd=amp?v(80)+2:0,D=v(amp?81:71)+2,Rl=v(amp?83:73)+2,S=40;
   const tot=A+Hd+D+S+Rl,sx=W/tot,top=3,bot=H-2,y=l=>bot-(bot-top)*l;
@@ -1636,6 +1657,84 @@ function buildSettings(){
   $('pzNew').onclick=pzNew;$('pzList').onclick=pzAct;pzName();
 }
 
+/* ---------- vista divisa: DIGITAKT a sinistra, DIGITONE a destra, una pagina per tutte e due ---------- */
+let SPLIT=store.get('split',true);const SP={page:store.get('spPage','VOCE'),built:''};
+const SPG=(side,t,cc)=>{const ch=side==='tk'?S.ch[t]:TN_CH[t];if(!ch)return undefined;if(side==='tk')return getV(ch,cc);const o=S.vcTn[ch];return o?o[cc]:undefined};
+function spSet(side,t,cc,v){if(side==='tk'){const ch=S.ch[t];if(!ch)return;setV(ch,cc,v);sendCC(ch,cc,v)}else{const ch=TN_CH[t];if(!ch)return;(S.vcTn[ch]||(S.vcTn[ch]={}))[cc]=v;sendTn(t,TN_V2R[cc]??cc,v)}}
+const SPN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+function spTxt(cc,v){if(v==null)return'--';if(cc===65)return v?'ON':'OFF';const e=ENUM[cc];if(e)return e[Math.min(v,e.length-1)];if(cc===90)return v>=60&&v<=68?'C':v<64?'L'+(64-v):'R'+(v-64);if(cc===3)return SPN[v%12]+(Math.floor(v/12)-1);if(BIP.has(cc))return(v>64?'+':'')+(v-64);return String(v)}
+const spSvg=(inner,vb,par)=>`<svg viewBox="${vb||'0 0 40 40'}" preserveAspectRatio="${par||'none'}">${inner}</svg>`;
+const spK=v=>Math.max(0,Math.min(1,v/127));
+function spDr(kind,v,cc){
+  if(kind==='bar'){const k=spK(v);return spSvg(`<rect x="1" y="1" width="38" height="38" fill="none" stroke="#2b2b2b" vector-effect="non-scaling-stroke"/><rect x="2" y="${(39-37*k).toFixed(1)}" width="36" height="${(37*k).toFixed(1)}" style="fill:var(--mc)"/>`)}
+  if(kind==='hbar'){const k=spK(v);return spSvg(`<rect x="0" y="16" width="40" height="8" fill="#2b2b2b"/><rect x="0" y="16" width="${(40*k).toFixed(1)}" height="8" style="fill:var(--mc)"/>`)}
+  if(kind==='pan'){const x=40*v/127;return spSvg(`<rect x="0" y="16" width="40" height="8" fill="#2b2b2b"/><rect x="${Math.min(20,x).toFixed(1)}" y="14" width="${Math.max(2,Math.abs(x-20)).toFixed(1)}" height="12" style="fill:var(--mc)"/>`)}
+  if(kind==='px'&&PXF[cc]){const P=PXF[cc](v);let r='';P.m.forEach(k=>{const [x,y]=k.split(',');r+=`<rect x="${x}" y="${y}" width="1" height="1"/>`});return spSvg(`<g style="fill:var(--mc)">${r}</g>`,`0 0 ${PXN} ${PXN}`,'xMidYMid meet').replace('<svg ','<svg shape-rendering="crispEdges" ')}
+  return''}
+const spNum=(cc,dr,o={})=>({w:cc,w2:o.w2,f:(s,t)=>{const v=SPG(s,t,cc),lab=o.lab?(typeof o.lab==='function'?o.lab(s,t):o.lab):'';return(lab?`<div class="cl">${lab}</div>`:'')+`<div class="n">${spTxt(cc,v)}</div>`+(v==null||!dr?'':`<div class="d">${spDr(dr,v,cc)}</div>`)}});
+const spEnvD=(s,t,ccs)=>{if(SPG(s,t,ccs[0])==null)return'';const {p}=envPts(0,ccs,40,40,(c,cc)=>SPG(s,t,cc));return `<div class="d">`+spSvg(`<polyline points="${p.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')}" fill="none" stroke="var(--mc)" stroke-width="2" vector-effect="non-scaling-stroke"/>`)+`</div>`};
+const spAdsr=list=>({w:null,f:(s,t)=>`<div class="ad">`+list.map(([l,cc])=>`<b data-w="${cc}"><i>${l}</i>${spTxt(cc,SPG(s,t,cc))}</b>`).join('')+`</div>`});
+const SPX={
+  flt:{w:74,w2:75,f:(s,t)=>{const v=SPG(s,t,74);return `<div class="n">${v==null?'--':v}</div>`+(v==null?'':`<div class="d">${spSvg(`<path d="${filterPath(0,40,40,(c,cc)=>SPG(s,t,cc))}" fill="none" stroke="var(--mc)" stroke-width="2" vector-effect="non-scaling-stroke"/>`)}</div>`)}},
+  fenv:{w:77,f:(s,t)=>`<div class="n">${spTxt(77,SPG(s,t,77))}</div>`+spEnvD(s,t,FENV)},
+  aenv:{w:89,f:(s,t)=>`<div class="n">${spTxt(89,SPG(s,t,89))}</div>`+spEnvD(s,t,AENV)},
+  mach:{w:null,f:(s,t)=>`<div class="cl">MACHINE</div><div class="n" style="color:var(--mc)">${TN.mc[t]||'--'}</div>`},
+  lfo:{w:102,w2:109,f:(s,t)=>{const sp=SPG(s,t,102),dp=SPG(s,t,109);if(sp==null&&dp==null)return'<div class="n">--</div>';const am=4+Math.abs((dp??64)-64)/64*14,cy=1+(sp??30)/127*3;let pts=[];for(let i=0;i<=40;i++)pts.push(i+','+(20-am*Math.sin(i/40*Math.PI*2*cy)).toFixed(1));return `<div class="cl">LFO</div><div class="d">`+spSvg(`<polyline points="${pts.join(' ')}" fill="none" stroke="var(--mc)" stroke-width="2" vector-effect="non-scaling-stroke"/>`)+`</div>`}}
+};
+const spR=(lab,h,tk,tn)=>({lab,h,tk,tn:tn===undefined?tk:tn});
+const spTn=i=>spNum(40+i,'hbar',{lab:(s,t)=>(TLAB[TN.mc[t]]||['A','B','C','D','E','F','G','H'])[i]});
+const spTkE=i=>spNum(20+i,'hbar',{lab:(s,t)=>{const m=(S.mc[t]||{}).m,l=MLAB[m];return l?l[i]:'EFG'[i]}});
+const SPPG={
+  VOCE:[spR('FILTRO',92,SPX.flt),spR('F.ENV',92,SPX.fenv),spR('AMP',92,SPX.aenv),spR('PAN',56,spNum(90,'pan')),spR('LEV',64,spNum(95,'bar'))],
+  TRIG:[spR('NOTE',74,spNum(3,'bar')),spR('VEL',74,spNum(4,'bar')),spR('LEN',60,spNum(5,'hbar')),spR('F.TRG',50,spNum(13,'')),spR('L.TRG',50,spNum(14,'')),spR('P.TIM',50,null,spNum(9,'hbar')),spR('PORT',50,null,spNum(65,''))],
+  SYNTH:[spR('',54,spNum(19,'',{lab:'SLOT'}),SPX.mach),spR('',60,spNum(16,'pan',{lab:'TUNE'}),spTn(0)),spR('',54,spNum(17,'',{lab:'PLAY'}),spTn(1)),spR('',54,spTkE(0),spTn(2)),spR('',54,spTkE(1),spTn(3)),spR('',54,spTkE(2),spTn(4)),spR('',54,spNum(23,'hbar',{lab:'LEV'}),spTn(5)),spR('',54,null,spTn(6)),spR('',54,null,spTn(7))],
+  FILTER:[spR('TIPO',40,spNum(76,'')),spR('FILTRO',92,SPX.flt),spR('F.ENV',92,SPX.fenv),spR('ADSR',56,spAdsr([['A',70],['D',71],['S',72],['R',73]]))],
+  AMP:[spR('AMP',92,SPX.aenv),spR('ADSR',66,spAdsr([['A',79],['H',80],['D',81],['S',82],['R',83]])),spR('PAN',56,spNum(90,'pan')),spR('LEV',64,spNum(95,'bar'))],
+  FX:[spR('BIT',64,spNum(54,'px')),spR('OVR',64,spNum(57,'px')),spR('SRR',64,spNum(55,'px')),spR('ROUT',44,spNum(56,'')),spR('CHR',64,spNum(12,'px')),spR('DEL',64,spNum(84,'px')),spR('REV',64,spNum(85,'px')),spR('O.ROUT',44,spNum(25,''))],
+  MOD:[spR('LFO',80,SPX.lfo),spR('SPD',56,spNum(102,'hbar')),spR('DEPTH',56,spNum(109,'pan')),spR('FADE',56,spNum(104,'pan')),spR('DEST',44,spNum(105,'')),spR('MODE',44,spNum(108,''))]
+};
+function spBuild(){
+  const g=$('split'),rows=SPPG[SP.page]||SPPG.VOCE;SP.built=SP.page;
+  let h='<b class="sh tk" id="spHk" style="grid-row:1;grid-column:2 / span 16"></b><b class="sh tn" id="spHn" style="grid-row:1;grid-column:19 / span 16"></b>';
+  g.style.gridTemplateRows='auto '+rows.map(r=>r.h+'fr').join(' ');
+  rows.forEach((r,i)=>{h+=`<b class="pl" style="grid-row:${i+2};grid-column:1">${r.lab}</b>`;
+    ['tk','tn'].forEach(s=>{const sp=r[s];for(let t=0;t<16;t++){const col=(s==='tk'?2:19)+t,pos=`style="grid-row:${i+2};grid-column:${col}"`;
+      h+=sp?`<div class="sc ${s}" data-s="${s}" data-t="${t}" data-r="${i}"${sp.w!=null?` data-w="${sp.w}"`:''}${sp.w2?` data-w2="${sp.w2}"`:''} ${pos}></div>`:`<div class="sc na ${s}" ${pos}></div>`}})});
+  g.innerHTML=h;
+  $('spTabs').innerHTML=Object.keys(SPPG).map(p=>`<button data-p="${p}" class="${p===SP.page?'on':''}">${p}</button>`).join('');
+}
+function spUpdate(){
+  const rows=SPPG[SP.page]||SPPG.VOCE;
+  document.querySelectorAll('#split .sc[data-r]').forEach(el=>{const s=el.dataset.s,t=+el.dataset.t,sp=rows[+el.dataset.r][s];if(!sp)return;
+    const h=sp.f(s,t);if(el._h!==h){el._h=h;el.innerHTML=h}
+    el.classList.toggle('hc',HANDM===s&&t===(s==='tk'?S.hand:TN.hand));el.classList.toggle('mt',!(s==='tk'?S.ch[t]:TN_CH[t]))});
+  const a=$('spHk'),b=$('spHn');const nm=(n,t)=>'T'+(t+1)+(n&&n!=='T'+(t+1)?' '+n:'');if(a)a.textContent='DIGITAKT · '+nm(S.names[S.hand],S.hand);if(b)b.textContent='DIGITONE · '+nm(TN.names[TN.hand],TN.hand);
+  $('hTag').textContent=(HANDM==='tn'?'TONE ':'')+'T'+((HANDM==='tn'?TN.hand:S.hand)+1);$('hName').textContent=HANDM==='tn'?TN.names[TN.hand]:S.names[S.hand];$('hCh').textContent=(HANDM==='tn'?TN_CH[TN.hand]:S.ch[S.hand])?'CH '+(HANDM==='tn'?TN_CH[TN.hand]:S.ch[S.hand]):'NESSUN CANALE';
+}
+function spRender(){if(SP.built!==SP.page)spBuild();spUpdate()}
+function spInit(){
+  document.body.classList.toggle('split',SPLIT);
+  $('spB').onclick=()=>{SPLIT=!SPLIT;store.set('split',SPLIT);document.body.classList.toggle('split',SPLIT);GB.view=null;SP.built='';renderGrid()};
+  $('spTabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;SP.page=b.dataset.p;store.set('spPage',SP.page);SP.built='';renderGrid()};
+  const g=$('split');
+  g.addEventListener('click',e=>{const c=e.target.closest('.sc');if(!c||!c.dataset.s)return;const t=+c.dataset.t;c.dataset.s==='tk'?setHand(t):setHandTn(t)});
+  g.addEventListener('wheel',e=>{
+    const c=e.target.closest('.sc'),w=e.target.closest('[data-w]');if(!c||!c.dataset.s||!w)return;e.preventDefault();
+    const s=c.dataset.s,t=+c.dataset.t,cc=+((e.shiftKey&&w.dataset.w2)?w.dataset.w2:w.dataset.w);
+    if(e.deltaY===0)return;
+    const en=cc===65?['OFF','ON']:ENUM[cc],mx=en?en.length-1:127,cur=SPG(s,t,cc)??(en?0:64);let st;
+    if(e.deltaMode!==0){st=(e.deltaY>0?1:-1)*(e.shiftKey&&!en?8:1)}
+    else{const now=performance.now(),a=Math.abs(e.deltaY);
+      if(now-WH.last>120||WH.cc!==cc){WH.inert=false;WH.dec=0;WH.prev=0;WH.acc=0;WH.cc=cc}
+      else if(a>WH.prev*1.1+1){WH.inert=false;WH.dec=0}
+      else if(a<WH.prev){if(++WH.dec>=3)WH.inert=true}
+      WH.prev=a;WH.last=now;if(WH.inert)return;
+      WH.acc+=e.deltaY*(en?1/40:e.shiftKey?1:0.25);st=Math.trunc(WH.acc);WH.acc-=st;if(!st)return}
+    const v=Math.max(0,Math.min(mx,cur+st));if(v===cur)return;
+    spSet(s,t,cc,v);(s==='tk'?HANDM!=='tk'||S.hand!==t:HANDM!=='tn'||TN.hand!==t)&&(s==='tk'?setHand(t):setHandTn(t));renderGrid()
+  },{passive:false});
+}
+spInit();
 buildPages();buildKeys();buildKeysTn();tpInit();buildSettings();buildPat();renderKeys();renderGrid();
 soloUI();
 initMidi();bridgeConnect();requestAnimationFrame(pollPad);
