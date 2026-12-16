@@ -718,7 +718,7 @@ function toneKnob(ch,cc,v){const t=TN_CH.indexOf(ch),vc=TN_R2V[cc];if(t<0||vc==n
   (S.vcTn[ch]||(S.vcTn[ch]={}))[vc]=v;if(CC2CELL_TN[vc])S.page=CC2CELL_TN[vc][0];
   if(HANDM!=='tn'||TN.hand!==t){setHandTn(t);ok('TRACCIA DAL TONE: T'+(t+1));const k=keyTn[t];if(k&&k.animate)k.animate([{outline:'4px solid #fff',outlineOffset:'3px',filter:'brightness(1.6)'},{outline:'4px solid rgba(255,255,255,0)',outlineOffset:'3px',filter:'brightness(1)'}],{duration:1100,easing:'ease-out'})}
   renderGrid();if(CC2CELL_TN[vc])flashCell(vc,t)}
-function onTone(e){const d=e.data,st=d[0];if((st&0xF0)===0xB0&&d[1]!==94&&d[1]!==110)toneKnob((st&15)+1,d[1],d[2]);if((st&0xF0)===0xB0&&(d[1]===94||d[1]===110)&&!(TN.solo>=0||performance.now()-SOLOT<600)){const t=TN_CH.indexOf((st&15)+1);if(t>=0){if(d[1]===94){TN.pmode=false;TN.gm[t]=d[2]>0}else{TN.pmode=true;TN.pm[t]=d[2]>0}renderKeysTn()}}if(st>=0xF0||!telOut)return;try{telOut.send([0xF0,0x7D,0x01,st&0x7F,...Array.from(d).slice(1),0xF7])}catch(x){}}
+function onTone(e){const d=e.data,st=d[0];if((st&0xF0)===0xC0)pcPattern('tn',d[1]);if((st&0xF0)===0xB0&&d[1]!==94&&d[1]!==110)toneKnob((st&15)+1,d[1],d[2]);if((st&0xF0)===0xB0&&(d[1]===94||d[1]===110)&&!(TN.solo>=0||performance.now()-SOLOT<600)){const t=TN_CH.indexOf((st&15)+1);if(t>=0){if(d[1]===94){TN.pmode=false;TN.gm[t]=d[2]>0}else{TN.pmode=true;TN.pm[t]=d[2]>0}renderKeysTn()}}if(st>=0xF0||!telOut)return;try{telOut.send([0xF0,0x7D,0x01,st&0x7F,...Array.from(d).slice(1),0xF7])}catch(x){}}
 const toneOn=()=>!!(toneIn&&toneOut);
 function telHello(){if(telOut)try{telOut.send([0xF0,0x7D,0x02,toneOn()?1:0,0xF7])}catch(e){}try{vcTel()}catch(e){}}
 setInterval(telHello,2000);
@@ -847,6 +847,7 @@ async function initMidi(){
 const CK={run:false,tick:0,last:0,iv:[],bpm:0};
 function onMidi(e){
   const d=e.data,st=d[0];
+  if((st&0xF0)===0xC0)pcPattern('tk',d[1]);
   if(st<0xF0||st>=0xF8)toTel(d);
   /* clock e play/stop del Takt al Tone via USB: così il cavo MIDI tra le macchine non serve più e il Tone non riceve
      le note e i mute delle tracce del Takt (stessi canali). Passano solo clock, start, continue, stop e posizione */
@@ -1710,6 +1711,11 @@ function fsRender(){const el=$('fsel');if(!el)return;
     return `<div class="fr">${chip}<span class="bs">${bs}</span><span class="ps">${ps}</span></div>`}).join('');
   el.querySelectorAll('.bk').forEach(b=>b.onclick=()=>{const k=b.dataset.k;FS[k].bank=+b.dataset.b;const dev=k==='tn'?TN_DEV:TK_DEV,pats=[...fsPats(dev)].filter(n=>Math.floor(n/16)===FS[k].bank).sort((a,b)=>a-b);if(pats.length)fsPick(k,pats[0]);else fsRender()});
   el.querySelectorAll('.pc.on,.pc.cur').forEach(b=>b.onclick=()=>fsPick(b.dataset.k,+b.dataset.p))}
+/* Program Change dalla macchina = cambio pattern: la griglia segue (se il pattern e nel file caricato) */
+function pcPattern(k,n){const dev=k==='tn'?TN_DEV:TK_DEV,nm='ABCDEFGH'[n>>4]+String((n&15)+1).padStart(2,'0');
+  if(!fsPats(dev).size){ok((k==='tn'?'DIGITONE':'DIGITAKT')+' → '+nm+': nessun file caricato');return}
+  if(fsPats(dev).has(n)){fsPick(k,n);ok((k==='tn'?'DIGITONE':'DIGITAKT')+' → PATTERN '+nm)}
+  else{FS[k].cur=n;FS[k].bank=n>>4;fsRender();ok((k==='tn'?'DIGITONE':'DIGITAKT')+' → '+nm+' NON È NEL FILE: rimanda il progetto')}}
 function fsPick(k,n){FS[k].cur=n;FS[k].bank=Math.floor(n/16);const r=k==='tn'?dmApplyTn(n,true):dmApplyTk(n,true);if(!r)dmLog('Pattern '+(n+1)+' non trovato nel file');store.set('dmPat',n+1);fsRender()}
 async function dropSyx(files){
   for(const file of files){if(!/\.syx$/i.test(file.name)){ok('NON È UN FILE .SYX: '+file.name);continue}
