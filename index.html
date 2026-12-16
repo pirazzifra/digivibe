@@ -1646,7 +1646,7 @@ const DMPT={A:[40,-82],B:[41,-80],C:[42,-74],D:[43,-72],E:[44,-70],F:[45,-68],G:
    LEVEL a 89116+2*t; NOTE/VEL/LEN a 1156+1187*t. Pattern 99841 byte decompressi. Machine e parametri a scelta (ROUT, MULT, DEST, WAVE, MODE) non ancora trovati. */
 /* machine del Tone: byte a F+68. 1 = WAVETONE e 3 = SWARMER verificati con un cambio (16/12); 0 = FM TONE e 2 = FM DRUM dedotti dai nomi dei preset, da confermare */
 const DMT_MACH=['FMT','WAV','FMD','SWM'];
-function dmApplyTn(idx){
+function dmApplyTn(idx,show){
   const f=DM.files.map(x=>x[1]).find(m=>m.length>1000&&m[4]===TN_DEV&&m[6]===0x50&&m[9]===idx);
   if(!f)return false;
   const u=dmUnpack(f);if(u.length<99000){dmLog('messaggio del Tone troppo corto: '+u.length);return false}
@@ -1658,14 +1658,14 @@ function dmApplyTn(idx){
     {const mm=DMT_MACH[u[base+68]];if(mm){TN.mc[t]=mm;row.push('MACH='+TMNAME[mm])}}
     for(const k in DMPT){const [cc,off]=DMPT[k];set(cc,k,u[base+off])}
     if(t<2||t===15)lines.push('TONE T'+(t+1)+' '+row.join(' '))}
-  store.set('mcTn',TN.mc);renderGrid();renderKeys&&renderKeys();renderKeysTn&&renderKeysTn();ok('LETTI DAL DUMP DEL TONE: '+n+' valori (pattern '+(idx+1)+')');dmLog('LETTI '+n+' valori del TONE dal pattern '+(idx+1)+':\n'+lines.join('\n'));return true
+  store.set('mcTn',TN.mc);renderGrid();renderKeys&&renderKeys();renderKeysTn&&renderKeysTn();ok('LETTI DAL DUMP DEL TONE: '+n+' valori (pattern '+(idx+1)+')');dmLog('LETTI '+n+' valori del TONE dal pattern '+(idx+1)+':\n'+lines.join('\n'));if(show)setHandTn(TN.hand);return true
 }
 function dmApply(){
   const idx=Math.max(1,Math.min(128,+$('dmPat').value||1))-1;store.set('dmPat',idx+1);
-  const tkOk=dmApplyTk(idx,true),tnOk=dmApplyTn(idx);
+  const tkOk=dmApplyTk(idx),tnOk=dmApplyTn(idx);
   if(!tkOk&&!tnOk)dmLog('NON HO ANCORA IL PATTERN '+(idx+1)+': fai prima l\'invio "active project" dalla macchina (arrivati: '+DM.files.length+')')
 }
-function dmApplyTk(idx,quiet){
+function dmApplyTk(idx,show){
   const f=DM.files.map(x=>x[1]).find(m=>m.length>1000&&m[4]!==TN_DEV&&m[6]===0x50&&m[9]===idx);
   if(!f){return false}
   const u=dmUnpack(f);if(u.length<105000){dmLog('messaggio troppo corto: '+u.length);return false}
@@ -1675,7 +1675,7 @@ function dmApplyTk(idx,quiet){
     {const lv=u[89116+2*t];if(lv<=127){setV(ch,95,lv);row.push('LEV='+lv);n++}}
     for(const k in DMP){const [cc,off]=DMP[k],v=u[base+off];if(v>127)continue;setV(ch,cc,v);row.push(k+'='+v);n++}
     if(t<2||t===15)lines.push('T'+(t+1)+' '+row.join(' '))}
-  renderGrid();renderKeys&&renderKeys();ok('LETTI DAL DUMP: '+n+' valori (pattern '+(idx+1)+')');dmLog('LETTI '+n+' valori dal pattern '+(idx+1)+':\n'+lines.join('\n'));return true
+  renderGrid();renderKeys&&renderKeys();ok('LETTI DAL DUMP: '+n+' valori (pattern '+(idx+1)+')');dmLog('LETTI '+n+' valori dal pattern '+(idx+1)+':\n'+lines.join('\n'));if(show)setHand(S.hand);return true
 }
 /* trascina un file .syx (dump del progetto) sulla finestra: Digi Mac lo legge come se arrivasse dalla macchina.
    Digitakt II = intestazione F0 00 20 3C 14; per il Digitone II la mappa dei parametri non c'è ancora (serve un suo file) */
@@ -1691,7 +1691,7 @@ async function dropSyx(files){
     const pats=msgs.filter(m=>m.length>1000&&m[6]===0x50).map(m=>m[9]+1);
     dmLog('PATTERN NEL FILE: '+(pats.length?pats.length+' ('+pats.slice(0,8).join(', ')+(pats.length>8?'…':'')+')':'nessuno'));
     if(pats.length&&!pats.includes(+$('dmPat').value))$('dmPat').value=pats[0];
-    if(pats.length){dev===TN_DEV?(dmApplyTn(+$('dmPat').value-1)||dmLog('Pattern '+$('dmPat').value+' non nel file del Tone')):dmApply()}}
+    if(pats.length){const ix=Math.max(1,Math.min(128,+$('dmPat').value||1))-1;store.set('dmPat',ix+1);(dev===TN_DEV?dmApplyTn(ix,true):dmApplyTk(ix,true))||dmLog('Pattern '+(ix+1)+' non trovato nel file')}}
 }
 addEventListener('dragover',e=>{if([...(e.dataTransfer?.types||[])].includes('Files')){e.preventDefault();document.body.classList.add('drop')}});
 addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drop')});
