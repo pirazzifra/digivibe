@@ -1644,6 +1644,8 @@ function dmUnpack(m){const p=m.subarray(10),out=new Uint8Array(Math.floor(p.leng
 const DMPT={A:[40,-82],B:[41,-80],C:[42,-74],D:[43,-72],E:[44,-70],F:[45,-68],G:[46,-62],H:[47,-60],TYPE:[76,-2],FREQ:[74,0],RESO:[75,2],ENV:[77,4],FATK:[70,8],FDEC:[71,10],FSUS:[72,12],FREL:[73,14],ATK:[79,26],HOLD:[80,28],DEC:[81,30],SUS:[82,32],REL:[83,34],CHR:[12,36],DEL:[84,38],REV:[85,40],PAN:[90,42],VOL:[89,44],BR:[54,54],SRR:[55,56],OVER:[57,60],SPD:[102,-146],FADE:[104,-130],STRT:[107,-106],DEPT:[109,-90]};
 /* Digitone II (16/12, trovata con TEST TONE + dump): parametri della traccia t (0-15) a 89324+359*t + offset (FLTR/AMP/FX come il Takt, SRC A-H e MOD diversi);
    LEVEL a 89116+2*t; NOTE/VEL/LEN a 1156+1187*t. Pattern 99841 byte decompressi. Machine e parametri a scelta (ROUT, MULT, DEST, WAVE, MODE) non ancora trovati. */
+/* machine del Tone: byte a F+68. 1 = WAVETONE e 3 = SWARMER verificati con un cambio (16/12); 0 = FM TONE e 2 = FM DRUM dedotti dai nomi dei preset, da confermare */
+const DMT_MACH=['FMT','WAV','FMD','SWM'];
 function dmApplyTn(idx){
   const f=DM.files.map(x=>x[1]).find(m=>m.length>1000&&m[4]===TN_DEV&&m[6]===0x50&&m[9]===idx);
   if(!f)return false;
@@ -1653,9 +1655,10 @@ function dmApplyTn(idx){
     const set=(cc,k,v)=>{if(v<=127){(S.vcTn[ch]||(S.vcTn[ch]={}))[cc]=v;row.push(k+'='+v);n++}};
     [[3,'NOTE',0],[4,'VEL',1],[5,'LEN',2]].forEach(([cc,k,o])=>set(cc,k,u[1156+1187*t+o]));
     set(95,'LEV',u[89116+2*t]);
+    {const mm=DMT_MACH[u[base+68]];if(mm){TN.mc[t]=mm;row.push('MACH='+TMNAME[mm])}}
     for(const k in DMPT){const [cc,off]=DMPT[k];set(cc,k,u[base+off])}
     if(t<2||t===15)lines.push('TONE T'+(t+1)+' '+row.join(' '))}
-  renderGrid();renderKeys&&renderKeys();renderKeysTn&&renderKeysTn();ok('LETTI DAL DUMP DEL TONE: '+n+' valori (pattern '+(idx+1)+')');dmLog('LETTI '+n+' valori del TONE dal pattern '+(idx+1)+':\n'+lines.join('\n'));return true
+  store.set('mcTn',TN.mc);renderGrid();renderKeys&&renderKeys();renderKeysTn&&renderKeysTn();ok('LETTI DAL DUMP DEL TONE: '+n+' valori (pattern '+(idx+1)+')');dmLog('LETTI '+n+' valori del TONE dal pattern '+(idx+1)+':\n'+lines.join('\n'));return true
 }
 function dmApply(){
   const idx=Math.max(1,Math.min(128,+$('dmPat').value||1))-1;store.set('dmPat',idx+1);
