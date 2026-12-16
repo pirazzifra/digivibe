@@ -1641,18 +1641,38 @@ function dmGot(e){
 }
 const DMP={TUNE:[16,-22],SLOT:[19,-15],E:[20,-10],F:[21,-8],G:[22,-6],SLEV:[23,-4],TYPE:[76,-2],FREQ:[74,0],RESO:[75,2],ENV:[77,4],FATK:[70,8],FDEC:[71,10],FSUS:[72,12],FREL:[73,14],ATK:[79,26],HOLD:[80,28],DEC:[81,30],SUS:[82,32],REL:[83,34],CHR:[12,36],DEL:[84,38],REV:[85,40],PAN:[90,42],VOL:[89,44],BR:[54,54],SRR:[55,56],OVER:[57,60],SPD:[102,-86],FADE:[104,-70],STRT:[107,-46],DEPT:[109,-30]};
 function dmUnpack(m){const p=m.subarray(10),out=new Uint8Array(Math.floor(p.length/8)*7);let o=0;for(let g=0;g+7<p.length;g+=8){const h=p[g];for(let k=0;k<7;k++)out[o++]=p[g+1+k]|(((h>>(6-k))&1)?0x80:0)}return out}
+const DMPT={A:[40,-82],B:[41,-80],C:[42,-74],D:[43,-72],E:[44,-70],F:[45,-68],G:[46,-62],H:[47,-60],TYPE:[76,-2],FREQ:[74,0],RESO:[75,2],ENV:[77,4],FATK:[70,8],FDEC:[71,10],FSUS:[72,12],FREL:[73,14],ATK:[79,26],HOLD:[80,28],DEC:[81,30],SUS:[82,32],REL:[83,34],CHR:[12,36],DEL:[84,38],REV:[85,40],PAN:[90,42],VOL:[89,44],BR:[54,54],SRR:[55,56],OVER:[57,60],SPD:[102,-146],FADE:[104,-130],STRT:[107,-106],DEPT:[109,-90]};
+/* Digitone II (16/12, trovata con TEST TONE + dump): parametri della traccia t (0-15) a 89324+359*t + offset (FLTR/AMP/FX come il Takt, SRC A-H e MOD diversi);
+   LEVEL a 89116+2*t; NOTE/VEL/LEN a 1156+1187*t. Pattern 99841 byte decompressi. Machine e parametri a scelta (ROUT, MULT, DEST, WAVE, MODE) non ancora trovati. */
+function dmApplyTn(idx){
+  const f=DM.files.map(x=>x[1]).find(m=>m.length>1000&&m[4]===TN_DEV&&m[6]===0x50&&m[9]===idx);
+  if(!f)return false;
+  const u=dmUnpack(f);if(u.length<99000){dmLog('messaggio del Tone troppo corto: '+u.length);return false}
+  let n=0;const lines=[];
+  for(let t=0;t<16;t++){const ch=TN_CH[t];if(!ch)continue;const base=89324+359*t,row=[];
+    const set=(cc,k,v)=>{if(v<=127){(S.vcTn[ch]||(S.vcTn[ch]={}))[cc]=v;row.push(k+'='+v);n++}};
+    [[3,'NOTE',0],[4,'VEL',1],[5,'LEN',2]].forEach(([cc,k,o])=>set(cc,k,u[1156+1187*t+o]));
+    set(95,'LEV',u[89116+2*t]);
+    for(const k in DMPT){const [cc,off]=DMPT[k];set(cc,k,u[base+off])}
+    if(t<2||t===15)lines.push('TONE T'+(t+1)+' '+row.join(' '))}
+  renderGrid();renderKeys&&renderKeys();renderKeysTn&&renderKeysTn();ok('LETTI DAL DUMP DEL TONE: '+n+' valori (pattern '+(idx+1)+')');dmLog('LETTI '+n+' valori del TONE dal pattern '+(idx+1)+':\n'+lines.join('\n'));return true
+}
 function dmApply(){
   const idx=Math.max(1,Math.min(128,+$('dmPat').value||1))-1;store.set('dmPat',idx+1);
-  const f=DM.files.map(x=>x[1]).find(m=>m.length>1000&&m[6]===0x50&&m[9]===idx);
-  if(!f){dmLog('NON HO ANCORA IL PATTERN '+(idx+1)+': fai prima l\'invio "active project" dalla macchina (arrivati: '+DM.files.length+')');return}
-  const u=dmUnpack(f);if(u.length<105000){dmLog('messaggio troppo corto: '+u.length);return}
+  const tkOk=dmApplyTk(idx,true),tnOk=dmApplyTn(idx);
+  if(!tkOk&&!tnOk)dmLog('NON HO ANCORA IL PATTERN '+(idx+1)+': fai prima l\'invio "active project" dalla macchina (arrivati: '+DM.files.length+')')
+}
+function dmApplyTk(idx,quiet){
+  const f=DM.files.map(x=>x[1]).find(m=>m.length>1000&&m[4]!==TN_DEV&&m[6]===0x50&&m[9]===idx);
+  if(!f){return false}
+  const u=dmUnpack(f);if(u.length<105000){dmLog('messaggio troppo corto: '+u.length);return false}
   let n=0;const lines=[];
   for(let t=0;t<16;t++){const ch=S.ch[t];if(!ch)continue;const base=89264+1109*t,row=[];
     {const tb=1156+1184*t;[[3,'NOTE',0],[4,'VEL',1],[5,'LEN',2]].forEach(([cc,k,o])=>{const v=u[tb+o];if(v<=127){setV(ch,cc,v);row.push(k+'='+v);n++}})}
     {const lv=u[89116+2*t];if(lv<=127){setV(ch,95,lv);row.push('LEV='+lv);n++}}
     for(const k in DMP){const [cc,off]=DMP[k],v=u[base+off];if(v>127)continue;setV(ch,cc,v);row.push(k+'='+v);n++}
     if(t<2||t===15)lines.push('T'+(t+1)+' '+row.join(' '))}
-  renderGrid();renderKeys&&renderKeys();ok('LETTI DAL DUMP: '+n+' valori (pattern '+(idx+1)+')');dmLog('LETTI '+n+' valori dal pattern '+(idx+1)+':\n'+lines.join('\n'))
+  renderGrid();renderKeys&&renderKeys();ok('LETTI DAL DUMP: '+n+' valori (pattern '+(idx+1)+')');dmLog('LETTI '+n+' valori dal pattern '+(idx+1)+':\n'+lines.join('\n'));return true
 }
 /* trascina un file .syx (dump del progetto) sulla finestra: Digi Mac lo legge come se arrivasse dalla macchina.
    Digitakt II = intestazione F0 00 20 3C 14; per il Digitone II la mappa dei parametri non c'è ancora (serve un suo file) */
@@ -1663,12 +1683,12 @@ async function dropSyx(files){
     const msgs=dmSplit(await file.arrayBuffer());if(!msgs.length){ok('NESSUN MESSAGGIO SYSEX IN '+file.name);continue}
     const el=msgs.filter(m=>m[1]===0x00&&m[2]===0x20&&m[3]===0x3C),dev=el.length?el[0][4]:null;
     $('dmP').classList.add('on');dmLog('FILE '+file.name+': '+msgs.length+' messaggi, macchina 0x'+(dev==null?'??':dev.toString(16)));
-    if(dev!==TK_DEV){dmLog('Questo non è un dump del Digitakt II: se è del Digitone II la mappa dei parametri non c\'è ancora. Mandami il file e la aggiungo.');ok('DUMP DEL TONE: LETTURA ANCORA DA FARE');continue}
-    DM.files=DM.files.filter(f=>!(f[1].length>1000&&f[1][6]===0x50));msgs.forEach((m,i)=>DM.files.push([file.name+'#'+(i+1),m]));DM.n=DM.files.length;$('dmInfo').textContent=DM.n+' messaggi';
+    if(dev!==TK_DEV&&dev!==TN_DEV){dmLog('Dump di una macchina che non conosco (0x'+(dev==null?'??':dev.toString(16))+').');continue}
+    DM.files=DM.files.filter(f=>!(f[1].length>1000&&f[1][6]===0x50&&(f[1][4]===TN_DEV)===(dev===TN_DEV)));msgs.forEach((m,i)=>DM.files.push([file.name+'#'+(i+1),m]));DM.n=DM.files.length;$('dmInfo').textContent=DM.n+' messaggi';
     const pats=msgs.filter(m=>m.length>1000&&m[6]===0x50).map(m=>m[9]+1);
     dmLog('PATTERN NEL FILE: '+(pats.length?pats.length+' ('+pats.slice(0,8).join(', ')+(pats.length>8?'…':'')+')':'nessuno'));
     if(pats.length&&!pats.includes(+$('dmPat').value))$('dmPat').value=pats[0];
-    if(pats.length)dmApply();}
+    if(pats.length){dev===TN_DEV?(dmApplyTn(+$('dmPat').value-1)||dmLog('Pattern '+$('dmPat').value+' non nel file del Tone')):dmApply()}}
 }
 addEventListener('dragover',e=>{if([...(e.dataTransfer?.types||[])].includes('Files')){e.preventDefault();document.body.classList.add('drop')}});
 addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drop')});
