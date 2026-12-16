@@ -40,6 +40,18 @@ button{cursor:pointer;background:#141414;border:2px solid var(--line)}
 #patOf{color:var(--dim);font-size:32px}
 #patSub{font-family:'VT323';font-size:30px;color:var(--dim)}
 #pgs{flex:1;display:flex;gap:8px}
+#fsel{padding:6px 20px 0;display:flex;flex-direction:column;gap:5px}
+.fr{display:flex;align-items:center;gap:10px}
+.fr .fc{flex:0 0 250px;display:flex;align-items:center;gap:6px;border:2px solid var(--c);padding:0 8px;height:28px;color:var(--c);font:22px/1 VT323,monospace;white-space:nowrap;overflow:hidden}
+.fr .fc small{font:8px Silkscreen,monospace;color:#8a8a8a;overflow:hidden;text-overflow:ellipsis}
+.fr .fc.no{border-color:#333;color:#666}
+.fr .bk,.fr .pc{font:22px/1 VT323,monospace;height:28px;min-width:30px;display:inline-flex;align-items:center;justify-content:center;border:2px solid #2b2b2b;background:#111;color:#9a9a9a;cursor:pointer;padding:0}
+.fr .bk.cur{background:#fff;color:#000;border-color:#fff}
+.fr .pc.on{background:#1a2410;border-color:#c8ff2a;color:#c8ff2a}
+.fr .pc.cur{background:#c8ff2a;border-color:#c8ff2a;color:#000}
+.fr .pc.em{color:#3a3a3a;border-color:#1c1c1c;background:#0b0b0b;cursor:default}
+.fr .bs,.fr .ps{display:flex;gap:3px}.fr .ps{flex:1}.fr .ps .pc{flex:1}
+
 .pg{flex:1;border:2px solid var(--line);padding:4px 6px}
 .pg.on{border-color:var(--fg)}
 .pg b{font-weight:normal;font-size:12px;color:var(--dim);display:block;margin-bottom:3px}
@@ -302,6 +314,7 @@ body.vmx #pages{display:none}
 
  <div id="warn"></div>
  <div id="pat"><div id="patN"><span class="lb">BATTUTA</span><span id="patBar">1</span><span id="patOf">/4</span><span id="patSub">· 1 · 1</span></div><div id="pgs"></div></div>
+ <div id="fsel"></div>
  <div id="mid">
   <div id="scr">
    <div id="scrHd"><span id="hTag">T1</span><span id="hName">T1</span><span id="hCh" style="color:var(--dim)">CH 1</span><div id="pages"></div><span id="scrHint">la pagina segue la manopola che giri sul Takt o sul Tone · CLIC SU UNA COLONNA = TRACCIA ATTIVA · ROTELLA SU UNA CASELLA = MANDA CC</span></div>
@@ -1635,7 +1648,7 @@ function dmGot(e){
   if(d[1]===0x7E&&d[3]===0x06&&d[4]===0x02){DM.dev=d[6]===0x00?d[7]:d[5];DM.ident=Array.from(d);dmLog('RISPOSTA IDENTITÀ: '+hx(d));return}
   /* messaggi di servizio (Overbridge, dispositivo 0x10, piccoli): non fanno parte del dump, li conto e basta */
   if(d[1]===0x00&&d[2]===0x20&&d[3]===0x3C&&d[4]!==0x14&&d[4]!==0x15){DM.skip=(DM.skip||0)+1;$('dmInfo').textContent=DM.n+' messaggi · '+DM.skip+' di servizio ignorati';return}
-  const n=++DM.n,name=(d[1]===0x00&&d[2]===0x20&&d[3]===0x3C&&d[4]!==0x14?'tone':'takt')+'-dump-'+n+'-'+d.length+'byte.syx';DM.files.push([name,new Uint8Array(d)]);
+  const n=++DM.n,name=(d[1]===0x00&&d[2]===0x20&&d[3]===0x3C&&d[4]!==0x14?'tone':'takt')+'-dump-'+n+'-'+d.length+'byte.syx';DM.files.push([name,new Uint8Array(d)]);if(d.length>1000&&typeof fsRender==='function')fsRender();
   if(d[1]===0x00&&d[2]===0x20&&d[3]===0x3C&&d[4]===0x14)DM.dev=d[4];
   if(n<=5||n%20===0)dmLog('ARRIVATO #'+n+': '+d.length+' byte · inizio '+hx(d.slice(0,16)));$('dmInfo').textContent=n+' messaggi';dmList()
 }
@@ -1681,18 +1694,36 @@ function dmApplyTk(idx,show){
    Digitakt II = intestazione F0 00 20 3C 14; per il Digitone II la mappa dei parametri non c'è ancora (serve un suo file) */
 const TK_DEV=0x14,TN_DEV=0x15;
 function dmSplit(buf){const b=new Uint8Array(buf),out=[];let i=0;while(i<b.length){if(b[i]!==0xF0){i++;continue}let j=i+1;while(j<b.length&&b[j]!==0xF7)j++;out.push(b.slice(i,Math.min(j+1,b.length)));i=j+1}return out}
+
+/* selettore file/banca/pattern: una riga per macchina, ognuna col suo .syx */
+const FS={tk:{name:'',cur:null},tn:{name:'',cur:null}};
+function fsPats(dev){const set=new Set();DM.files.forEach(f=>{const m=f[1];if(m.length>1000&&m[6]===0x50&&((m[4]===TN_DEV)===(dev===TN_DEV)))set.add(m[9])});return set}
+function fsRender(){const el=$('fsel');if(!el)return;
+  el.innerHTML=[['tk','DIGITAKT',TK_DEV,'#ff8a1f'],['tn','DIGITONE',TN_DEV,'#2ad4ff']].map(([k,nm,dev,col])=>{
+    const st=FS[k],pats=fsPats(dev),has=pats.size>0;
+    if(has&&(st.cur==null||!pats.has(st.cur)))st.cur=Math.min(...pats);
+    if(!has)st.cur=null;
+    const cb=st.cur==null?(st.bank||0):(st.bank=Math.floor(st.cur/16));
+    const chip=has?`<span class="fc" style="--c:${col}">${nm}<small>${(st.name||'DAL DUMP').toUpperCase()} · ${pats.size} PAT</small></span>`:`<span class="fc no" style="--c:${col}">${nm}<small>NESSUN FILE · TRASCINA UN .SYX</small></span>`;
+    const bs='ABCDEFGH'.split('').map((b,i)=>`<span class="bk ${i===cb?'cur':''}" data-k="${k}" data-b="${i}">${b}</span>`).join('');
+    const ps=Array.from({length:16},(_,i)=>{const n=cb*16+i;return `<span class="pc ${n===st.cur?'cur':pats.has(n)?'on':'em'}" data-k="${k}" data-p="${n}">${String(i+1).padStart(2,'0')}</span>`}).join('');
+    return `<div class="fr">${chip}<span class="bs">${bs}</span><span class="ps">${ps}</span></div>`}).join('');
+  el.querySelectorAll('.bk').forEach(b=>b.onclick=()=>{const k=b.dataset.k;FS[k].bank=+b.dataset.b;const dev=k==='tn'?TN_DEV:TK_DEV,pats=[...fsPats(dev)].filter(n=>Math.floor(n/16)===FS[k].bank).sort((a,b)=>a-b);if(pats.length)fsPick(k,pats[0]);else fsRender()});
+  el.querySelectorAll('.pc.on,.pc.cur').forEach(b=>b.onclick=()=>fsPick(b.dataset.k,+b.dataset.p))}
+function fsPick(k,n){FS[k].cur=n;FS[k].bank=Math.floor(n/16);const r=k==='tn'?dmApplyTn(n,true):dmApplyTk(n,true);if(!r)dmLog('Pattern '+(n+1)+' non trovato nel file');store.set('dmPat',n+1);fsRender()}
 async function dropSyx(files){
   for(const file of files){if(!/\.syx$/i.test(file.name)){ok('NON È UN FILE .SYX: '+file.name);continue}
     const msgs=dmSplit(await file.arrayBuffer());if(!msgs.length){ok('NESSUN MESSAGGIO SYSEX IN '+file.name);continue}
     const el=msgs.filter(m=>m[1]===0x00&&m[2]===0x20&&m[3]===0x3C),dev=el.length?el[0][4]:null;
-    $('dmP').classList.add('on');dmLog('FILE '+file.name+': '+msgs.length+' messaggi, macchina 0x'+(dev==null?'??':dev.toString(16)));
+    dmLog('FILE '+file.name+': '+msgs.length+' messaggi, macchina 0x'+(dev==null?'??':dev.toString(16)));
     if(dev!==TK_DEV&&dev!==TN_DEV){dmLog('Dump di una macchina che non conosco (0x'+(dev==null?'??':dev.toString(16))+').');continue}
     DM.files=DM.files.filter(f=>!(f[1].length>1000&&f[1][6]===0x50&&(f[1][4]===TN_DEV)===(dev===TN_DEV)));msgs.forEach((m,i)=>DM.files.push([file.name+'#'+(i+1),m]));DM.n=DM.files.length;$('dmInfo').textContent=DM.n+' messaggi';
     const pats=msgs.filter(m=>m.length>1000&&m[6]===0x50).map(m=>m[9]+1);
     dmLog('PATTERN NEL FILE: '+(pats.length?pats.length+' ('+pats.slice(0,8).join(', ')+(pats.length>8?'…':'')+')':'nessuno'));
     if(pats.length&&!pats.includes(+$('dmPat').value))$('dmPat').value=pats[0];
-    if(pats.length){const ix=Math.max(1,Math.min(128,+$('dmPat').value||1))-1;store.set('dmPat',ix+1);(dev===TN_DEV?dmApplyTn(ix,true):dmApplyTk(ix,true))||dmLog('Pattern '+(ix+1)+' non trovato nel file')}}
+    const fk=dev===TN_DEV?'tn':'tk';FS[fk].name=file.name;FS[fk].cur=null;fsRender();if(pats.length)fsPick(fk,FS[fk].cur)}
 }
+fsRender();
 addEventListener('dragover',e=>{if([...(e.dataTransfer?.types||[])].includes('Files')){e.preventDefault();document.body.classList.add('drop')}});
 addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drop')});
 addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('drop');const fs=[...(e.dataTransfer?.files||[])];if(fs.length)dropSyx(fs)});
@@ -1728,7 +1759,7 @@ function dmInit(){
       dmLog('TEST INVIATO: '+rows.length+' parametri su '+mn+' T'+(tt+1)+'. Scaricato '+mn+'-test-valori-t'+(tt+1)+'.txt. Ora SVUOTA TUTTO, invia active project dalla macchina e scarica.\n'+rows.map(r=>r[0]+' CC'+r[1]+'='+r[2]).join('  '))},rows.length*40+300);
   };
   $('dmTest').onclick=()=>dmTestRun(false);$('dmTestTn').onclick=()=>dmTestRun(true);
-  $('dmClr').onclick=()=>{DM.files=[];DM.n=0;dmList();$('dmLog').textContent='svuotato: 0 messaggi';$('dmInfo').textContent='0 messaggi'};
+  $('dmClr').onclick=()=>{DM.files=[];DM.n=0;FS.tk.name=FS.tn.name='';fsRender();dmList();$('dmLog').textContent='svuotato: 0 messaggi';$('dmInfo').textContent='0 messaggi'};
   $('dmAll').onclick=()=>{if(!DM.files.length){dmLog('niente da scaricare');return}const tot=DM.files.reduce((a,f)=>a+f[1].length,0),u8=new Uint8Array(tot);let o=0;DM.files.forEach(f=>{u8.set(f[1],o);o+=f[1].length});
     const u=URL.createObjectURL(new Blob([u8],{type:'application/octet-stream'})),a=document.createElement('a');a.href=u;a.download='dump-tutto-'+DM.files.length+'msg.syx';a.click();setTimeout(()=>URL.revokeObjectURL(u),3000);dmLog('scaricato: '+DM.files.length+' messaggi, '+tot+' byte')};
   $('dm1').onclick=async()=>{if(!await dmOpen())return;dmSend([0xF0,0x7E,0x7F,0x06,0x01,0xF7],'identità')};
