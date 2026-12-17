@@ -1200,12 +1200,13 @@ function ledSend(r,g,b,pl){const d=TP.dev;if(!d||!d.opened)return;const key=[r,g
   try{if(HP.bt){const o=new Uint8Array(77);o[0]=(LED.seq++&15)<<4;o[1]=0x10;o.set(c,2);const m=new Uint8Array(75);m[0]=0xA2;m[1]=0x31;m.set(o.subarray(0,73),2);const k=crc32(m);o[73]=k&255;o[74]=(k>>8)&255;o[75]=(k>>16)&255;o[76]=(k>>>24)&255;d.sendReport(0x31,o).catch(()=>{})}
     else{const o=new Uint8Array(63);o.set(c);d.sendReport(2,o).catch(()=>{})}}catch(e){}}
 function micLed(on){LED.mic=!!on;LED.last=''}
-/* colore: macchina in mano (arancione Takt, azzurro Tone), viola→verde mentre un morph si muove; sempre a tempo (4 quarti) */
+/* colore: 1° quarto rosso, 2°-4° bianchi; viola→verde mentre un morph si muove; sempre a tempo (4 quarti) */
 function ledTick(){if(!TP.dev||!TP.dev.opened)return;
   if(!LED.on){ledSend(0,0,0,0);return}
   const n=performance.now();let q,ph;const clk=CK.run&&CK.last&&n-CK.last<400;
   if(clk){const t=Math.max(0,CK.tick);q=Math.floor(t/24)%4;ph=(t%24)/24}else{const bpm=CK.bpm||S.lastBpm||120,beat=n/(60000/bpm);q=Math.floor(beat)%4;ph=beat%1}
-  let col=HANDM==='tn'?[79,195,255]:[255,138,31];
+  /* regola di fra (17/12): primo battito rosso, gli altri tre bianchi */
+  let col=q===0?[255,0,0]:[255,255,255];
   const mv=(MO.list||[]).findIndex((m,i)=>{const r=moR(i);return r.held||(r.pos>0.001&&r.pos<0.999)});
   if(mv>=0){const t=moR(mv).pos;col=[Math.round(181*(1-t)+60*t),Math.round(123*(1-t)+220*t),Math.round(255*(1-t)+90*t)]}
   if(!clk){ledSend(0,0,0,0);return}/* macchine ferme: luce spenta */
