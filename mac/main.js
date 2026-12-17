@@ -115,6 +115,14 @@ app.whenReady().then(() => {
   const ok = new Set(['midi', 'midiSysex', 'media', 'audioCapture', 'hid', 'fullscreen', 'clipboard-sanitized-write']);
   ses.setPermissionRequestHandler((_wc, perm, cb) => cb(ok.has(perm)));
   ses.setPermissionCheckHandler((_wc, perm) => ok.has(perm));
+  /* backup automatico dei SysEx: i file digimac-backup-* vanno senza domande in Documenti/Digi Mac/backup; gli altri salvataggi chiedono dove */
+  ses.on('will-download', (_e, item) => {
+    const n = item.getFilename();
+    if (!n.startsWith('digimac-backup-')) return;
+    const dir = path.join(app.getPath('documents'), 'Digi Mac', 'backup');
+    try { fs.mkdirSync(dir, { recursive: true }); } catch (e) {}
+    item.setSavePath(path.join(dir, n));
+  });
   /* DualSense: via WebHID (tasto microfono). Nessuna finestra di scelta: prende il primo controller Sony. */
   ses.setDevicePermissionHandler(d => d.deviceType === 'hid');
   ses.on('select-hid-device', (e, details, cb) => {

@@ -161,7 +161,7 @@ body.split #grid,body.split #pages,body.split #scrHd,body.split #pat,body.split 
 #mnDrop{position:fixed;z-index:60;display:none;background:#0d0d0d;border:1px solid #fff;min-width:290px;padding:4px 0;font-size:12px}
 #mnDrop.on{display:block}#mnDrop>div[data-i]{display:flex;justify-content:space-between;gap:20px;padding:5px 14px;cursor:default}
 #mnDrop>div[data-i]:hover{background:#fff;color:#000}#mnDrop>div.dis{color:#555}#mnDrop>div.dis:hover{background:none;color:#555}
-#mnDrop span{color:#777}#mnDrop .sep{height:1px;background:#333;margin:4px 0}
+#mnDrop span{color:#777}#asB.on{background:var(--cyan);color:#000;border-color:var(--cyan)}#mnDrop .sep{height:1px;background:#333;margin:4px 0}
 #slP .slw{background:#000;border:2px solid #fff;width:min(820px,92vw);padding:16px 18px;display:flex;flex-direction:column;gap:10px}
 #slP .slh{display:flex;align-items:baseline;gap:12px}#slP .slh span{color:var(--dim);font-size:11px;flex:1}
 #slP .slb{display:flex;gap:10px}#slP .big1{background:var(--red);color:#fff;border-color:var(--red)}
@@ -187,9 +187,14 @@ body.only-tk .mcol.tn,body.only-tn .mcol.tk,body.only-tk .kblk.ktn,body.only-tn 
 .mrh{display:flex;align-items:center;gap:8px;font-size:12px}
 .mtb{display:flex;gap:3px;margin-right:auto;flex-wrap:wrap}.mtb button{font-size:11px;padding:2px 7px;border-width:1px;color:#7a7a7a;background:#000}.mtb button.on{border-color:var(--mc);color:var(--fg)}
 .mrh .rt{background:var(--red);color:#fff;padding:1px 7px;font-family:'VT323';font-size:18px}.mrh .rn{color:var(--fg)}.mrh .rc{color:var(--dim)}
+.mgw{flex:1;min-height:0;position:relative;display:flex}
+.mv{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:5;display:flex;align-items:center;gap:14px;background:rgba(0,0,0,.92);border:2px solid var(--mc);padding:10px 18px;opacity:0;pointer-events:none;transition:opacity .35s}
+.mv.on{opacity:1;transition:none}.mv b{background:var(--red);color:#fff;font-weight:normal;font-family:'VT323';font-size:30px;padding:0 8px}.mv span{font-size:15px;color:var(--fg);white-space:nowrap}.mv i{font-style:normal;font-family:'VT323';font-size:54px;line-height:.8;color:var(--mc);min-width:70px;text-align:right}.mv em{display:block;width:120px;height:10px;background:#222}.mv u{display:block;height:100%;background:var(--mc)}
+.mrh .rs{font-size:10px;padding:2px 7px;border-width:1px;color:#666}.mrh .rs.on{border-color:var(--mc);color:var(--fg)}.mrh .rs:disabled{opacity:.45}
+.sc.df{background:#141414}.sc.df::after{content:'';position:absolute;right:2px;top:2px;width:6px;height:6px;background:var(--mc)}
 .mgr{flex:1;min-height:0;display:grid;grid-template-columns:46px repeat(16,minmax(0,1fr));column-gap:2px;row-gap:3px}
 .mgr .pl{font-weight:normal;font-size:11px;color:var(--dim);display:flex;align-items:center}
-.sc{border:1px solid #222;background:#080808;text-align:center;overflow:hidden;display:flex;flex-direction:column;align-items:center;min-height:0;padding:2px 1px 1px;cursor:ns-resize}
+.sc{position:relative;border:1px solid #222;background:#080808;text-align:center;overflow:hidden;display:flex;flex-direction:column;align-items:center;min-height:0;padding:2px 1px 1px;cursor:ns-resize}
 .sc.tk{--mc:var(--acc)}.sc.tn{--mc:var(--cyan)}
 .sc .n{font-family:'VT323';font-size:20px;line-height:17px;color:var(--fg)}
 .sc .d{flex:1;min-height:0;width:100%;display:flex}
@@ -363,7 +368,7 @@ body.vmx #pages{display:none}
   <span title="DigiPhone: il telefono in USB MIDI sul Mac. Il quadratino lampeggia quando passa un messaggio"><span class="lb">DIGIPHONE</span><i class="dot" id="tDot"></i><span id="tName"></span></span>
   <span><span class="lb">BPM</span><span class="big" id="bpm" style="font-size:38px;line-height:1;color:var(--fg)">---.-</span><span class="big" id="pos" style="font-size:20px;color:var(--dim)">000:0</span><span id="run" style="color:var(--dim)">■</span></span>
    <span style="display:none"><button id="pzB">PEZZO <b id="pzN" style="font-weight:normal">—</b> ▾</button></span>
-  <span class="r"><button id="fsB" style="display:none">⛶ SCHERMO INTERO</button><button id="verB" title="Controlla che tutte le impostazioni del Takt e dell'app siano giuste">✓ VERIFICA</button><button id="moB" title="Morph: due suoni A e B mescolati da un fader">◐ MORPH</button><button id="vcB" title="Vocoder: la tua voce fa cantare il suono vero di Tone o Takt">🎤 VOC</button><button id="fxB" title="Banca effetti: imposti gli effetti che lanci da telefono e controller">✦ EFFETTI</button><button id="lnB" title="Impara: cosa fa ogni tasto del controller">🎮 IMPARA</button><button id="dmB" title="Prova: chiede un dump SysEx al Takt">DUMP</button><button id="setB" title="Impostazioni" style="font-size:15px">⚙</button></span>
+  <span class="r"><button id="asB" title="Ascolta Takt e Tone (uscita principale di Overbridge) dalle casse del Mac">🔊 ASCOLTA</button><button id="fsB" style="display:none">⛶ SCHERMO INTERO</button><button id="verB" title="Controlla che tutte le impostazioni del Takt e dell'app siano giuste">✓ VERIFICA</button><button id="moB" title="Morph: due suoni A e B mescolati da un fader">◐ MORPH</button><button id="vcB" title="Vocoder: la tua voce fa cantare il suono vero di Tone o Takt">🎤 VOC</button><button id="fxB" title="Banca effetti: imposti gli effetti che lanci da telefono e controller">✦ EFFETTI</button><button id="lnB" title="Impara: cosa fa ogni tasto del controller">🎮 IMPARA</button><button id="dmB" title="Prova: chiede un dump SysEx al Takt">DUMP</button><button id="setB" title="Impostazioni" style="font-size:15px">⚙</button></span>
  </div>
 
  <div id="warn"></div>
@@ -374,8 +379,8 @@ body.vmx #pages{display:none}
    <div id="scrHd"><span id="hTag">T1</span><span id="hName">T1</span><span id="hCh" style="color:var(--dim)">CH 1</span><div id="pages"></div><span id="scrHint">la pagina segue la manopola che giri sul Takt o sul Tone · CLIC SU UNA COLONNA = TRACCIA ATTIVA · ROTELLA SU UNA CASELLA = MANDA CC</span></div>
    <div id="grid"></div>
    <div id="duo"><div class="mcol tk" data-s="tk"><div class="mhd" id="hdTk"></div><div class="mbk" id="bkTk"></div><div class="mpt" id="ptTk"></div><div class="mps" id="psTk"></div>
-    <div class="mrh"><div class="mtb" id="tbTk"></div><span class="rt" id="rtTk">T1</span><span class="rn" id="rnTk"></span><span class="rc" id="rcTk"></span></div><div class="mgr" id="grTk"></div></div><div class="mcol tn" data-s="tn"><div class="mhd" id="hdTn"></div><div class="mbk" id="bkTn"></div><div class="mpt" id="ptTn"></div><div class="mps" id="psTn"></div>
-    <div class="mrh"><div class="mtb" id="tbTn"></div><span class="rt" id="rtTn">T1</span><span class="rn" id="rnTn"></span><span class="rc" id="rcTn"></span></div><div class="mgr" id="grTn"></div></div></div>
+    <div class="mrh"><div class="mtb" id="tbTk"></div><span class="rt" id="rtTk">T1</span><span class="rn" id="rnTk"></span><span class="rc" id="rcTk"></span><button class="rs" id="rhTk" data-a="rsT" title="Rimetti i valori del file solo sulla traccia attiva">↺ TRACCIA</button><button class="rs" id="rsTk" data-a="rsA" title="Rimetti tutti i valori del file caricato">COME IL FILE</button></div><div class="mgw"><div class="mgr" id="grTk"></div><div class="mv" id="mvTk"></div></div></div><div class="mcol tn" data-s="tn"><div class="mhd" id="hdTn"></div><div class="mbk" id="bkTn"></div><div class="mpt" id="ptTn"></div><div class="mps" id="psTn"></div>
+    <div class="mrh"><div class="mtb" id="tbTn"></div><span class="rt" id="rtTn">T1</span><span class="rn" id="rnTn"></span><span class="rc" id="rcTn"></span><button class="rs" id="rhTn" data-a="rsT" title="Rimetti i valori del file solo sulla traccia attiva">↺ TRACCIA</button><button class="rs" id="rsTn" data-a="rsA" title="Rimetti tutti i valori del file caricato">COME IL FILE</button></div><div class="mgw"><div class="mgr" id="grTn"></div><div class="mv" id="mvTn"></div></div></div></div>
   </div>
  </div>
  <div id="keysWrap">
@@ -773,7 +778,7 @@ let telBT=0;const toTel=b=>{if(telOut)try{telOut.send(b);if(b[0]<0xA0&&performan
 /* Tone → telefono: stesso involucro. Sulla porta del telefono i canali di Takt e Tone si sovrappongono, così il Tone viaggia dentro un SysEx privato (0x7D = uso libero) */
 /* manopole del Tone: come per il Takt, la griglia passa al Tone, salta alla pagina del parametro e segue la traccia */
 function toneKnob(ch,cc,v){const t=TN_CH.indexOf(ch),vc=TN_R2V[cc];if(t<0||vc==null)return;lnKnob('tn',t,cc,v);
-  (S.vcTn[ch]||(S.vcTn[ch]={}))[vc]=v;if(CC2CELL_TN[vc])S.page=CC2CELL_TN[vc][0];spFollow('tn',vc);
+  (S.vcTn[ch]||(S.vcTn[ch]={}))[vc]=v;if(CC2CELL_TN[vc])S.page=CC2CELL_TN[vc][0];spFollow('tn',vc);spMoved('tn',t,vc,v);
   if(HANDM!=='tn'||TN.hand!==t){setHandTn(t);ok('TRACCIA DAL TONE: T'+(t+1));const k=keyTn[t];if(k&&k.animate)k.animate([{outline:'4px solid #fff',outlineOffset:'3px',filter:'brightness(1.6)'},{outline:'4px solid rgba(255,255,255,0)',outlineOffset:'3px',filter:'brightness(1)'}],{duration:1100,easing:'ease-out'})}
   renderGrid();if(CC2CELL_TN[vc])flashCell(vc,t)}
 function onTone(e){const d=e.data,st=d[0];if((st&0xF0)===0xC0)pcPattern('tn',d[1]);if((st&0xF0)===0xB0&&d[1]!==94&&d[1]!==110)toneKnob((st&15)+1,d[1],d[2]);if((st&0xF0)===0xB0&&(d[1]===94||d[1]===110)&&!(TN.solo>=0||performance.now()-SOLOT<600)){const t=TN_CH.indexOf((st&15)+1);if(t>=0){if(d[1]===94){TN.pmode=false;TN.gm[t]=d[2]>0}else{TN.pmode=true;TN.pm[t]=d[2]>0}renderKeysTn()}}if(st>=0xF0||!telOut)return;try{telOut.send([0xF0,0x7D,0x01,st&0x7F,...Array.from(d).slice(1),0xF7])}catch(x){}}
@@ -928,7 +933,7 @@ function onMidi(e){
   if(cc===110){setPMODE(true);ts.forEach(t=>S.pm[t]=v>0);renderKeys();return}
   const t=ts[0];setV(ch,cc,v);if(WARN.unk)unwarn('unk');if(cc!==6&&cc!==38)lnKnob('tk',t,cc,v);
   /* il Takt non manda nulla quando premi TRK+numero: la traccia attiva la capisce dalla prima manopola che giri */
-  if(CC2CELL[cc])S.page=CC2CELL[cc][0];spFollow('tk',cc);
+  if(CC2CELL[cc])S.page=CC2CELL[cc][0];spFollow('tk',cc);if(cc!==6&&cc!==38)spMoved('tk',t,cc,v);
   if((S.hand!==t||HANDM!=='tk')&&cc!==6&&cc!==38){setHand(t);ok('TRACCIA DAL TAKT: T'+(t+1));const k=keyEls[t];if(k&&k.animate)k.animate([{outline:'4px solid #fff',outlineOffset:'3px',filter:'brightness(1.6)'},{outline:'4px solid rgba(255,255,255,0)',outlineOffset:'3px',filter:'brightness(1)'}],{duration:1100,easing:'ease-out'})}else renderGrid();
   if(CC2CELL[cc])flashCell(cc,t)
 }
@@ -1754,10 +1759,29 @@ function spUpdate(side){
   const I=SIDE[side].id,rows=spRows(side),H=side==='tk'?S.hand:TN.hand;
   document.querySelectorAll('#gr'+I+' .sc[data-r]').forEach(el=>{const t=+el.dataset.t,sp=rows[+el.dataset.r][side];if(!sp)return;
     const h=sp.f(side,t);if(el._h!==h){el._h=h;el.innerHTML=h}
-    el.classList.toggle('hc',t===H);el.classList.toggle('mt',!(side==='tk'?S.ch[t]:TN_CH[t]))});
+    el.classList.toggle('hc',t===H);el.classList.toggle('df',sp.cs.some(cc=>spDiff(side,t,cc)));el.classList.toggle('mt',!(side==='tk'?S.ch[t]:TN_CH[t]))});
   const nm=side==='tk'?S.names[H]:TN.names[H],ch=side==='tk'?S.ch[H]:TN_CH[H];
-  $('rt'+I).textContent='T'+(H+1);$('rn'+I).textContent=nm||('T'+(H+1));$('rc'+I).textContent=ch?'CH '+ch:'NESSUN CANALE';
+  $('rt'+I).textContent='T'+(H+1);$('rn'+I).textContent=nm||('T'+(H+1));$('rc'+I).textContent=ch?'CH '+ch:'NESSUN CANALE';{const n=spDiffN(side),b=$('rs'+I);b.textContent=n?'↺ RIPRISTINA ('+n+')':'COME IL FILE';b.disabled=!n;b.classList.toggle('on',!!n);$('rh'+I).disabled=!spDiffN(side,H)}
 }
+/* confronto col file: valori al momento del caricamento del SysEx; una casella diversa si segna mentre suoni */
+const FILEV={tk:null,tn:null};
+const spCh=(side,t)=>side==='tk'?S.ch[t]:TN_CH[t];
+function spDiff(side,t,cc){const F=FILEV[side],ch=spCh(side,t);if(!F||!ch||!F[ch]||F[ch][cc]==null)return false;const v=SPG(side,t,cc);return v!=null&&+v!==+F[ch][cc]}
+function spDiffN(side,only){const F=FILEV[side];if(!F)return 0;let n=0;for(let t=0;t<16;t++){if(only!=null&&t!==only)continue;const ch=spCh(side,t);if(!ch||!F[ch])continue;for(const cc in F[ch])if(!PZSKIP.has(+cc)&&spDiff(side,t,+cc))n++}return n}
+let RSQ=false;
+function spRestore(side,only){const F=FILEV[side];if(!F||RSQ)return;const q=[];
+  for(let t=0;t<16;t++){if(only!=null&&t!==only)continue;const ch=spCh(side,t);if(!ch||!F[ch])continue;
+    for(const cc in F[ch]){if(PZSKIP.has(+cc)||!spDiff(side,t,+cc))continue;const v=+F[ch][cc];
+      if(side==='tk'){setV(ch,+cc,v);q.push([0xB0|(ch-1),+cc,v])}else{(S.vcTn[ch]||(S.vcTn[ch]={}))[cc]=v;q.push([0xB0|(ch-1),TN_V2R[+cc]??+cc,v])}}}
+  renderGrid();if(!q.length)return;RSQ=true;let i=0;const lab=SIDE[side].nm+(only!=null?' T'+(only+1):'')+' COME IL FILE';
+  (function step(){for(let k=0;k<24&&i<q.length;k++,i++){const b=q[i];if(side==='tk')sendRaw(b,'');else if(toneOut){try{toneOut.send(b);toTelTn(b)}catch(e){}}}
+    ok(lab+' · '+i+'/'+q.length);if(i<q.length)setTimeout(step,15);else{RSQ=false;renderGrid()}})()}
+/* cosa stai muovendo: nome, traccia e valore grandi sopra la colonna, spariscono da soli */
+const MVT={tk:0,tn:0};
+function spMoved(side,t,cc,v){const el=$('mv'+SIDE[side].id);if(!el)return;
+  const nm=side==='tk'?parName('tk',cc,t):parName('tn',TN_V2R[cc]??cc,t),k=Math.max(0,Math.min(1,v/127));
+  el.innerHTML=`<b>T${t+1}</b><span>${nm}</span><i>${spTxt(cc,v)}</i><em><u style="width:${(k*100).toFixed(1)}%"></u></em>`;
+  el.classList.add('on');clearTimeout(MVT[side]);MVT[side]=setTimeout(()=>el.classList.remove('on'),1600)}
 function spRender(){['tk','tn'].forEach(s=>{if(SP.built[s]!==SP.pg[s])spBuild(s);spUpdate(s)})}
 /* intestazione di colonna: file, banche, pattern (colori della macchina) */
 function colHead(side){
@@ -1789,6 +1813,8 @@ function spInit(){
     const bk=e.target.closest('.mbk i');if(bk){const k=side;FS[k].bank=+bk.dataset.b;const pats=[...fsPats(k==='tn'?TN_DEV:TK_DEV)].filter(n=>Math.floor(n/16)===FS[k].bank).sort((a,b)=>a-b);if(pats.length)fsPick(k,pats[0]);else colHead(k);return}
     const pt=e.target.closest('.mpt i.on,.mpt i.cur');if(pt){fsPick(side,+pt.dataset.p);return}
     if(e.target.closest('[data-a="open"]')){mImp(side);return}
+    if(e.target.closest('[data-a="rsA"]')){spRestore(side,null);return}
+    if(e.target.closest('[data-a="rsT"]')){spRestore(side,side==='tk'?S.hand:TN.hand);return}
     const c=e.target.closest('.sc');if(c&&c.dataset.s){const t=+c.dataset.t;side==='tk'?setHand(t):setHandTn(t)}});
   duo.addEventListener('wheel',e=>{
     const c=e.target.closest('.sc'),w=e.target.closest('[data-w]');if(!c||!c.dataset.s||!w)return;e.preventDefault();
@@ -1803,7 +1829,7 @@ function spInit(){
       WH.prev=a;WH.last=now;if(WH.inert)return;
       WH.acc+=e.deltaY*(en?1/40:e.shiftKey?1:0.25);st=Math.trunc(WH.acc);WH.acc-=st;if(!st)return}
     const v=Math.max(0,Math.min(mx,cur+st));if(v===cur)return;
-    spSet(s,t,cc,v);if((s==='tk'?S.hand:TN.hand)!==t)(s==='tk'?setHand(t):setHandTn(t));renderGrid()
+    spSet(s,t,cc,v);spMoved(s,t,cc,v);if((s==='tk'?S.hand:TN.hand)!==t)(s==='tk'?setHand(t):setHandTn(t));renderGrid()
   },{passive:false});
   (function stripLoop(){spStrip();requestAnimationFrame(stripLoop)})();
   mnInit();
@@ -1853,20 +1879,38 @@ async function slAct(e){const b=e.target.closest('button');if(!b)return;const r=
 function slBack(){if(!SL.prev){ok('NIENTE A CUI TORNARE');return}const p=SL.prev;SL.cur=null;slSend(p,'TORNO ALLO STATO DI PRIMA')}
 function slOpen(){$('slP').classList.add('on');slRender()}
 const MN={
-  file:[['Nuovo set','⌘N',mNew],['Apri set…','⌘O',mOpen],['Apri recente','presto',null],0,['Salva set…','⌘S',mSave],['Salva stato live…','⌥⌘S',slOpen],0,['Importa SysEx del Takt…','',()=>mImp('tk')],['Importa SysEx del Tone…','',()=>mImp('tn')],['Importa progetto .dn2prj…','presto',null],0,['Esporta SysEx del Takt…','',()=>mExp('tk')],['Esporta SysEx del Tone…','',()=>mExp('tn')],['Esporta pattern selezionati…','',mExpPat],0,['Backup automatico','presto',null]],
+  file:[['Nuovo set','⌘N',mNew],['Apri set…','⌘O',mOpen],['Apri recente','presto',null],0,['Salva set…','⌘S',mSave],['Salva stato live…','⌥⌘S',slOpen],0,['Importa SysEx del Takt…','',()=>mImp('tk')],['Importa SysEx del Tone…','',()=>mImp('tn')],['Importa progetto .dn2prj…','presto',null],0,['Esporta SysEx del Takt…','',()=>mExp('tk')],['Esporta SysEx del Tone…','',()=>mExp('tn')],['Esporta pattern selezionati…','',mExpPat],0,['Backup automatico',()=>BK.on?'ACCESO ✓':'SPENTO',bkToggle]],
   edit:[['Torna allo stato prima del richiamo','',slBack],['Svuota i file caricati','',()=>$('dmClr').click()]],
-  view:[['Schermo intero','',()=>$('fsB').click()],['Finestra DUMP','',()=>$('dmB').click()],['Impostazioni','',()=>$('setB').click()]],
+  view:[['Ascolta le macchine dal Mac',()=>AS.on?'ACCESO ✓':'SPENTO',asToggle],['Schermo intero','',()=>$('fsB').click()],['Finestra DUMP','',()=>$('dmB').click()],['Impostazioni','',()=>$('setB').click()]],
   ctl:[['Impara','',()=>$('lnB').click()],['Effetti','',()=>$('fxB').click()],['Morph','',()=>$('moB').click()],['Vocoder','',()=>$('vcB').click()],['Verifica','',()=>$('verB').click()]],
   help:[['Digi Mac · Takt e Tone dal Mac','',null]]};
+/* backup automatico: quando arriva un dump dalla macchina, dopo 4 s di silenzio ne salva una copia datata in Documenti/Digi Mac/backup */
+const BK={on:store.get('bkOn',true),tm:{}};
+function bkToggle(){BK.on=!BK.on;store.set('bkOn',BK.on);ok('BACKUP AUTOMATICO '+(BK.on?'ACCESO':'SPENTO'))}
+function bkLater(side){if(!BK.on)return;clearTimeout(BK.tm[side]);BK.tm[side]=setTimeout(()=>{const ms=devFiles(side);if(!ms.length)return;
+  dlFile('digimac-backup-'+(side==='tn'?'tone':'takt')+'-'+stamp()+'.syx',cat(ms));ok('BACKUP DEL '+SIDE[side].nm+': '+ms.length+' MESSAGGI (Documenti › Digi Mac › backup)')},4000)}
+/* ascolta: l'uscita principale (canali 1-2 di Overbridge) di Takt e Tone alle casse del Mac */
+const AS={on:false,ctx:null,src:[],st:[]};
+async function asToggle(){if(AS.on){asStop();return}
+  try{const tmp=await navigator.mediaDevices.getUserMedia({audio:true});tmp.getTracks().forEach(x=>x.stop())}catch(e){ok('ASCOLTA: permesso audio negato');return}
+  const ins=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput'&&/digitakt|digitone/i.test(d.label));
+  if(!ins.length){ok('ASCOLTA: nessuna scheda Overbridge trovata (apri Overbridge e collega le macchine)');return}
+  AS.ctx=new AudioContext({latencyHint:'interactive'});const names=[];
+  for(const d of ins){try{const st=await navigator.mediaDevices.getUserMedia({audio:{deviceId:{exact:d.deviceId},channelCount:2,echoCancellation:false,noiseSuppression:false,autoGainControl:false,latency:0}});
+    const src=AS.ctx.createMediaStreamSource(st);src.connect(AS.ctx.destination);AS.st.push(st);AS.src.push(src);names.push(/digitone/i.test(d.label)?'TONE':'TAKT')}catch(e){}}
+  if(!AS.src.length){asStop();ok('ASCOLTA: non riesco ad aprire la scheda audio');return}
+  AS.on=true;$('asB').classList.add('on');$('asB').textContent='🔊 '+names.join('+');ok('ASCOLTO '+names.join(' + ')+' SULLE CASSE DEL MAC')}
+function asStop(){AS.st.forEach(s=>s.getTracks().forEach(x=>x.stop()));AS.src=[];AS.st=[];if(AS.ctx)AS.ctx.close();AS.ctx=null;AS.on=false;$('asB').classList.remove('on');$('asB').textContent='🔊 ASCOLTA';ok('ASCOLTO SPENTO')}
 function mnClose(){$('mnDrop').classList.remove('on');document.querySelectorAll('#mnu b').forEach(b=>b.classList.remove('on'))}
 function mnInit(){
   $('mnu').onclick=e=>{const b=e.target.closest('b');if(!b)return;const was=b.classList.contains('on');mnClose();if(was)return;b.classList.add('on');
-    const d=$('mnDrop');d.innerHTML=MN[b.dataset.m].map((x,i)=>x===0?'<div class="sep"></div>':`<div class="${x[2]?'':'dis'}" data-i="${i}">${x[0]}<span>${x[1]}</span></div>`).join('');
+    const d=$('mnDrop');d.innerHTML=MN[b.dataset.m].map((x,i)=>x===0?'<div class="sep"></div>':`<div class="${x[2]?'':'dis'}" data-i="${i}">${x[0]}<span>${typeof x[1]==='function'?x[1]():x[1]}</span></div>`).join('');
     const r=b.getBoundingClientRect();d.style.left=r.left+'px';d.style.top=r.bottom+'px';d.dataset.m=b.dataset.m;d.classList.add('on');e.stopPropagation()};
   $('mnDrop').onclick=e=>{const it=e.target.closest('[data-i]');if(!it)return;const x=MN[$('mnDrop').dataset.m][+it.dataset.i];mnClose();if(x&&x[2])x[2]()};
   document.addEventListener('click',e=>{if(!e.target.closest('#mnu')&&!e.target.closest('#mnDrop'))mnClose()});
   $('fiSyx').onchange=e=>{const fs=[...e.target.files];if(fs.length)dropSyx(fs)};
   $('fiSet').onchange=e=>{const f=e.target.files[0];if(f)setLoad(f)};
+  $('asB').onclick=asToggle;
   $('slNew').onclick=slNew;$('slBack').onclick=slBack;$('slList').onclick=slAct;$('slX').onclick=()=>$('slP').classList.remove('on');
   addEventListener('keydown',e=>{if(!e.metaKey&&!e.ctrlKey)return;const k=e.key.toLowerCase();
     if(k==='s'&&e.altKey){e.preventDefault();slOpen()}else if(k==='s'){e.preventDefault();mSave()}else if(k==='o'){e.preventDefault();mOpen()}else if(k==='n'&&!e.shiftKey){e.preventDefault();mNew()}});
@@ -1886,7 +1930,7 @@ function dmGot(e){
   if(d[1]===0x7E&&d[3]===0x06&&d[4]===0x02){DM.dev=d[6]===0x00?d[7]:d[5];DM.ident=Array.from(d);dmLog('RISPOSTA IDENTITÀ: '+hx(d));return}
   /* messaggi di servizio (Overbridge, dispositivo 0x10, piccoli): non fanno parte del dump, li conto e basta */
   if(d[1]===0x00&&d[2]===0x20&&d[3]===0x3C&&d[4]!==0x14&&d[4]!==0x15){DM.skip=(DM.skip||0)+1;$('dmInfo').textContent=DM.n+' messaggi · '+DM.skip+' di servizio ignorati';return}
-  const n=++DM.n,name=(d[1]===0x00&&d[2]===0x20&&d[3]===0x3C&&d[4]!==0x14?'tone':'takt')+'-dump-'+n+'-'+d.length+'byte.syx';DM.files.push([name,new Uint8Array(d)]);if(d.length>1000&&typeof fsRender==='function')fsRender();
+  const n=++DM.n,name=(d[1]===0x00&&d[2]===0x20&&d[3]===0x3C&&d[4]!==0x14?'tone':'takt')+'-dump-'+n+'-'+d.length+'byte.syx';DM.files.push([name,new Uint8Array(d)]);if(d.length>1000&&typeof fsRender==='function')fsRender();if(d.length>1000&&typeof bkLater==='function')bkLater(d[4]===0x15?'tn':'tk');
   if(d[1]===0x00&&d[2]===0x20&&d[3]===0x3C&&d[4]===0x14)DM.dev=d[4];
   if(n<=5||n%20===0)dmLog('ARRIVATO #'+n+': '+d.length+' byte · inizio '+hx(d.slice(0,16)));$('dmInfo').textContent=n+' messaggi';dmList()
 }
@@ -1910,6 +1954,7 @@ function dmApplyTn(idx,show){
     for(const k in DMPT){const [cc,off]=DMPT[k];set(cc,k,u[base+off])}
     if(t<2||t===15)lines.push('TONE T'+(t+1)+' '+row.join(' '))}
   {let mx=0;for(let t=0;t<16;t++){const L=u[1169+1187*t];if(L>=1&&L<=128&&L>mx)mx=L}SPP.tn=mx?Math.max(1,Math.min(8,Math.ceil(mx/16))):null}
+  FILEV.tn=JSON.parse(JSON.stringify(S.vcTn));
   store.set('mcTn',TN.mc);renderGrid();renderKeys&&renderKeys();renderKeysTn&&renderKeysTn();ok('LETTI DAL DUMP DEL TONE: '+n+' valori (pattern '+(idx+1)+')');dmLog('LETTI '+n+' valori del TONE dal pattern '+(idx+1)+':\n'+lines.join('\n'));if(show)setHandTn(TN.hand);return true
 }
 function dmApply(){
@@ -1928,6 +1973,7 @@ function dmApplyTk(idx,show){
     for(const k in DMP){const [cc,off]=DMP[k],v=u[base+off];if(v>127)continue;setV(ch,cc,v);row.push(k+'='+v);n++}
     if(t<2||t===15)lines.push('T'+(t+1)+' '+row.join(' '))}
   {let mx=0,bad=0;for(let t=0;t<16;t++){const L=u[1156+1184*t+13];if(L>=1&&L<=128){if(L>mx)mx=L}else bad++}SPP.tk=mx&&!bad?Math.max(1,Math.min(8,Math.ceil(mx/16))):null}
+  FILEV.tk=JSON.parse(JSON.stringify(S.vc));
   renderGrid();renderKeys&&renderKeys();ok('LETTI DAL DUMP: '+n+' valori (pattern '+(idx+1)+')');dmLog('LETTI '+n+' valori dal pattern '+(idx+1)+':\n'+lines.join('\n'));if(show)setHand(S.hand);return true
 }
 /* trascina un file .syx (dump del progetto) sulla finestra: Digi Mac lo legge come se arrivasse dalla macchina.
