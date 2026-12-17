@@ -188,6 +188,20 @@ body.only-tk .mcol.tn,body.only-tn .mcol.tk,body.only-tk .kblk.ktn,body.only-tn 
 .mtb{display:flex;gap:3px;margin-right:auto;flex-wrap:wrap}.mtb button{font-size:11px;padding:2px 7px;border-width:1px;color:#7a7a7a;background:#000}.mtb button.on{border-color:var(--mc);color:var(--fg)}
 .mrh .rt{background:var(--red);color:#fff;padding:1px 7px;font-family:'VT323';font-size:18px}.mrh .rn{color:var(--fg)}.mrh .rc{color:var(--dim)}
 .mgw{flex:1;min-height:0;position:relative;display:flex}
+/* 1.13: sempre in vista: livello vero di ogni traccia, pattern ora → prossimo, stato live e modifiche */
+.mlv{display:grid;grid-template-columns:46px repeat(16,minmax(0,1fr));column-gap:2px;height:8px}
+.mlv b{font-weight:normal;font-size:9px;line-height:8px;color:#555}.mlv i{background:#151515;position:relative;overflow:hidden}
+.mlv u{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--green)}.mlv u.o{background:#ffb01f}.mlv u.r{background:var(--red)}.mlv i.nc{background:repeating-linear-gradient(90deg,#151515 0 3px,#0b0b0b 3px 6px)}
+.mhd .mpn{font-family:'VT323';font-size:36px;line-height:.7;color:var(--mc);white-space:nowrap;margin-left:auto}.mhd .mpn em{font-style:normal;color:var(--fg);font-size:30px;margin-left:8px;animation:pnb .5s steps(1) infinite}
+@keyframes pnb{50%{opacity:.25}}.mhd .mpn.no{color:#333}
+.mhd .mst{display:flex;gap:6px;font-size:10px;white-space:nowrap}.mhd .mst span{border:1px solid #333;padding:2px 6px;color:#555}.mhd .mst span.live{border-color:#c8ff2a;color:#c8ff2a}.mhd .mst span.md{border-color:var(--mc);color:var(--fg)}
+.mhd .mpn+button{margin-left:6px}
+#rxL{display:flex;flex-direction:column;gap:8px}.rxr{display:flex;align-items:center;gap:14px;border:1px solid #333;padding:12px 14px}.rxr.rx{border-color:var(--mc)}.rxr.dn{border-color:var(--green)}
+.rxr .tg{background:var(--mc);color:#000;padding:2px 8px;font-size:13px;width:64px;text-align:center}.rxr .s{font-family:'VT323';font-size:30px;line-height:1;color:var(--fg);flex:1;white-space:nowrap}.rxr .s small{font-family:inherit;font-size:20px;color:var(--dim);margin-left:10px}
+.rxr .br{width:180px;height:8px;background:#1d1d1d;position:relative}.rxr .br u{position:absolute;inset:0 auto 0 0;background:var(--mc)}
+#opL{display:flex;flex-direction:column;gap:3px;max-height:56vh;overflow:auto}.opr{display:flex;align-items:center;gap:12px;border:1px solid #2b2b2b;padding:7px 10px;font-size:12px;cursor:pointer}.opr:hover{border-color:var(--mc);background:#111}
+.opr .tg{background:var(--mc);color:#000;padding:1px 6px;font-size:11px;width:44px;text-align:center}.opr b{flex:1;font-weight:normal;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.opr .d{color:var(--dim);font-family:'VT323';font-size:19px}.opr .z{color:#555;width:62px;text-align:right}.opr .bk{color:#666;font-size:9px;border:1px solid #333;padding:0 4px}
+#opP .slb,#rxP .slb{display:flex;gap:8px;flex-wrap:wrap}#opP .slb button{font-size:11px;padding:3px 10px}#opP .slb button.on{border-color:#fff;color:#fff;background:#222}#opP .slb .sp{flex:1}
 .mv{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:5;display:flex;align-items:center;gap:14px;background:rgba(0,0,0,.92);border:2px solid var(--mc);padding:10px 18px;opacity:0;pointer-events:none;transition:opacity .35s}
 .mv.on{opacity:1;transition:none}.mv b{background:var(--red);color:#fff;font-weight:normal;font-family:'VT323';font-size:30px;padding:0 8px}.mv span{font-size:15px;color:var(--fg);white-space:nowrap}.mv i{font-style:normal;font-family:'VT323';font-size:54px;line-height:.8;color:var(--mc);min-width:70px;text-align:right}.mv em{display:block;width:120px;height:10px;background:#222}.mv u{display:block;height:100%;background:var(--mc)}
 .mrh .rs{font-size:10px;padding:2px 7px;border-width:1px;color:#666}.mrh .rs.on{border-color:var(--mc);color:var(--fg)}.mrh .rs:disabled{opacity:.45}
@@ -362,6 +376,11 @@ body.vmx #pages{display:none}
   <p>PORT CONFIG: INPUT FROM = USB · OUTPUT TO = USB · OUTPUT CH = TRACK · PARAM OUTPUT = CC · ENCODER DEST = INT+EXT · RECEIVE CC/NRPN ON · PROG CHANGE SEND ON</p>
   <p>CHANNELS: TRACCE 1–15 = CH 1–15 (Digi Mac oggi non usa la 16)</p></div></div>
   <div class="hint">Poi SETTINGS › PROJECT › SAVE AS "DIGIVIBE BASE". Per un pezzo nuovo carica DIGIVIBE BASE e fai subito SAVE AS col nome del pezzo. Per riempire Digi Mac: SYSEX › SEND › ACTIVE PROJECT › USB su ogni macchina.</div></div></div>
+ <div class="pop" id="rxP"><div class="slw"><div class="slh"><b>RICEVI DALLE MACCHINE</b><span>sulla macchina: SYSEX › SEND › ACTIVE PROJECT › USB · Digi Mac salva da solo in Documenti › Digi Mac › SysEx e carica la colonna</span><button id="rxX">✕</button></div>
+  <div id="rxL"></div><div class="hint" id="rxH">Puoi mandare anche tutte e due le macchine insieme. A fine invio il pannello si chiude da solo.</div></div></div>
+ <div class="pop" id="opP"><div class="slw"><div class="slh"><b>APRI SYSEX</b><span id="opDir">Documenti › Digi Mac › SysEx · i più recenti in alto · un clic e si carica nella colonna della sua macchina</span><button id="opX">✕</button></div>
+  <div class="slb"><button data-f="">TUTTI</button><button data-f="tk">TAKT</button><button data-f="tn">TONE</button><span class="sp"></span><button id="opRev">MOSTRA LA CARTELLA</button><button id="opFind">ALTRA CARTELLA… (FINDER)</button></div>
+  <div id="opL"></div></div></div>
  <div class="pop" id="slP"><div class="slw"><div class="slh"><b>STATI LIVE</b><span>fotografie dei valori di Takt e Tone · un clic e la macchina torna così</span><button id="slX">✕</button></div>
   <div class="slb"><button id="slNew" class="big1">● SALVA STATO ORA</button><button id="slBack">↶ TORNA ALLO STATO DI PRIMA</button></div>
   <div id="slList"></div><div class="hint">Gli stati finiscono anche nel set (FILE › SALVA SET). Non toccano campioni né pattern: solo i valori dei parametri.</div></div></div>
@@ -382,8 +401,8 @@ body.vmx #pages{display:none}
    <div id="scrHd"><span id="hTag">T1</span><span id="hName">T1</span><span id="hCh" style="color:var(--dim)">CH 1</span><div id="pages"></div><span id="scrHint">la pagina segue la manopola che giri sul Takt o sul Tone · CLIC SU UNA COLONNA = TRACCIA ATTIVA · ROTELLA SU UNA CASELLA = MANDA CC</span></div>
    <div id="grid"></div>
    <div id="duo"><div class="mcol tk" data-s="tk"><div class="mhd" id="hdTk"></div><div class="mbk" id="bkTk"></div><div class="mpt" id="ptTk"></div><div class="mps" id="psTk"></div>
-    <div class="mrh"><div class="mtb" id="tbTk"></div><span class="rt" id="rtTk">T1</span><span class="rn" id="rnTk"></span><span class="rc" id="rcTk"></span><button class="rs" id="rhTk" data-a="rsT" title="Rimetti i valori del file solo sulla traccia attiva">↺ TRACCIA</button><button class="rs" id="rsTk" data-a="rsA" title="Rimetti tutti i valori del file caricato">COME IL FILE</button></div><div class="mgw"><div class="mgr" id="grTk"></div><div class="mv" id="mvTk"></div></div></div><div class="mcol tn" data-s="tn"><div class="mhd" id="hdTn"></div><div class="mbk" id="bkTn"></div><div class="mpt" id="ptTn"></div><div class="mps" id="psTn"></div>
-    <div class="mrh"><div class="mtb" id="tbTn"></div><span class="rt" id="rtTn">T1</span><span class="rn" id="rnTn"></span><span class="rc" id="rcTn"></span><button class="rs" id="rhTn" data-a="rsT" title="Rimetti i valori del file solo sulla traccia attiva">↺ TRACCIA</button><button class="rs" id="rsTn" data-a="rsA" title="Rimetti tutti i valori del file caricato">COME IL FILE</button></div><div class="mgw"><div class="mgr" id="grTn"></div><div class="mv" id="mvTn"></div></div></div></div>
+    <div class="mrh"><div class="mtb" id="tbTk"></div><span class="rt" id="rtTk">T1</span><span class="rn" id="rnTk"></span><span class="rc" id="rcTk"></span><button class="rs" id="rhTk" data-a="rsT" title="Rimetti i valori del file solo sulla traccia attiva">↺ TRACCIA</button><button class="rs" id="rsTk" data-a="rsA" title="Rimetti tutti i valori del file caricato">COME IL FILE</button></div><div class="mgw"><div class="mgr" id="grTk"></div><div class="mv" id="mvTk"></div></div><div class="mlv" id="lvTk"></div></div><div class="mcol tn" data-s="tn"><div class="mhd" id="hdTn"></div><div class="mbk" id="bkTn"></div><div class="mpt" id="ptTn"></div><div class="mps" id="psTn"></div>
+    <div class="mrh"><div class="mtb" id="tbTn"></div><span class="rt" id="rtTn">T1</span><span class="rn" id="rnTn"></span><span class="rc" id="rcTn"></span><button class="rs" id="rhTn" data-a="rsT" title="Rimetti i valori del file solo sulla traccia attiva">↺ TRACCIA</button><button class="rs" id="rsTn" data-a="rsA" title="Rimetti tutti i valori del file caricato">COME IL FILE</button></div><div class="mgw"><div class="mgr" id="grTn"></div><div class="mv" id="mvTn"></div></div><div class="mlv" id="lvTn"></div></div></div>
   </div>
  </div>
  <div id="keysWrap">
@@ -1121,7 +1140,7 @@ function onBridge(raw){
 }
 /* ponte del Digitone (stessa scheda a 42 ingressi): colpi e livelli vanno al telefono dentro il SysEx privato del Tone.
    Canali del Tone come in DigiPhone: traccia n = canale n (1-15), traccia 16 senza canale */
-const TN_CH=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,0],TB={t:0,lv:Array(16).fill(0),ts:Array(16).fill(-1),tt:0};
+const TN_CH=(a=>Array.isArray(a)&&a.length===16&&a.every(c=>c>=0&&c<=16)?a:[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,0])(store.get('tnCh',null)),TB={t:0,lv:Array(16).fill(0),ts:Array(16).fill(-1),tt:0};
 const toTelTn=b=>{if(telOut)try{telOut.send([0xF0,0x7D,0x01,b[0]&0x7F,...b.slice(1),0xF7])}catch(e){}};
 function onToneBridge(raw){let m;try{m=JSON.parse(raw)}catch(e){return}
   const now=performance.now();if(m.type==='hit'||m.type==='lv')TB.t=now;
@@ -1752,7 +1771,7 @@ function colHead(side){
   const I=SIDE[side].id,st=FS[side],dev=side==='tn'?TN_DEV:TK_DEV,pats=fsPats(dev),has=pats.size>0;
   if(has&&(st.cur==null||!pats.has(st.cur)))st.cur=Math.min(...pats);if(!has)st.cur=null;
   const cb=st.cur==null?(st.bank||0):(st.bank=Math.floor(st.cur/16));
-  $('hd'+I).innerHTML=`<span class="mtag">${SIDE[side].nm}</span><span class="mfile${has?'':' no'}">${DM.rx&&performance.now()-(DM.rx[side]||-9e9)<3000?'RICEVO DALLA MACCHINA…':has?(st.name||'DAL DUMP').toUpperCase():'NESSUN FILE · TRASCINA UN .SYX O MANDALO DALLA MACCHINA'}<small>${has?pats.size+'/128 PATTERN':''}</small></span><button data-a="open">APRI…</button>`;
+  $('hd'+I).innerHTML=`<span class="mtag">${SIDE[side].nm}</span><span class="mfile${has?'':' no'}">${RX[side].st==='rx'?'RICEVO DALLA MACCHINA '+RX[side].n+'/128…':has?(st.name||'DAL DUMP').replace(/\.syx$/i,'').toUpperCase():'NESSUN FILE · ⌘R RICEVI DALLA MACCHINA'}<small>${has?pats.size+'/128 PATTERN':''}</small></span><span class="mst" id="st${I}"></span><span class="mpn" id="pn${I}"></span><button data-a="open">APRI…</button>`;PN.h[side]='';stUpdate();
   $('bk'+I).innerHTML='ABCDEFGH'.split('').map((b,i)=>`<i class="${i===cb?'cur':''}" data-b="${i}">${b}</i>`).join('');
   $('pt'+I).innerHTML=Array.from({length:16},(_,i)=>{const n=cb*16+i;return `<i class="${n===st.cur?'cur':pats.has(n)?'on':'em'}" data-p="${n}">${String(i+1).padStart(2,'0')}</i>`}).join('');
   spStripBuild(side);
@@ -1776,7 +1795,7 @@ function spInit(){
     const tb=e.target.closest('.mtb button');if(tb){SP.pg[side]=tb.dataset.p;store.set(side==='tk'?'spPgTk':'spPgTn',SP.pg[side]);renderGrid();return}
     const bk=e.target.closest('.mbk i');if(bk){const k=side;FS[k].bank=+bk.dataset.b;const pats=[...fsPats(k==='tn'?TN_DEV:TK_DEV)].filter(n=>Math.floor(n/16)===FS[k].bank).sort((a,b)=>a-b);if(pats.length)fsPick(k,pats[0]);else colHead(k);return}
     const pt=e.target.closest('.mpt i.on,.mpt i.cur');if(pt){fsPick(side,+pt.dataset.p);return}
-    if(e.target.closest('[data-a="open"]')){mImp(side);return}
+    if(e.target.closest('[data-a="open"]')){opOpen(side);return}
     if(e.target.closest('[data-a="rsA"]')){spRestore(side,null);return}
     if(e.target.closest('[data-a="rsT"]')){spRestore(side,side==='tk'?S.hand:TN.hand);return}
     const c=e.target.closest('.sc');if(c&&c.dataset.s){const t=+c.dataset.t;side==='tk'?setHand(t):setHandTn(t)}});
@@ -1797,7 +1816,7 @@ function spInit(){
     const v=Math.max(0,Math.min(mx,cur+st));if(v===cur)return;
     spSet(s,t,cc,v);spMoved(s,t,cc,v);if((s==='tk'?S.hand:TN.hand)!==t)(s==='tk'?setHand(t):setHandTn(t));renderGrid()
   },{passive:false});
-  (function stripLoop(){spStrip();requestAnimationFrame(stripLoop)})();
+  lvBuild();(function stripLoop(){spStrip();lvLoop();pnLoop();requestAnimationFrame(stripLoop)})();setInterval(stUpdate,400);
   mnInit();
 }
 /* ---------- menu in alto: FILE, MODIFICA, VISTA, CONTROLLER, AIUTO ---------- */
@@ -1847,7 +1866,7 @@ function slOpen(){$('slP').classList.add('on');slRender()}
 const hlOpen=()=>$('hlP').classList.add('on');
 const spTab=(side,p)=>{SP.pg[side]=p;store.set(side==='tk'?'spPgTk':'spPgTn',p);renderGrid()};
 const MN={
-  file:[['Nuovo set','⌘N',mNew],['Apri set…','⌘O',mOpen],['Apri recente','presto',null],0,['Salva set…','⌘S',mSave],0,['Importa SysEx del Takt…','',()=>mImp('tk')],['Importa SysEx del Tone…','',()=>mImp('tn')],['Importa progetto .dn2prj…','presto',null],0,['Esporta SysEx del Takt…','',()=>mExp('tk')],['Esporta SysEx del Tone…','',()=>mExp('tn')],['Esporta pattern selezionati…','',mExpPat],0,['Backup automatico',()=>BK.on?'ACCESO ✓':'SPENTO',bkToggle],['Impostazioni…','⌘,',()=>$('setB').click()]],
+  file:[['Ricevi dalle macchine…','⌘R',rxOpen],['Apri SysEx…','⇧⌘O',()=>opOpen(null)],0,['Nuovo set','⌘N',mNew],['Apri set…','⌘O',mOpen],['Apri recente','presto',null],0,['Salva set…','⌘S',mSave],0,['Importa SysEx del Takt…','',()=>mImp('tk')],['Importa SysEx del Tone…','',()=>mImp('tn')],['Importa progetto .dn2prj…','presto',null],0,['Esporta SysEx del Takt…','',()=>mExp('tk')],['Esporta SysEx del Tone…','',()=>mExp('tn')],['Esporta pattern selezionati…','',mExpPat],0,['Salva da solo i dump ricevuti',()=>BK.on?'ACCESO ✓':'SPENTO',bkToggle],['Impostazioni…','⌘,',()=>$('setB').click()]],
   edit:[['Torna allo stato prima del richiamo','',slBack],0,['Takt come il file','',()=>spRestore('tk',null)],['Tone come il file','',()=>spRestore('tn',null)],['Tutto come il file','',()=>{spRestore('tk',null);setTimeout(()=>spRestore('tn',null),900)}],0,['Svuota i file caricati','',()=>$('dmClr').click()]],
   view:[...Object.keys(SPPG).map((p,i)=>['Takt · '+p,String(i+1),()=>spTab('tk',p)]),0,...Object.keys(SPPG).map((p,i)=>['Tone · '+p,'⇧'+(i+1),()=>spTab('tn',p)]),0,['Ascolta le macchine dal Mac',()=>AS.on?'ACCESO ✓':'SPENTO',asToggle],['Schermo intero','⌃⌘F',()=>$('fsB').click()]],
   live:[['Stati live…','⌥⌘S',slOpen],['Richiama stato 1–8','F1–F8',null],0,['Morph…','',()=>$('moB').click()],['Effetti…','',()=>$('fxB').click()],['Vocoder…','',()=>$('vcB').click()]],
@@ -1855,7 +1874,7 @@ const MN={
   help:[['Guida alle impostazioni delle macchine','',hlOpen],['Verifica collegamento (Takt)…','',()=>$('verB').click()],['Diagnostica SysEx…','',()=>$('dmB').click()],0,['Digi Mac · Takt e Tone dal Mac','',null]]};
 /* backup automatico: quando arriva un dump dalla macchina, dopo 4 s di silenzio ne salva una copia datata in Documenti/Digi Mac/backup */
 const BK={on:store.get('bkOn',true),tm:{}};
-function bkToggle(){BK.on=!BK.on;store.set('bkOn',BK.on);ok('BACKUP AUTOMATICO '+(BK.on?'ACCESO':'SPENTO'))}
+function bkToggle(){BK.on=!BK.on;store.set('bkOn',BK.on);ok('SALVATAGGIO DEI DUMP RICEVUTI '+(BK.on?'ACCESO':'SPENTO'))}
 function bkLater(side){if(!BK.on)return;clearTimeout(BK.tm[side]);BK.tm[side]=setTimeout(()=>{const ms=devFiles(side);if(!ms.length)return;
   dlFile('digimac-backup-'+(side==='tn'?'tone':'takt')+'-'+stamp()+'.syx',cat(ms));ok('BACKUP DEL '+SIDE[side].nm+': '+ms.length+' MESSAGGI (Documenti › Digi Mac › backup)')},4000)}
 /* ascolta: l'uscita principale (canali 1-2 di Overbridge) di Takt e Tone alle casse del Mac */
@@ -1887,9 +1906,15 @@ function mnInit(){
       if(m&&P[+m[1]-1]){e.preventDefault();spTab(e.shiftKey?'tn':'tk',P[+m[1]-1]);return}
       const f=/^F([1-8])$/.exec(e.key);if(f){const st=SL.list[+f[1]-1];if(st){e.preventDefault();SL.cur=st.id;slSend(st,'RICHIAMO '+st.name)}return}}
     if(!e.metaKey&&!e.ctrlKey)return;if(e.key===','){e.preventDefault();$('setB').click();return}const k=e.key.toLowerCase();
-    if(k==='s'&&e.altKey){e.preventDefault();slOpen()}else if(k==='s'){e.preventDefault();mSave()}else if(k==='o'){e.preventDefault();mOpen()}else if(k==='n'&&!e.shiftKey){e.preventDefault();mNew()}});
+    if(k==='s'&&e.altKey){e.preventDefault();slOpen()}else if(k==='s'){e.preventDefault();mSave()}else if(k==='r'){e.preventDefault();rxOpen()}else if(k==='o'&&e.shiftKey){e.preventDefault();opOpen(null)}else if(k==='o'){e.preventDefault();mOpen()}else if(k==='n'&&!e.shiftKey){e.preventDefault();mNew()}});
 }
 
+/* 1.13: stato di ricevi / apri SysEx / canali / sempre in vista (il codice è in fondo) */
+const RX={tk:{st:'idle',n:0,last:0,name:'',tot:0},tn:{st:'idle',n:0,last:0,name:'',tot:0},tm:{}};
+const MAC=!!(window.digimac&&window.digimac.syxSave);
+const OP={f:'',list:[]};
+const CHM={tn:{off:28,ok:false},tk:{off:null,ok:false}},CHT={tk:null,tn:null};
+const PN={cur:{tk:null,tn:null},next:{tk:null,tn:null},h:{tk:'',tn:''}};
 spInit();
 buildPages();buildKeys();buildKeysTn();tpInit();buildSettings();buildPat();renderKeys();renderGrid();
 soloUI();
@@ -1904,7 +1929,7 @@ function dmGot(e){
   if(d[1]===0x7E&&d[3]===0x06&&d[4]===0x02){DM.dev=d[6]===0x00?d[7]:d[5];DM.ident=Array.from(d);dmLog('RISPOSTA IDENTITÀ: '+hx(d));return}
   /* messaggi di servizio (Overbridge, dispositivo 0x10, piccoli): non fanno parte del dump, li conto e basta */
   if(d[1]===0x00&&d[2]===0x20&&d[3]===0x3C&&d[4]!==0x14&&d[4]!==0x15){DM.skip=(DM.skip||0)+1;$('dmInfo').textContent=DM.n+' messaggi · '+DM.skip+' di servizio ignorati';return}
-  const n=++DM.n,name=(d[1]===0x00&&d[2]===0x20&&d[3]===0x3C&&d[4]!==0x14?'tone':'takt')+'-dump-'+n+'-'+d.length+'byte.syx';DM.files.push([name,new Uint8Array(d)]);if(d.length>1000){const sd=d[4]===0x15?'tn':'tk';DM.rx=DM.rx||{};DM.rx[sd]=performance.now();clearTimeout(DM.rxT);DM.rxT=setTimeout(()=>typeof fsRender==='function'&&fsRender(),3200)}if(d.length>1000&&typeof fsRender==='function')fsRender();if(d.length>1000&&typeof bkLater==='function')bkLater(d[4]===0x15?'tn':'tk');
+  const n=++DM.n,name=(d[1]===0x00&&d[2]===0x20&&d[3]===0x3C&&d[4]!==0x14?'tone':'takt')+'-dump-'+n+'-'+d.length+'byte.syx';if(d.length>1000&&d[1]===0x00&&d[2]===0x20&&d[3]===0x3C)rxGot(d[4]===0x15?'tn':'tk',d);DM.files.push([name,new Uint8Array(d)]);if(d.length>1000){const sd=d[4]===0x15?'tn':'tk';DM.rx=DM.rx||{};DM.rx[sd]=performance.now();clearTimeout(DM.rxT);DM.rxT=setTimeout(()=>typeof fsRender==='function'&&fsRender(),3200)}if(d.length>1000&&typeof fsRender==='function')fsRender();
   if(d[1]===0x00&&d[2]===0x20&&d[3]===0x3C&&d[4]===0x14)DM.dev=d[4];
   if(n<=5||n%20===0)dmLog('ARRIVATO #'+n+': '+d.length+' byte · inizio '+hx(d.slice(0,16)));$('dmInfo').textContent=n+' messaggi';dmList()
 }
@@ -1960,7 +1985,7 @@ const FS={tk:{name:'',cur:null},tn:{name:'',cur:null}};
 function fsPats(dev){const set=new Set();DM.files.forEach(f=>{const m=f[1];if(m.length>1000&&m[6]===0x50&&((m[4]===TN_DEV)===(dev===TN_DEV)))set.add(m[9])});return set}
 function fsRender(){if(!$('hdTk'))return;colHead('tk');colHead('tn')}
 /* Program Change dalla macchina = cambio pattern: la griglia segue (se il pattern e nel file caricato) */
-function pcPattern(k,n){const dev=k==='tn'?TN_DEV:TK_DEV,nm='ABCDEFGH'[n>>4]+String((n&15)+1).padStart(2,'0');
+function pcPattern(k,n){const dev=k==='tn'?TN_DEV:TK_DEV,nm='ABCDEFGH'[n>>4]+String((n&15)+1).padStart(2,'0');pnPC(k,n);
   if(!fsPats(dev).size){ok((k==='tn'?'DIGITONE':'DIGITAKT')+' → '+nm+': nessun file caricato');return}
   if(fsPats(dev).has(n)){fsPick(k,n);ok((k==='tn'?'DIGITONE':'DIGITAKT')+' → PATTERN '+nm)}
   else{FS[k].cur=n;FS[k].bank=n>>4;fsRender();ok((k==='tn'?'DIGITONE':'DIGITAKT')+' → '+nm+' NON È NEL FILE: rimanda il progetto')}}
@@ -1971,11 +1996,11 @@ async function dropSyx(files){
     const el=msgs.filter(m=>m[1]===0x00&&m[2]===0x20&&m[3]===0x3C),dev=el.length?el[0][4]:null;
     dmLog('FILE '+file.name+': '+msgs.length+' messaggi, macchina 0x'+(dev==null?'??':dev.toString(16)));
     if(dev!==TK_DEV&&dev!==TN_DEV){dmLog('Dump di una macchina che non conosco (0x'+(dev==null?'??':dev.toString(16))+').');continue}
-    DM.files=DM.files.filter(f=>!(f[1].length>1000&&f[1][6]===0x50&&(f[1][4]===TN_DEV)===(dev===TN_DEV)));msgs.forEach((m,i)=>DM.files.push([file.name+'#'+(i+1),m]));DM.n=DM.files.length;$('dmInfo').textContent=DM.n+' messaggi';
+    DM.files=DM.files.filter(f=>!(f[1][1]===0x00&&f[1][2]===0x20&&f[1][3]===0x3C&&(f[1][4]===TN_DEV)===(dev===TN_DEV)));msgs.forEach((m,i)=>DM.files.push([file.name+'#'+(i+1),m]));DM.n=DM.files.length;$('dmInfo').textContent=DM.n+' messaggi';
     const pats=msgs.filter(m=>m.length>1000&&m[6]===0x50).map(m=>m[9]+1);
     dmLog('PATTERN NEL FILE: '+(pats.length?pats.length+' ('+pats.slice(0,8).join(', ')+(pats.length>8?'…':'')+')':'nessuno'));
     if(pats.length&&!pats.includes(+$('dmPat').value))$('dmPat').value=pats[0];
-    const fk=dev===TN_DEV?'tn':'tk';FS[fk].name=file.name;FS[fk].cur=null;fsRender();if(pats.length)fsPick(fk,FS[fk].cur)}
+    const fk=dev===TN_DEV?'tn':'tk';FS[fk].name=file.name;FS[fk].cur=null;chRead(fk);fsRender();if(pats.length)fsPick(fk,FS[fk].cur)}
 }
 fsRender();
 addEventListener('dragover',e=>{if([...(e.dataTransfer?.types||[])].includes('Files')){e.preventDefault();document.body.classList.add('drop')}});
@@ -2005,6 +2030,88 @@ function dmInit(){
     const u=URL.createObjectURL(new Blob([u8],{type:'application/octet-stream'})),a=document.createElement('a');a.href=u;a.download='dump-tutto-'+DM.files.length+'msg.syx';a.click();setTimeout(()=>URL.revokeObjectURL(u),3000);dmLog('scaricato: '+DM.files.length+' messaggi, '+tot+' byte')};
   setTimeout(dmOpen,1500);
 }
+
+/* ---------- 1.13 (17/12): RICEVI DALLE MACCHINE ----------
+   Fra fa SEND dalla macchina (SYSEX › SEND › ACTIVE PROJECT › USB). Digi Mac conta i pattern che arrivano,
+   a fine invio salva il file da solo in Documenti › Digi Mac › SysEx (data + macchina), lo carica nella colonna
+   e chiude il pannello. Il vecchio backup automatico è diventato questo (niente doppioni). */
+const isEl=m=>m&&m[1]===0x00&&m[2]===0x20&&m[3]===0x3C;
+function rxGot(side,d){const r=RX[side],now=performance.now(),dev=side==='tn'?TN_DEV:TK_DEV;
+  if(r.st!=='rx'){/* inizio di un invio nuovo: tolgo il file vecchio di questa macchina */
+    DM.files=DM.files.filter(f=>!(isEl(f[1])&&(f[1][4]===TN_DEV)===(dev===TN_DEV)));r.st='rx';r.n=0;r.name='';SPP[side]=null}
+  if(d[6]===0x50)r.n++;r.last=now;rxRender();
+  clearTimeout(RX.tm[side]);RX.tm[side]=setTimeout(()=>rxFinish(side),d[6]===0x54?900:4000)}
+const rxStamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+'.'+p(d.getMinutes())};
+async function rxFinish(side){const r=RX[side],ms=devFiles(side);if(r.st!=='rx')return;r.st='done';r.tot=fsPats(side==='tn'?TN_DEV:TK_DEV).size;
+  if(!ms.length){r.st='idle';rxRender();return}
+  let name=(side==='tn'?'tone':'takt')+' '+rxStamp()+'.syx';
+  if(BK.on){try{if(MAC){const res=await window.digimac.syxSave(name,cat(ms));name=res.name}else dlFile(name,cat(ms))}catch(e){dmLog('NON RIESCO A SALVARE '+name+': '+e.message);name+=' (NON SALVATO)'}}
+  r.name=name;FS[side].name=name.replace(/\.syx$/i,'');FS[side].cur=null;chRead(side);fsRender();
+  const first=[...fsPats(side==='tn'?TN_DEV:TK_DEV)].sort((a,b)=>a-b)[0];if(first!=null)fsPick(side,PN.cur[side]!=null&&fsPats(side==='tn'?TN_DEV:TK_DEV).has(PN.cur[side])?PN.cur[side]:first);
+  ok((side==='tn'?'TONE':'TAKT')+' RICEVUTO: '+r.tot+'/128 PATTERN'+(BK.on?' · SALVATO IN DOCUMENTI › DIGI MAC › SYSEX':''));
+  rxRender();opList();
+  if($('rxP').classList.contains('on')&&RX.tk.st!=='rx'&&RX.tn.st!=='rx'){clearTimeout(RX.cl);RX.cl=setTimeout(()=>{if(RX.tk.st!=='rx'&&RX.tn.st!=='rx')$('rxP').classList.remove('on')},2600)}}
+function rxOpen(){['tk','tn'].forEach(k=>{if(RX[k].st==='done')RX[k].st='idle'});$('rxP').classList.add('on');rxRender()}
+function rxRender(){const L=$('rxL');if(!L)return;
+  const conn={tk:!!(inP||outP),tn:!!(toneIn||toneOut)},sides=['tk','tn'].filter(k=>conn[k]||RX[k].st!=='idle');
+  L.innerHTML=(sides.length?sides:['tk','tn']).map(k=>{const r=RX[k],nm=k==='tn'?'TONE':'TAKT',pct=Math.min(100,r.n/128*100);
+    const s=r.st==='rx'?`RICEVO ${r.n}/128`:r.st==='done'?`FATTO · ${r.tot}/128 PATTERN<small>${r.name}</small>`:`IN ATTESA<small>${conn[k]?'manda dalla macchina':'macchina non collegata'}</small>`;
+    return `<div class="rxr ${r.st==='rx'?'rx':r.st==='done'?'dn':''}" style="--mc:${SIDE[k].col}"><span class="tg">${nm}</span><span class="s">${s}</span><span class="br"><u style="width:${r.st==='idle'?0:r.st==='done'?100:pct.toFixed(1)}%"></u></span></div>`}).join('');
+  const miss=['tk','tn'].filter(k=>RX[k].st==='done'&&RX[k].tot<128);
+  $('rxH').textContent=miss.length?'Ogni tanto la macchina perde qualche pattern per strada: se ti serve proprio quello che manca, rimanda.':MAC?'Puoi mandare anche tutte e due le macchine insieme. A fine invio il pannello si chiude da solo.':'Nel browser il file finisce in Download; nell\'app Mac va in Documenti › Digi Mac › SysEx.';
+  fsRender()}
+$('rxX').onclick=()=>$('rxP').classList.remove('on');
+
+/* ---------- FILE › APRI SYSEX: la cartella Documenti › Digi Mac › SysEx dentro Digi Mac ---------- */
+async function opOpen(side){OP.f=side||'';$('opP').classList.add('on');await opList()}
+async function opList(){if(!$('opP').classList.contains('on'))return;
+  document.querySelectorAll('#opP .slb [data-f]').forEach(b=>b.classList.toggle('on',b.dataset.f===OP.f));
+  if(!MAC){$('opL').innerHTML='<div class="hint" style="padding:10px">La cartella si legge solo nell\'app Mac. Qui usa ALTRA CARTELLA… o trascina un .syx sulla finestra.</div>';return}
+  try{OP.list=await window.digimac.syxList()}catch(e){OP.list=[]}
+  const p2=n=>String(n).padStart(2,'0'),ls=OP.list.filter(x=>!OP.f||x.dev===OP.f);
+  $('opL').innerHTML=ls.length?ls.map((x,i)=>{const d=new Date(x.mtime),k=x.dev||'tk';
+    return `<div class="opr" data-i="${OP.list.indexOf(x)}" style="--mc:${x.dev?SIDE[k].col:'#666'}"><span class="tg">${x.dev==='tn'?'TONE':x.dev==='tk'?'TAKT':'?'}</span><b>${x.name.replace(/\.syx$/i,'').replace(/</g,'&lt;')}</b>${x.dir==='backup'?'<span class="bk">BACKUP</span>':''}<span class="d">${p2(d.getDate())}/${p2(d.getMonth()+1)} ${p2(d.getHours())}:${p2(d.getMinutes())}</span><span class="z">${(x.size/1048576).toFixed(1)} MB</span></div>`}).join('')
+    :'<div class="hint" style="padding:10px">Nessun file ancora. FILE › RICEVI DALLE MACCHINE e poi SEND dalla macchina: il file arriva qui.</div>'}
+$('opX').onclick=()=>$('opP').classList.remove('on');
+$('opP').querySelector('.slb').onclick=e=>{const b=e.target.closest('[data-f]');if(b){OP.f=b.dataset.f;opList()}};
+$('opFind').onclick=()=>{$('opP').classList.remove('on');mImp(OP.f||'tk')};
+$('opRev').onclick=()=>{if(MAC)window.digimac.syxReveal();else ok('SOLO NELL\'APP MAC')};
+$('opL').onclick=async e=>{const r=e.target.closest('.opr');if(!r)return;const x=OP.list[+r.dataset.i];if(!x)return;
+  try{const u=await window.digimac.syxRead(x.dir,x.name),buf=new Uint8Array(u).buffer;$('opP').classList.remove('on');
+    await dropSyx([{name:x.name.replace(/\.syx$/i,'')+'.syx',arrayBuffer:async()=>buf}])}catch(err){ok('NON RIESCO AD APRIRE '+x.name)}};
+
+/* ---------- CANALI DELLE TRACCE DAL DUMP ----------
+   Messaggio 0x54 (impostazioni del progetto). Tone: ipotesi 16 byte a partire da 28, uno per traccia, valore = canale-1, 255 = OFF.
+   Finché il test di fra (T16 = CH 16, T1 = CH 9) non la conferma, Digi Mac la legge e la scrive in Diagnostica ma non la applica.
+   Takt: posizione ancora da trovare (stesso test sul Takt). */
+function chTxt(tab){const out=[];let i=0;while(i<16){let j=i;const c=tab[i];while(j+1<16&&(c?tab[j+1]===c+(j+1-i):!tab[j+1]))j++;
+  out.push('T'+(i+1)+(j>i?'–'+(j+1):'')+(c?' = CH '+c+(j>i?'–'+(c+j-i):''):' OFF'));i=j+1}return out.join(' · ')}
+function chRead(side){const dev=side==='tn'?TN_DEV:TK_DEV,m=devFiles(side).filter(x=>x[6]===0x54).pop();CHT[side]=null;if(!m)return null;
+  const u=dmUnpack(m);dmLog('IMPOSTAZIONI PROGETTO '+(side==='tn'?'TONE':'TAKT')+' (0x54, '+u.length+' byte), primi 64: '+Array.from(u.slice(0,64)).join(' '));
+  const o=CHM[side].off;if(o==null||u.length<o+16)return null;const raw=Array.from(u.slice(o,o+16));
+  if(!raw.every(v=>v<16||v===255)){dmLog('CANALI: i byte '+o+'–'+(o+15)+' non sembrano una tabella di canali');return null}
+  const tab=raw.map(v=>v===255?0:v+1);CHT[side]=tab;dmLog('CANALI LETTI DAL FILE ('+(CHM[side].ok?'applicati':'da confermare, non applicati')+'): '+chTxt(tab));
+  if(CHM[side].ok)chApply(side,tab);return tab}
+function chApply(side,tab){const cur=side==='tn'?TN_CH:S.ch;if(cur.every((c,i)=>c===tab[i]))return;
+  if(side==='tn'){for(let i=0;i<16;i++)TN_CH[i]=tab[i];store.set('tnCh',TN_CH.slice())}else{S.ch=tab.slice();store.set('ch',S.ch)}
+  ok('CANALI DEL '+SIDE[side].nm+' DAL FILE: '+chTxt(tab));renderGrid();renderKeys&&renderKeys();renderKeysTn&&renderKeysTn()}
+
+/* ---------- SEMPRE IN VISTA: livelli sotto le colonne, pattern ora → prossimo, stato live e modifiche ---------- */
+const pnName=n=>n==null?'---':'ABCDEFGH'[n>>4]+String((n&15)+1).padStart(2,'0');
+function pnStep(side){if(!CK.run||CK.tick<0)return -1;return Math.floor(CK.tick/6)%(spPages(side)*16)}
+/* il Program Change arriva quando scegli il pattern: se la macchina sta suonando, il cambio avviene a fine giro */
+function pnPC(side,n){const st=pnStep(side);if(st>1&&n!==PN.cur[side])PN.next[side]=n;else{PN.cur[side]=n;PN.next[side]=null}pnDraw(side)}
+function pnLoop(){['tk','tn'].forEach(side=>{if(PN.next[side]!=null&&(!CK.run||pnStep(side)===0)){PN.cur[side]=PN.next[side];PN.next[side]=null}pnDraw(side)})}
+function pnDraw(side){const el=$('pn'+SIDE[side].id);if(!el)return;const c=PN.cur[side]??FS[side].cur,nx=PN.next[side];
+  const h=pnName(c)+(nx!=null?`<em>→ ${pnName(nx)}</em>`:'');if(PN.h[side]===h)return;PN.h[side]=h;el.innerHTML=h;el.classList.toggle('no',c==null);el.title=nx!=null?'Pattern che suona ora → prossimo (a fine giro)':'Pattern che suona ora'}
+function stUpdate(){['tk','tn'].forEach(side=>{const el=$('st'+SIDE[side].id);if(!el)return;const cur=SL.cur&&SL.list.find(x=>x.id===SL.cur),n=spDiffN(side,null);
+  const h=`<span class="${cur?'live':''}" title="Stato live richiamato per ultimo">● ${cur?cur.name.toUpperCase():'NESSUNO STATO'}</span><span class="${n?'md':''}" title="Valori diversi dal file caricato">${FILEV[side]?(n?n+' MODIFICH'+(n===1?'A':'E'):'COME IL FILE'):'—'}</span>`;
+  if(el._h!==h){el._h=h;el.innerHTML=h}})}
+function lvBuild(){['tk','tn'].forEach(side=>{const el=$('lv'+SIDE[side].id);if(!el)return;el.innerHTML='<b>LIV</b>'+Array.from({length:16},()=>'<i><u></u></i>').join('');el._u=[...el.querySelectorAll('u')];el._i=[...el.querySelectorAll('i')]})}
+function lvLoop(){const tk=$('lvTk'),tn=$('lvTn');if(!tk||!tk._u)return;const fresh=performance.now()-TB.t<500;
+  for(let i=0;i<16;i++){const a=vdb(VU.lv[i]),b=fresh?vdb(TN.v[i]):0;
+    tk._u[i].style.width=(a*100).toFixed(1)+'%';tk._u[i].className=vcol(a);tk._i[i].classList.toggle('nc',!S.ch[i]);
+    tn._u[i].style.width=(b*100).toFixed(1)+'%';tn._u[i].className=vcol(b);tn._i[i].classList.toggle('nc',!TN_CH[i])}}
 </script>
 </body>
 </html>

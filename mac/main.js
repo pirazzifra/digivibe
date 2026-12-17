@@ -1,5 +1,5 @@
 // Digi Mac: finestra a schermo intero con l'app, permessi già concessi e ponte audio incluso.
-const { app, BrowserWindow, session, Menu, powerSaveBlocker, globalShortcut } = require('electron');
+const { app, BrowserWindow, session, Menu, powerSaveBlocker, globalShortcut, ipcMain, shell } = require('electron');
 const { spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
@@ -96,12 +96,56 @@ function startBridge() {
   });
 }
 
+/* ---------- cartella dei SysEx (17/12): Documenti/Digi Mac/SysEx ----------
+   I dump ricevuti dalle macchine si salvano qui da soli; FILE › Apri SysEx elenca questa cartella
+   (e la vecchia cartella backup, così i file di prima restano a portata). */
+const syxRoot = () => path.join(app.getPath('documents'), 'Digi Mac');
+const SYX_DIRS = { SysEx: 'SysEx', backup: 'backup' };
+const safeName = n => path.basename(String(n || '')).replace(/[\\/:*?"<>|]/g, '-').slice(0, 120) || 'dump.syx';
+function syxDev(file) {
+  try { const fd = fs.openSync(file, 'r'), b = Buffer.alloc(8); fs.readSync(fd, b, 0, 8, 0); fs.closeSync(fd);
+    if (b[0] === 0xF0 && b[1] === 0x00 && b[2] === 0x20 && b[3] === 0x3C) return b[4] === 0x15 ? 'tn' : b[4] === 0x14 ? 'tk' : '';
+  } catch (e) {}
+  return '';
+}
+function syxIpc() {
+  ipcMain.handle('syx:dir', () => path.join(syxRoot(), 'SysEx'));
+  ipcMain.handle('syx:save', (_e, name, bytes) => {
+    const dir = path.join(syxRoot(), 'SysEx');
+    fs.mkdirSync(dir, { recursive: true });
+    let n = safeName(name); if (!/\.syx$/i.test(n)) n += '.syx';
+    let f = path.join(dir, n), k = 2;
+    while (fs.existsSync(f)) f = path.join(dir, n.replace(/\.syx$/i, '') + ' (' + (k++) + ').syx');
+    fs.writeFileSync(f, Buffer.from(bytes));
+    return { name: path.basename(f), dir: 'SysEx' };
+  });
+  ipcMain.handle('syx:list', () => {
+    const out = [];
+    for (const d in SYX_DIRS) {
+      const dir = path.join(syxRoot(), SYX_DIRS[d]);
+      let names = []; try { names = fs.readdirSync(dir); } catch (e) { continue; }
+      for (const n of names) {
+        if (!/\.syx$/i.test(n)) continue;
+        const f = path.join(dir, n);
+        try { const st = fs.statSync(f); out.push({ name: n, dir: d, size: st.size, mtime: st.mtimeMs, dev: syxDev(f) }); } catch (e) {}
+      }
+    }
+    return out.sort((a, b) => b.mtime - a.mtime);
+  });
+  ipcMain.handle('syx:read', (_e, d, name) => {
+    if (!SYX_DIRS[d]) throw new Error('cartella sconosciuta');
+    const b = fs.readFileSync(path.join(syxRoot(), SYX_DIRS[d], safeName(name)));
+    return new Uint8Array(b.buffer, b.byteOffset, b.length);
+  });
+  ipcMain.handle('syx:reveal', () => { const dir = path.join(syxRoot(), 'SysEx'); fs.mkdirSync(dir, { recursive: true }); return shell.openPath(dir); });
+}
+
 /* ---------- finestra ---------- */
 function createWindow() {
   win = new BrowserWindow({
     width: 1440, height: 900, backgroundColor: '#000000', title: 'Digi Mac',
     autoHideMenuBar: true,
-    webPreferences: { backgroundThrottling: false, contextIsolation: true, nodeIntegration: false, spellcheck: false }
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), backgroundThrottling: false, contextIsolation: true, nodeIntegration: false, spellcheck: false }
   });
   win.loadFile(path.join(__dirname, 'www', 'index.html'));
   if (!process.argv.includes('--windowed')) win.setFullScreen(true);
@@ -136,6 +180,7 @@ app.whenReady().then(() => {
     { label: 'Vista', submenu: [{ role: 'togglefullscreen' }, { role: 'reload' }, { role: 'toggleDevTools' }] },
     { role: 'windowMenu' }
   ]));
+  syxIpc();
   powerSaveBlocker.start('prevent-display-sleep');
   startBridge();
   createWindow();
