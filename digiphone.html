@@ -24,6 +24,8 @@ button,select,input{font:inherit;color:inherit}
 .dot.ok{background:var(--mc);box-shadow:0 0 6px var(--mc)}
 .dot.wait{background:transparent;border:1px solid var(--mc)}
 #scn{flex:1;display:flex;gap:4px;justify-content:center;min-width:0}
+/* v51: tracce scelte tenendo l'effetto (nessuna = pad grigio NESSUNA TRACCIA), niente quadratini delle macchine, DUB THROW acceso finché tieni,
+   REPEAT e LOOP CORTO a tempo sulla slice di adesso (Takt GRID) / sulle note sentite (Tone), zittiscono il sequencer e al rilascio si riprende da dove sarebbe stato */
 /* v49: effetti comuni (BIT, SRR, OVERDRIVE, CHORUS, DELAY, REVERB) un pad solo per Takt e Tone, tracce scelte da te; colori solo per gli effetti di una macchina;
    valori neutri conosciuti (filtri aperti, mandate, BIT/SRR/OVR a 0, livello 100, pan al centro) così filtri, DROP e TELEFONO lavorano subito e tornano indietro;
    filtri col dito senza ritardo; attacco a tempo sul sedicesimo per gli effetti ritmici (lo stacco resta libero) */
@@ -333,6 +335,8 @@ button,select,input{font:inherit;color:inherit}
 .pad.on{border-color:var(--li);background:color-mix(in srgb,var(--li) 58%,#0b0b0b)}
 .mq{position:absolute;right:7px;top:7px;display:flex;gap:3px;pointer-events:none}.mq i{width:12px;height:12px;display:block}.mq i.tk{background:var(--tk)}.mq i.tn{background:var(--tn)}
 .pad.on .mq{opacity:.9}
+.pad .nt{position:absolute;left:0;right:0;bottom:28px;text-align:center;font-size:10px;color:#cfcfcf;display:none;pointer-events:none;z-index:1}
+.pad.none{background:#0e0e0e;border:1px dashed #3a3a3a}.pad.none .sg{color:#4a4a4a}.pad.none .nt{display:block}.pad.none .bt{display:none}.pad.none.on{background:#222;border-color:#888}
 .et{border-color:#3a3a3a;background:#141414;color:#e8e8e8}.et small{color:#8a8a8a}.et .mq{right:22px;top:5px}.et .mq i{width:8px;height:8px}
 .et.add{background:transparent;color:#9a9a9a}
 .mini b{color:#e8e8e8;background:#141414;border-color:#3a3a3a}.mini b.lat{background:var(--li);color:#000;border-color:var(--li)}
@@ -371,7 +375,7 @@ button,select,input{font:inherit;color:inherit}
 </div>
 <script>
 'use strict';
-const VER='v50';
+const VER='v51';
 /* ---------- memoria (stesse chiavi dell'app grande, così sul Mac si condividono) ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('dv.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dv.'+k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
@@ -384,8 +388,8 @@ let SN=store.get('padSceneNames',['','','']);let VIB=store.get('padVib',true);
 const OV={};// opzioni del tasto imparato sul Mac, solo finché il tasto tiene acceso l'effetto
 const cfgOf=id=>{const c=Object.assign({ts:[],lo:0,hi:100,inv:false},PCFG[id]||{},OV[id]||{});if(!Array.isArray(c.ts))c.ts=[];if(c.t>=0&&!c.ts.length)c.ts=[c.t];delete c.t;return c};
 const tsLab=ts=>ts.length>3?'T×'+ts.length:'T'+ts.map(i=>i+1).join('·');
-const mkOf=id=>{const d=LIB[id];if(!d)return [];if(!d.both||d.vc)return [d.m];const k=cfgOf(id).mk||'both';return k==='both'?['tk','tn']:[k]};
-const mqH=id=>'<span class="mq">'+mkOf(id).map(m=>`<i class="${m}"></i>`).join('')+'</span>';
+const mkOf=id=>{const d=LIB[id];if(!d)return [];if(!d.both||d.vc)return [d.m];if(cfgOf(id).pick)return ['tk','tn'];const k=cfgOf(id).mk||'both';return k==='both'?['tk','tn']:[k]};
+const mqH=()=>'';// v51: niente quadratini arancione/blu: le macchine le dicono le tracce scelte
 const trLab=id=>{const d=LIB[id],c=cfgOf(id);if(!d.both)return c.ts.length?tsLab(c.ts):'';const a=[];
   mkOf(id).forEach(m=>{const l=Array.isArray(c[m])?c[m]:[];if(l.length)a.push(l.length>3?(m==='tk'?'TK':'TN')+'×'+l.length:l.map(i=>(m==='tk'?'TK':'TN')+(i+1)).join(' '))});return a.join(' ')};
 function buzz(x){if(VIB&&navigator.vibrate)try{navigator.vibrate(x)}catch(e){}}// pulsante LATCH: ogni pad toccato resta acceso
@@ -484,10 +488,11 @@ function onMidi(m,e){
   if(st===0xFB&&clk){CK.run=true;bpmUI();return}
   if(st===0xFC&&clk){CK.run=false;setTimeout(pgUI,0);store.set('lastBpm',Math.round(bpm));bpmUI();return}
   if(st>=0xF0)return;
-  if((st&0xF0)===0x90&&d[2]>0){{const k=m+':'+((st&0x0F)+1);LASTN[k]=d[1];const ph=PHR[k]||(PHR[k]=[]);ph.push(d[1]);if(ph.length>16)ph.shift()}const t=MC[m].ch.indexOf((st&0x0F)+1);if(t>=0)mixHit(m,t,d[2]);return}
+  if((st&0xF0)===0x90&&d[2]>0){{const k=m+':'+((st&0x0F)+1);LASTN[k]=d[1];{const h=HIST[k]||(HIST[k]=[]);h.push([tickN,d[1],d[2]]);if(h.length>64)h.shift()}const ph=PHR[k]||(PHR[k]=[]);ph.push(d[1]);if(ph.length>16)ph.shift()}const t=MC[m].ch.indexOf((st&0x0F)+1);if(t>=0)mixHit(m,t,d[2]);return}
   if((st&0xF0)===0xC0){K[m]={};return}
   if((st&0xF0)===0xA0){const t=MC[m].ch.indexOf((st&0x0F)+1);if(t>=0){MX.mv[m][t]=d[2]/127;MX.mt=performance.now()}return}
   if((st&0xF0)===0xB0){const ch=(st&0x0F)+1,c=d[1],v=d[2];
+    if(c===94&&HMU.has(m+':'+ch))return;// v51: mute messo da REPEAT/LOOP: quello che la macchina rimanda non è un mute vero
     if(c!==94&&c!==110&&MX.open)mixMsg('DAL '+MC[m].name+' · CH'+ch+' CC'+c+'='+v);// v22: ultimo messaggio ricevuto, per capire cosa arriva
     if(c===94&&(SOLO.size||performance.now()<SOLOEND)){// v23: durante il solo (e poco dopo) la macchina rimanda i mute che l'app le ha mandato: non sono mute veri, sennò finito il solo restano tutti spenti
       if(SOLO.size&&last[m+ch+':94']!==(v>0?1:0)){(MU[m][ch]||(MU[m][ch]={}))[94]=v>0?1:0;mixDirty()}return}
@@ -537,7 +542,8 @@ function guesses(p){return (p.subs?p.subs.flatMap(q=>[...q.keys]):[...p.keys]).f
 /* ---------- effetti ---------- */
 const NOTE=60;
 /* v43: il repeat ripete l'ultima nota suonata da quella traccia (se la macchina manda le note), sennò il Do centrale; sul Tone il tono si sposta di semitoni */
-const LASTN={},PHR={};// ultima nota e ultime 16 note sentite per canale (la frase)
+const LASTN={},PHR={},HIST={};// HIST: [tick, nota, vel] delle ultime note sentite per canale (v51)
+const HMU=new Map();let HARD=false;// tracce zittite da REPEAT/LOOP; HARD = fermare tutto subito (panico)// ultima nota e ultime 16 note sentite per canale (la frase)
 function rep(p,vel,gateTicks){const n=clamp((LASTN[p.m+':'+p.ch]??NOTE)+(p.semi||0),0,127);noteOn(p.m,p.ch,n,vel);const ms=Math.max(15,gateTicks*60000/bpm/24);setTimeout(()=>noteOff(p.m,p.ch,n),ms)}
 const DIVS=[[24,'1/4'],[12,'1/8'],[6,'1/16'],[3,'1/32']];
 // risonatore: passi del pettine (1 CC circa 1 semitono, da accordare sulla macchina)
@@ -690,7 +696,7 @@ const SLN=16,SNR=4;// slice per battuta, slice del rullante
 function slc(p,k,vel,gate,semi){k=((k%SLN)+SLN)%SLN;if(p.m==='tk'){cc(p.m,p.ch,20,k);cc(p.m,p.ch,16,clamp(p.b16+(semi||0),4,124));p.semi=0}
   else{const ph=PHR[p.m+':'+p.ch];p.semi=(ph&&ph.length?ph[k%ph.length]-(LASTN[p.m+':'+p.ch]??NOTE):0)+(semi||0)}
   rep(p,vel,gate);dot(p,k/SLN)}
-const stepFx=(o)=>Object.assign({hx:.5,hy:.5,start(p){p.dots=[];p.i=0;if(p.m==='tk'){own(p,p.ch,20);p.b16=own(p,p.ch,16)}o.begin&&o.begin(p);this.move(p);
+const stepFx=(o)=>Object.assign({hx:.5,hy:.5,start(p){p.dots=[];p.i=0;if(p.m==='tk'){own(p,p.ch,20);{const o=OWN[p.m+':'+p.ch+':20'];if(o)o.free=true}p.b16=own(p,p.ch,16)}o.begin&&o.begin(p);this.move(p);
   p.tk=n=>{const d=o.div||6;if(((n%d)+d)%d)return;o.step(p,Math.floor(n/6))};tickers.add(p.tk)},stop(p){tickers.delete(p.tk);p.semi=0;o.end&&o.end(p)}},o);
 const zl=(p,a)=>{p.zi=Math.min(a.length-1,Math.floor(p.x*a.length));return a[p.zi]};
 const RIO=[[0,1,0,3,4,5,4,7],[0,0,2,3,0,0,6,7],[4,1,2,4,0,5,4,3],[7,6,5,4,3,2,1,0]];
@@ -728,10 +734,10 @@ const sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
    partenza q (0 = subito, 24 = quarto, 96 = battuta), durata bars (0 = finché tengo), ritorno ret (tick di rampa), dito (il dito dosa quanto effetto),
    ln = per ogni riga {off, v = dove arriva 0-127, cap = tetto}. Tetto di sicurezza sul feedback del delay. */
 const TCAP={fdb:100};
-function tfxPar(id){const D=LIB[id],c=cfgOf(id);return {q:0,bars:c.bars??(D.mode==='dur'?D.bars:0),ret:c.ret??D.ret,dito:c.dito??!!D.dito,ln:c.ln||{},mk:mkOf(id),tr:{tk:Array.isArray(c.tk)?c.tk:[],tn:Array.isArray(c.tn)?c.tn:[]}}}
-function tfxChs(P,m){const l=P.tr[m];if(l.length)return l.map(i=>MC[m].ch[i]).filter(Boolean);return actChs(m).filter(ch=>ch)}
+function tfxPar(id){const D=LIB[id],c=cfgOf(id),L=!!D.lock;return {q:0,bars:L?0:c.bars??(D.mode==='dur'?D.bars:0),ret:c.ret??D.ret,dito:L?false:c.dito??!!D.dito,ln:c.ln||{},mk:mkOf(id),pick:!!c.pick,tr:{tk:Array.isArray(c.tk)?c.tk:[],tn:Array.isArray(c.tn)?c.tn:[]}}}
+function tfxChs(P,m){const l=P.tr[m];if(P.pick||l.length)return l.map(i=>MC[m].ch[i]).filter(Boolean);return actChs(m).filter(ch=>ch)}
 function tfxApply(p,x,k){const D=p.d,P=p.P;
-  D.lanes.forEach((L,li)=>{const o=P.ln[li]||{};if(o.off)return;const a=L.f(x)*k;
+  D.lanes.forEach((L,li)=>{const o=P.ln[li]||{};if(o.off)return;const a=L.cut&&p.tst==='back'?0:L.f(x)*k;
     ['tk','tn'].forEach(m=>{if(!P.mk.includes(m))return;if(L.m&&L.m!==m)return;const chs=tfxChs(P,m);if(!chs.length)return;
       if(L.bend){if(m==='tn')chs.forEach(ch=>bend(m,ch,Math.round(8192*(1-clamp(a,0,1)))));return}
       const cs=TFXC[L.k],c=cs[m==='tk'?0:1];if(c==null)return;const list=cs[2]==='fx'?[MC[m].fx]:chs;const cap=o.cap??TCAP[L.k]??127;
@@ -750,7 +756,7 @@ function tfx(id,name,sg,o){LIB[id]=Object.assign({m:'tk',both:true,tfx:true,col:
   home(q){return tfxPar(q.cid||q.id).dito?[.5,0]:[.5,.5]},move(p){if(p.P&&p.P.dito&&p.tst&&p.tst!=='arm')tfxTick(p,tickN-(tickN%2))},
   start(p){p.P=tfxPar(p.id);p.fin=false;p.relAt=null;p.tprog=0;p.tk=n=>tfxTick(p,n);tickers.add(p.tk);
     if(p.P.q>0){p.tst='arm';p.t0=null;p.ts=Math.ceil((tickN+1)/p.P.q)*p.P.q}else{p.tst='on';p.t0=tickN;tfxTick(p,tickN-(tickN%2))}},
-  defer(p){if(p.fin)return false;if(p.tst==='arm'||!CK.run||performance.now()-(CK.ext||0)>500){tickers.delete(p.tk);if(p.tst!=='arm')tfxApply(p,0,0);p.fin=true;return false}const P=p.P;
+  defer(p){if(p.fin)return false;if(HARD||p.tst==='arm'||!CK.run||performance.now()-(CK.ext||0)>500){tickers.delete(p.tk);if(p.tst!=='arm')tfxApply(p,0,0);p.fin=true;return false}const P=p.P;
     if(p.relAt==null)p.relAt=P.q>0?Math.ceil((tickN+1)/P.q)*P.q:tickN;if(P.ret<=0){p.tst='back';p.tb=tickN;tfxApply(p,0,0);p.fin=true;tickers.delete(p.tk);return false}return true},
   stop(p){tickers.delete(p.tk);if(this.lanes.some(L=>L.bend))actChs('tn').forEach(ch=>{if(ch)bend('tn',ch,8192)});p.tst=null}},o)}
 function drawTfx(g,p,w,h,d,t){const D=p.d,st=p.tst||'arm',big=Math.min(46,Math.max(28,h/d/4));
@@ -765,7 +771,8 @@ tfx('fris','RISER','RIS',{mode:'dur',bars:4,ret:6,lanes:[{k:'hpf',to:115,f:x=>Ma
 tfx('fdrp','DROP','DRP',{mode:'dur',bars:2,ret:6,lanes:[{k:'lpf',to:12,f:x=>x<1?1:0},{k:'rsend',to:115,f:x=>x<1?sm(0,.1,x):1-sm(1,2,x)},{k:'lvl',mul:.35,f:x=>x<1?1:0}]});
 tfx('ftel','TELEFONO','TEL',{ret:12,lanes:[{k:'hpf',to:58,f:x=>sm(0,.125,x)},{k:'lpf',to:70,f:x=>sm(0,.125,x)},{k:'odr',to:50,f:x=>sm(0,.125,x)},{k:'bit',to:38,f:x=>sm(0,.125,x)}]});
 tfx('fsot',"SOTT'ACQUA",'SOT',{ret:24,lanes:[{k:'lpf',to:38,f:x=>sm(0,.5,x)*(.9+.1*SINE(x,2))},{k:'rsend',to:100,f:x=>sm(0,1,x)},{k:'csend',to:90,f:x=>sm(0,.6,x)}]});
-tfx('fdub','DUB THROW','DUB',{mode:'dur',bars:2.4,q:24,qr:24,ret:12,lanes:[{k:'dsend',to:127,f:x=>x<.25?1:0},{k:'fdb',to:100,f:x=>sm(0,.1,x)*(1-sm(1.5,2.3,x))}]});
+/* v51: DUB THROW resta acceso finché il dito è giù (muoverlo non cambia niente); lasci: la mandata si chiude subito e le ripetizioni sfumano in 2 quarti */
+tfx('fdub','DUB THROW','DUB',{lock:1,ret:48,lanes:[{k:'dsend',to:127,cut:1,f:x=>sm(0,.02,x)},{k:'fdb',to:100,f:x=>sm(0,.05,x)}]});
 tfx('fwas','WASH','WAS',{ret:48,lanes:[{k:'rsend',to:127,f:x=>sm(0,1,x)},{k:'rdec',to:120,f:x=>sm(0,1,x)},{k:'hpf',to:64,f:x=>sm(0,1.5,x)}]});
 tfx('ffrz','FREEZE','FRZ',{ret:48,q:24,qr:24,lanes:[{k:'dsend',to:0,f:x=>sm(0,.06,x)},{k:'fdb',to:127,f:x=>sm(0,.1,x)}]});
 tfx('ftap','TAPE STOP','TAP',{ret:48,lanes:[{k:'pit',m:'tk',to:4,f:x=>Math.pow(Math.min(1,x),1.8)},{bend:1,f:x=>Math.pow(Math.min(1,x),1.8)},{k:'lpf',to:25,f:x=>Math.pow(Math.min(1,x),1.4)},{k:'lvl',mul:0,f:x=>sm(.6,1,x)}]});
@@ -787,6 +794,39 @@ const MXN={rvr:'REVERSE/GONFIA'};
  LIB[id]={m:'tk',both:true,mx:{tk:a,tn:b},name:MXN[id]||a.name,sg:a.sg,ax:a.ax,ay:a.ay,hx:a.hx,hy:a.hy,home:a.home&&b.home?function(q){return (q.d===b?b:a).home(q)}:undefined,
   start(){},move(){},stop(){}};if(!LIB[id].home)delete LIB[id].home;delete LIB['n'+id];ALIAS['n'+id]=id});
 LIB.vfz.name='FREEZE VOCE';
+/* v51 · REPEAT e LOOP CORTO veri (scheda 18/12), uguali su Takt e Tone.
+   Partono sul sedicesimo. Finché tieni, il sequencer della traccia è zittito (CC94) e suona il telefono; lasci: si chiude sul sedicesimo dopo e la traccia riprende da dove sarebbe stata.
+   Takt (machine GRID, 16 slice = 1 battuta): la slice di adesso = il sedicesimo della battuta (SLICE = CC20, da verificare). Tone: le note sentite su quel canale.
+   REPEAT: ripete la slice/nota di adesso alla velocità scelta (↔ 1/4 1/8 1/16 1/32). LOOP CORTO: la porzione che parte adesso, lunga ↔ 1/4 1/8 1/16 1/32,
+   la prima volta suona da sola (il telefono la ascolta), poi gira finché tieni. ↕ tono per tutti e due. */
+const LDIV=[[24,'1/4'],[12,'1/8'],[6,'1/16'],[3,'1/32']];
+function hush(q,on){const k=q.m+':'+q.ch,n=(HMU.get(k)||0)+(on?1:-1);if(n>0)HMU.set(k,n);else HMU.delete(k);ccForce(q.m,q.ch,94,n>0?1:gOf(q.m,q.ch))}
+function rpNote(q,n,vel,gate){n=clamp(n+(q.semi||0),0,127);noteOn(q.m,q.ch,n,vel);setTimeout(()=>noteOff(q.m,q.ch,n),Math.max(15,gate*60000/bpm/24))}
+function mkRL(m,loop){const T=m==='tk';return {m,name:loop?'LOOP CORTO':'REPEAT',hx:.5,hy:.5,ax:loop?'↔ LUNGHEZZA':'↔ VELOCITÀ',ay:'↕ TONO',
+ start(q){q.dots=[];q.semi=0;q.relAt=null;q.hu=false;if(T){q.b20=own(q,q.ch,20);const o=OWN[q.m+':'+q.ch+':20'];if(o)o.free=true;q.b16=own(q,q.ch,16)}
+  q.t0=tickN;q.k0=Math.floor(Math.max(0,tickN)/6)%SLN;q.note=LASTN[m+':'+q.ch]??NOTE;this.move(q);
+  if(!loop){hush(q,true);q.hu=true}q.tk=n=>this.step(q,n);tickers.add(q.tk);this.step(q,tickN)},
+ move(q){const d=LDIV[Math.min(3,Math.floor(q.x*4))];q.L=d[0];q.zi=LDIV.indexOf(d);q.vx=d[1];const s=Math.round((q.y-.5)*24);q.s2=s;
+  if(T){if(q.b16!=null)cc(q.m,q.ch,16,clamp(q.b16+s,4,124));q.vy=(s>0?'+':'')+s}else{q.semi=Math.round(s/2);q.vy=(q.semi>0?'+':'')+q.semi+'st'}},
+ step(q,n){if(q.relAt!=null&&n>=q.relAt-1)return;const e=n-q.t0;if(e<0)return;const g=Math.min(q.L,6)*.9;
+  if(!loop){if(e%q.L)return;if(T)slc(q,q.k0,110,g,q.s2);else{rpNote(q,q.note,110,q.L/2);dot(q,(q.note%24)/24)}return}
+  if(!q.hu){if(e<q.L)return;hush(q,true);q.hu=true;q.hT=n}
+  const ph=e%q.L;
+  if(T){if(ph%6===0)slc(q,q.k0+ph/6,105,g,q.s2);return}
+  const w=(HIST[m+':'+q.ch]||[]).filter(([t])=>t>=q.t0&&t<q.t0+q.L&&t<q.hT);
+  if(!w.length){if(ph===0){rpNote(q,q.note,100,g);dot(q,0)}return}
+  w.forEach(([t,nn,v])=>{if(t-q.t0===ph){rpNote(q,nn,v,5);dot(q,ph/q.L)}})},
+ stop(q){tickers.delete(q.tk);q.semi=0;if(!q.hu)return;q.hu=false;const mm=q.m,ch=q.ch;
+  if(!T||HARD||!clockOn()){hush(q,false);return}
+  /* Takt: sul sedicesimo dopo suona la slice dove sarebbe stato (la traccia resta zitta per quel colpo, così non si sente doppio), poi torna il sequencer */
+  const at=Math.ceil((tickN+1)/6)*6,k=Math.floor(at/6)%SLN,kn=known(mm,ch,20),b=q.b20;let st=0;
+  const f=n=>{if(st===0&&n>=at){st=1;ccForce(mm,ch,20,k);const nn=LASTN[mm+':'+ch]??NOTE;noteOn(mm,ch,nn,105);setTimeout(()=>noteOff(mm,ch,nn),Math.max(15,5*60000/bpm/24));return}
+    if(st===1&&n>at){tickers.delete(f);if(kn)ccForce(mm,ch,20,b);hush({m:mm,ch},false)}};tickers.add(f)}}}
+/* rilascio a tempo: il pad resta acceso fino al sedicesimo dopo, poi si chiude */
+function relQ(p){if(HARD||p.fin||!p.subs||!p.subs.length||!CK.run||!clockOn())return false;if(p.rel)return true;
+  const at=Math.ceil((tickN+2)/6)*6;p.rel=at;p.subs.forEach(q=>q.relAt=at);
+  p.rt=n=>{if(n<at-1)return;tickers.delete(p.rt);p.rt=null;p.fin=true;try{stopPad(p)}finally{p.fin=false;p.rel=0}};tickers.add(p.rt);return true}
+for(const [id,loop] of [['rpt',0],['lop',1]]){const W=LIB[id];if(!W)continue;const a=mkRL('tk',loop),b=mkRL('tn',loop);W.mx={tk:a,tn:b};W.name=a.name;W.ax=a.ax;W.ay=a.ay;W.hx=.5;W.hy=.5;delete W.home;W.defer=relQ}
 
 const DEFSCN_OLD=[['rpt','rol','cru','was','gat','tap','flt','del'],['nflt','ndel','nwas','ncru','ngat','ntap','nmod','ndrv'],['kbit','krev','kdel','kfrq','tvol','tpan','tmw','tpb']];
 const DEFSCN=[['gbit','gsrr','govr','gchr','gdel','grev'],['fhpf','flpf','fbpf','ftel','fdrp','fris'],['rpt','rol','glt','lop','grn','rvs']];
@@ -842,15 +882,20 @@ function toggleSel(m,t){const M=MC[m];if(t===M.hand){if(!M.sel.size)return;const
   saveSel(m);trkUI();selMsg(m);buzz(15)}
 let TH=null;// numero tenuto premuto
 /* tieni un pad e tocca le tracce: aggiungi/togli quella traccia all'effetto, subito, e resta salvato nel pad (come in MODIFICA) */
-function heldPad(m){const h=Object.values(PST).filter(p=>p.on&&p.pid!=null&&(p.d.tfx||p.d.mx?!!p.P&&p.P.mk.includes(m):p.m===m));return h.length?h.reduce((a,b)=>b.downT>a.downT?b:a):null}
+function heldPad(m){const h=Object.values(PST).filter(p=>p.on&&p.pid!=null&&(p.d.tfx||p.d.mx?!!p.P:p.m===m));return h.length?h.reduce((a,b)=>b.downT>a.downT?b:a):null}
 /* v43: anche per gli effetti a tempo e comuni (Takt + Tone): tieni il pad e tocca una traccia di qualsiasi macchina */
+/* v51: le tracce si scelgono tenendo l'effetto e toccandole; si possono togliere tutte: il pad diventa grigio, NESSUNA TRACCIA.
+   pick = scelta fatta a mano: le liste tk/tn sono esattamente quelle (vuote = niente). Senza pick (mai toccato) segue le tracce attive come prima. */
+function pickSet(id,m,l,P){const c=PCFG[id]||(PCFG[id]={});
+  if(!c.pick){const P0=tfxPar(id);for(const o of ['tk','tn'])if(o!==m)c[o]=P0.mk.includes(o)?tfxChs(P0,o).map(ch=>MC[o].ch.indexOf(ch)).filter(i=>i>=0):[];c.pick=1;delete c.mk}
+  c[m]=l;store.set('padCfg',PCFG);if(P){P.pick=true;P.mk=['tk','tn'];P.tr={tk:Array.isArray(c.tk)?c.tk:[],tn:Array.isArray(c.tn)?c.tn:[]}}return c}
+function noneOf(id){const d=LIB[id];if(!d||!(d.tfx||d.mx))return false;const P=tfxPar(id);return P.pick&&!tfxChs(P,'tk').length&&!tfxChs(P,'tn').length}
 function tfxTrk(p,m,t){const M=MC[m],ch=M.ch[t];if(!ch)return;const P=p.P;
-  const cur=tfxChs(P,m).map(c=>M.ch.indexOf(c)).filter(i=>i>=0);const has=cur.includes(t);
-  if(has&&cur.length<2){say(p.d.name+': almeno una traccia per macchina',1);buzz([30,30,30]);return}
-  const l=has?cur.filter(i=>i!==t):cur.concat(t).sort((a,b)=>a-b);P.tr[m]=l;
+  const cur=P.mk.includes(m)?tfxChs(P,m).map(c=>M.ch.indexOf(c)).filter(i=>i>=0):[];const has=cur.includes(t);
+  const l=has?cur.filter(i=>i!==t):cur.concat(t).sort((a,b)=>a-b);
   if(has)[...p.keys].filter(k=>k.startsWith(m+':'+ch+':')).forEach(k=>{const o=OWN[k];p.keys.delete(k);if(!o)return;o.by.delete(p.id);if(!o.by.size){if(!o.guess)ccForce(o.m,o.ch,o.c,o.base);delete OWN[k]}});
-  const c=PCFG[p.id]||(PCFG[p.id]={});c[m]=l;store.set('padCfg',PCFG);if(p.d.mx)syncFx(p);toMac(7,JSON.stringify({id:p.id,cfg:c}));
-  buzz(15);trkUI();stateMsg();say(p.d.name+(has?' − ':' + ')+M.name+' T'+(t+1)+' · ora su T'+l.map(i=>i+1).join(' '))}
+  const c=pickSet(p.id,m,l,P);if(p.d.mx)syncFx(p);toMac(7,JSON.stringify({id:p.id,cfg:c}));
+  buzz(15);trkUI();stateMsg();const tl=trLab(p.id);say(p.d.name+(has?' − ':' + ')+M.name+' T'+(t+1)+(tl?' · ora su '+tl:' · NESSUNA TRACCIA'))}
 function padTrk(p,t,m){if(p.d.tfx||p.d.mx)return tfxTrk(p,m||p.m,t);const M=MC[p.m],ch=M.ch[t];if(!ch)return;
   const cur=padChs(p);const has=cur.includes(ch);
   if(has&&cur.length<2){say(sgOf(p.id)+': almeno una traccia',1);buzz([30,30,30]);return}
@@ -892,7 +937,7 @@ function layoutPads(ids){const els=[...padsEl.querySelectorAll('.pad[data-id]')]
   rows.forEach((r,ri)=>{const sp=r.reduce((a,q)=>a+q[1],0);r[r.length-1][1]+=cols-sp;let c=1;r.forEach(([i,x])=>{els[i].style.gridColumn=c+' / span '+x;els[i].style.gridRow=String(ri+1);c+=x})});
   padsEl.style.gridTemplateColumns=`repeat(${cols},1fr)`;padsEl.style.gridTemplateRows=`repeat(${rows.length},1fr)`;padsEl.classList.toggle('many',rows.length*cols>8)}
 function renderPads(){store.set('padScene',scene);try{moUI()}catch(e){}const ids=pageIds().slice(0,MAXS);
-  padsEl.innerHTML=ids.map(id=>{const d=LIB[id],tl=trLab(id);return `<div class="pad" data-id="${id}" style="--c:${d.col||MC[d.m].col}"><span class="sg">${sgOf(id)}</span>${mqH(id)}${tl?`<span class="bt">${tl}</span>`:""}<span class="nm">${d.name}</span><span class="lk">TENUTO</span><canvas></canvas></div>`}).join('')||'<div class="pad empty">SCENA VUOTA · AGGIUNGI EFFETTI DALL\'INGRANAGGIO</div>';
+  padsEl.innerHTML=ids.map(id=>{const d=LIB[id],tl=trLab(id);return `<div class="pad" data-id="${id}" style="--c:${d.col||MC[d.m].col}"><span class="sg">${sgOf(id)}</span>${mqH(id)}${tl?`<span class="bt">${tl}</span>`:""}<span class="nm">${d.name}</span><span class="nt">NESSUNA TRACCIA</span><span class="lk">TENUTO</span><canvas></canvas></div>`}).join('')||'<div class="pad empty">SCENA VUOTA · AGGIUNGI EFFETTI DALL\'INGRANAGGIO</div>';
   layoutPads(ids);btsUI();
   ids.forEach(id=>padUI(PST[id]));padsOff();
   scnUI();
@@ -900,7 +945,7 @@ function renderPads(){store.set('padScene',scene);try{moUI()}catch(e){}const ids
   const n=ids.filter(id=>LIB[id].m==='tn').length;const dom=n>ids.length/2?'tn':n<ids.length/2?'tk':tab;if(dom!==tab){tab=dom;store.set('padTab',tab);tabUI();trkUI()}}
 const elOf=p=>padsEl.querySelector(`.pad[data-id="${p.id}"]`);
 function padUI(p){const e=elOf(p);if(!e)return;e.classList.toggle('on',p.on);e.classList.toggle('lat',p.lat)}
-function padsOff(){padsEl.querySelectorAll('.pad[data-id]').forEach(e=>{const id=e.dataset.id,m=LIB[id].m;e.classList.toggle('off',LIB[id].both?false:!!MC[m].out&&!padChs(PST[id]).filter(ch=>!muOf(m,ch)).length)})}
+function padsOff(){padsEl.querySelectorAll('.pad[data-id]').forEach(e=>{const id=e.dataset.id,m=LIB[id].m;e.classList.toggle('none',noneOf(id));e.classList.toggle('off',LIB[id].both?false:!!MC[m].out&&!padChs(PST[id]).filter(ch=>!muOf(m,ch)).length)})}
 /* corsa del dito: parte dal valore attuale nel punto di tocco; su/destra verso il massimo (cima/bordo della zona), giù/sinistra verso il minimo.
    zona: in verticale dal 7% al 92% dello schermo (margine in fondo), in orizzontale dal 4% al 96%; il dito può uscire dal pad. */
 const ZONE={b:.08,t:.93,l:.04,r:.96};
@@ -972,7 +1017,7 @@ const VZ={rpt:{sg:'RPT',v:'z',z:['1/4','1/8','1/16','1/32'],yl:'TONO'},rol:{sg:'
  gat:{sg:'GAT',v:'z',z:['1/8','1/16','1/32'],yl:'TAGLIO'},pan:{sg:'PAN',v:'z',z:['4b','2b','1b','1/2'],yl:'AMPIEZZA'},
  cru:{sg:'CRU',v:'px2',a:'SRR',b:'BR',xl:'SRR',yl:'BIT'},drv:{sg:'DRV',v:'px2',a:'OD',b:'CHR',xl:'OVER',yl:'CHORUS'},
  del:{sg:'DEL',v:'trail',a:'DEL',xl:'MANDATA',yl:'FEEDBACK'},was:{sg:'WSH',v:'trail',a:'REV',xl:'RIVERB.',yl:'FEEDBACK'},
- flt:{sg:'FLT',v:'flt',xl:'FREQ',yl:'RISON.'},cmb:{sg:'CMB',v:'flt',xl:'FREQ',yl:'FEEDB.'},grn:{sg:'GRN',v:'dots',xl:'',yl:''},shf:{sg:'SHF',v:'dots'},lop:{sg:'LOP',v:'dots'},snr:{sg:'RUL',v:'dots'},rio:{sg:'RIO',v:'dots'},sca:{sg:'SCA',v:'dots'},rvr:{sg:'RVR',v:'dots'},gho:{sg:'GHO',v:'dots'},chp:{sg:'CHP',v:'dots'},nuv:{sg:'NUV',v:'dots',xl:'',yl:''},glt:{sg:'GLT',v:'dots',xl:'CAOS',yl:'CRUSH'},
+ flt:{sg:'FLT',v:'flt',xl:'FREQ',yl:'RISON.'},cmb:{sg:'CMB',v:'flt',xl:'FREQ',yl:'FEEDB.'},grn:{sg:'GRN',v:'dots',xl:'',yl:''},shf:{sg:'SHF',v:'dots'},lop:{sg:'LOP',v:'z',z:['1/4','1/8','1/16','1/32'],yl:'TONO'},snr:{sg:'RUL',v:'dots'},rio:{sg:'RIO',v:'dots'},sca:{sg:'SCA',v:'dots'},rvr:{sg:'RVR',v:'dots'},gho:{sg:'GHO',v:'dots'},chp:{sg:'CHP',v:'dots'},nuv:{sg:'NUV',v:'dots',xl:'',yl:''},glt:{sg:'GLT',v:'dots',xl:'CAOS',yl:'CRUSH'},
  rvs:{sg:'REV',v:'z',z:['1b','1/2','1/4'],yl:'TONO'},rso:{sg:'RSO',v:'z',z:['OTT','MAG','MIN','5ª'],yl:'FEEDB.'},tap:{sg:'TAP',v:'tap',xl:'DURATA',yl:'PROF.'},mod:{sg:'MAC',v:'mac',xl:'MOD',yl:'BREATH'}};
 const WH='#fff';
 function f1(g,s,x,y,sz,al,d,a,mw){g.font=`${sz*d}px VT323, monospace`;if(mw)while(sz>10&&g.measureText(s).width>mw){sz-=1;g.font=`${sz*d}px VT323, monospace`}g.textAlign=al;g.fillStyle=a==null?WH:`rgba(255,255,255,${a})`;g.fillText(s,x,y)}
@@ -1031,8 +1076,8 @@ padsEl.addEventListener('pointerdown',ev=>{
   if(!e)return;const p=PST[e.dataset.id];
   if(p.pid!=null)return;// un dito per pad
   e.setPointerCapture(ev.pointerId);p.pid=ev.pointerId;p.downT=performance.now();p.dx=ev.clientX;p.dy=ev.clientY;p.moved=false;
-  if(p.on){anchor(p,ev);doGrab(p);padUI(p);return}
-  if(LINK.on)toMac(1,p.id);p.dbl=performance.now()-(p.upT||0)<320&&p.wasTap;if(p.m!==tab){tab=p.m;store.set('padTab',tab);tabUI()}startPad(p);anchor(p,ev);
+  if(p.on){if(p.rel){tickers.delete(p.rt);p.rt=null;p.rel=0;(p.subs||[]).forEach(q=>q.relAt=null)}anchor(p,ev);doGrab(p);padUI(p);return}
+  if(LINK.on)toMac(1,p.id);p.dbl=performance.now()-(p.upT||0)<320&&p.wasTap;if(p.m!==tab){tab=p.m;store.set('padTab',tab);tabUI()}startPad(p);anchor(p,ev);if(noneOf(p.id))say('NESSUNA TRACCIA · tieni l\'effetto e tocca le tracce in alto',1);
 });
 padsEl.addEventListener('pointermove',ev=>{const f=PT.get(ev.pointerId);if(f){f.x=ev.clientX;f.y=ev.clientY}
   const p=Object.values(PST).find(q=>q.pid===ev.pointerId);if(!p||!p.on)return;
@@ -1135,12 +1180,11 @@ function tfxPanel(id){const d=LIB[id],c=cfgOf(id),P=tfxPar(id),mk=c.mk||'both';
   const bt=(attr,v,cur,lab)=>`<button class="tb${cur?' on':''}" ${attr}="${v}">${lab}</button>`;
   const row=m=>`<div class="tks">${MC[m].ch.map((ch,i)=>`<button data-c${m}="${i}" class="${P.tr[m].includes(i)?'on':''}"${ch?'':' disabled'} style="--c:var(--${m})">${i+1}</button>`).join('')}</div>`;
   return `<div class="cfg"><div class="tt">${d.name} · ${mqH(id).replace('class="mq"','class="mq" style="position:static;display:inline-flex"')}</div>
-  <span>macchine</span><div class="rw">${bt('data-cmk','both',mk==='both','TAKT + TONE')}${bt('data-cmk','tk',mk==='tk','SOLO TAKT')}${bt('data-cmk','tn',mk==='tn','SOLO TONE')}</div>
-  ${P.mk.includes('tk')?`<span>tracce Takt</span><div>${row('tk')}</div>`:''}${P.mk.includes('tn')?`<span>tracce Tone</span><div>${row('tn')}</div>`:''}
-  <span></span><div style="color:var(--dim)">nessuna traccia accesa = le tracce attive della riga in alto</div>
-  ${d.mx?'':`<span>durata</span><div class="rw">${[0,1,2,4,8,16].map(n=>bt('data-cb',n,P.bars===n,n?n+' BAT':'FINCHÉ TENGO')).join('')}</div>
+  <span>tracce Takt</span><div>${row('tk')}</div><span>tracce Tone</span><div>${row('tn')}</div>
+  <span></span><div style="color:var(--dim)">${P.pick?'nessuna traccia accesa = effetto spento, pad grigio':'nessuna scelta = le tracce attive della riga in alto'} · anche tenendo l'effetto e toccando le tracce</div>
+  ${d.mx?'':`${d.lock?'':`<span>durata</span><div class="rw">${[0,1,2,4,8,16].map(n=>bt('data-cb',n,P.bars===n,n?n+' BAT':'FINCHÉ TENGO')).join('')}</div>`}
   <span>ritorno</span><div class="rw">${[[0,'SUBITO'],[6,'1/16'],[24,'1/4'],[96,'1 BAT'],[384,'4 BAT']].map(([n,l])=>bt('data-cr',n,P.ret===n,l)).join('')}</div>
-  <span>modo</span><div class="rw">${bt('data-cd',0,!P.dito,'AUTOMATICO')}${bt('data-cd',1,P.dito,'COL DITO')}</div>
+  ${d.lock?'':`<span>modo</span><div class="rw">${bt('data-cd',0,!P.dito,'AUTOMATICO')}${bt('data-cd',1,P.dito,'COL DITO')}</div>`}
   <div class="hint">I valori di ogni parametro (dove arriva, tetto) si regolano dalla finestra EFFETTI di Digi Mac.</div>`}${d.mx?'<div class="hint">Sulle tracce del Takt fa la versione del Takt, su quelle del Tone la versione del Tone.</div>':''}
   <div class="row"><button class="tb" id="cfR">COME ALL'INIZIO</button><button class="tb" id="cfX">CHIUDI</button></div></div>`}
 function cfgPanel1(id){const d=LIB[id],c=cfgOf(id),M=MC[d.m];
@@ -1191,7 +1235,7 @@ $('mBody').addEventListener('click',e=>{
   if(e.target.matches('input'))return;
   const tb=e.target.closest('[data-cmk],[data-ctk],[data-ctn],[data-cq],[data-cb],[data-cr],[data-cd]');if(tb&&CF&&(LIB[CF].tfx||LIB[CF].mx)){const D=tb.dataset;
     if(D.cmk)setTf(CF,'mk',D.cmk==='both'?null:D.cmk);
-    else if(D.ctk!=null||D.ctn!=null){const m=D.ctk!=null?'tk':'tn',i=+(D.ctk??D.ctn),l=tfxPar(CF).tr[m];setTf(CF,m,l.includes(i)?l.filter(x=>x!==i):[...l,i].sort((a,b)=>a-b))}
+    else if(D.ctk!=null||D.ctn!=null){const m=D.ctk!=null?'tk':'tn',i=+(D.ctk??D.ctn),P0=tfxPar(CF),l=P0.mk.includes(m)?tfxChs(P0,m).map(ch=>MC[m].ch.indexOf(ch)).filter(x=>x>=0):[],nl=l.includes(i)?l.filter(x=>x!==i):[...l,i].sort((a,b)=>a-b);pickSet(CF,m,nl);setTf(CF,m,nl)}
     else if(D.cq!=null)setTf(CF,'q',+D.cq);else if(D.cb!=null)setTf(CF,'bars',+D.cb);else if(D.cr!=null)setTf(CF,'ret',+D.cr);else if(D.cd!=null)setTf(CF,'dito',D.cd==='1');
     mRender();return}
   const ct=e.target.closest('[data-ct]');if(ct&&CF){const i=+ct.dataset.ct,c=cfgOf(CF);setCfg(CF,'ts',c.ts.includes(i)?c.ts.filter(x=>x!==i):[...c.ts,i].sort((a,b)=>a-b));mRender();renderPads();return}
@@ -1235,7 +1279,7 @@ window.addEventListener('pointerup',drEnd);window.addEventListener('pointercance
 
 /* ---------- panico: tieni premuto ---------- */
 
-function panicAll(){Object.values(PST).forEach(stopPad);Object.keys(OWN).forEach(k=>{const o=OWN[k];if(!o.guess)ccForce(o.m,o.ch,o.c,o.base);delete OWN[k]});/* v50: mai scrivere un valore inventato */
+function panicAll(){HARD=true;try{Object.values(PST).forEach(stopPad)}finally{HARD=false}Object.keys(OWN).forEach(k=>{const o=OWN[k];if(!o.guess)ccForce(o.m,o.ch,o.c,o.base);delete OWN[k]});/* v50: mai scrivere un valore inventato */
   for(const m in MC)MC[m].ch.forEach(c=>{if(c){noteOff(m,c,NOTE);send(m,[0xB0|(c-1),123,0]);if(m==='tn')bend(m,c,8192)}});say('Tutto riportato ai valori di partenza')}
 $('fs').onclick=()=>{const d=document;if(d.fullscreenElement)d.exitFullscreen();else d.documentElement.requestFullscreen&&d.documentElement.requestFullscreen().catch(()=>{})};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)panicAll();else keepAwake()});
