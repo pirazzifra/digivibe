@@ -181,9 +181,13 @@ body.only-tk .mcol.tn,body.only-tn .mcol.tk,body.only-tk .kblk.ktn,body.only-tn 
 .mbk i,.mpt i{font-style:normal;flex:1;text-align:center;border:1px solid #333;font-family:'VT323';font-size:17px;line-height:19px;color:#666;cursor:pointer}
 .mbk i{flex:0 0 26px}.mbk i.cur{background:var(--mc);border-color:var(--mc);color:#000}
 .mpt i.on{border-color:var(--mc);color:var(--fg)}.mpt i.cur{background:var(--mc);border-color:var(--mc);color:#000}.mpt i.em{color:#333;border-color:#1c1c1c;cursor:default}
-.mps{display:flex;gap:6px}.mps .pg{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.mps .pg b{font-weight:normal;font-family:'VT323';font-size:13px;line-height:12px;color:#555}.mps .pg.on b{color:var(--mc)}
-.mps .sq{display:flex;gap:1px}.mps .sq i{flex:1;height:7px;background:#1d1d1d}.mps .sq i.b{background:#2c2c2c}.mps .sq i.on{background:var(--mc)}
+.mps{display:flex;flex-direction:column;gap:3px}
+.mps .ci{display:flex;align-items:baseline;gap:8px;font-size:10px;color:var(--dim);line-height:1}.mps .ci b{font-weight:normal;font-family:'VT323';font-size:22px;color:var(--fg)}.mps .ci b.c{color:var(--mc)}.mps .ci small{font-family:'VT323';font-size:16px;color:var(--dim)}.mps .ci .rt2{margin-left:auto}
+.mps .sr{display:flex;gap:2px}.mps .sr i{flex:1;min-width:0;display:block;background:#1c1c1c}.mps .sr i.g{margin-left:5px}
+.mps .st i{height:12px;background:color-mix(in srgb,var(--mc) 25%,#111)}.mps .st i.p{background:var(--mc)}
+.mps .pq i{height:16px}.mps .pq i.p{background:#4a4a4a}
+.mps .sr i.n{background:var(--fg)}.mps .sr i.fl{animation:spFl .35s ease-out}
+@keyframes spFl{0%{box-shadow:0 0 14px 4px #fff;filter:brightness(1.6)}100%{box-shadow:0 0 0 0 #fff0;filter:none}}
 .mrh{display:flex;align-items:center;gap:8px;font-size:12px}
 .mtb{display:flex;gap:3px;margin-right:auto;flex-wrap:wrap}.mtb button{font-size:11px;padding:2px 7px;border-width:1px;color:#7a7a7a;background:#000}.mtb button.on{border-color:var(--mc);color:var(--fg)}
 .mrh .rt{background:var(--red);color:#fff;padding:1px 7px;font-family:'VT323';font-size:18px}.mrh .rn{color:var(--fg)}.mrh .rc{color:var(--dim)}
@@ -1776,15 +1780,27 @@ function colHead(side){
   $('pt'+I).innerHTML=Array.from({length:16},(_,i)=>{const n=cb*16+i;return `<i class="${n===st.cur?'cur':pats.has(n)?'on':'em'}" data-p="${n}">${String(i+1).padStart(2,'0')}</i>`}).join('');
   spStripBuild(side);
 }
-/* striscia delle pagine del pattern: quante sono lo dice il file (8 pagine = 128 passi), altrimenti l'impostazione BARRE */
+/* contatore (18/12, proposta 1 di fra): sopra i passi della traccia attiva (la sua lunghezza dal file), sotto il pattern fino al reset
+   a un quadratino per quarto, con "CAMBIO TRA n BAT". Bagliore bianco su ogni quarto (passi 1, 5, 9, 13...) in tutte e due le file. */
+const SPL={tk:null,tn:null}; /* lunghezza di ogni traccia (passi) letta dal file */
 function spPages(side){return SPP[side]||S.bars}
-function spStripBuild(side){const I=SIDE[side].id,n=spPages(side);SP.nps[side]=n;SP.strip[side]=-9;
-  $('ps'+I).innerHTML=Array.from({length:n},(_,p)=>`<div class="pg"><b>${p+1}:${n}</b><div class="sq">${Array.from({length:16},(_,i)=>`<i${i%4?'':' class="b"'}></i>`).join('')}</div></div>`).join('')}
-function spStrip(){['tk','tn'].forEach(side=>{const I=SIDE[side].id,box=$('ps'+I);if(!box)return;const n=spPages(side);if(n!==SP.nps[side])spStripBuild(side);
-  const step=CK.tick<0?-1:Math.floor(CK.tick/6)%(n*16);if(step===SP.strip[side])return;SP.strip[side]=step;
-  const old=box.querySelector('i.on');if(old)old.classList.remove('on');const pg=step<0?0:Math.floor(step/16);
-  box.querySelectorAll('.pg').forEach((d,i)=>d.classList.toggle('on',i===pg&&CK.run));
-  if(step>=0){const d=box.querySelectorAll('.pg')[pg];if(d)d.querySelectorAll('.sq i')[step%16].classList.add('on')}})}
+function spPatLen(side){const l=SPL[side];if(l){const m=Math.max(...l);if(m>=1)return m}return spPages(side)*16}
+function spTrk(side){return side==='tk'?S.hand:TN.hand}
+function spTrkLen(side){const l=SPL[side],t=spTrk(side);return l&&l[t]>=1?l[t]:spPatLen(side)}
+function spStripBuild(side){const I=SIDE[side].id,PL=spPatLen(side),TL=spTrkLen(side),t=spTrk(side),nm=(side==='tk'?S.names:TN.names)[t]||('T'+(t+1));
+  SP.nps[side]=PL+':'+TL+':'+t+':'+nm;SP.strip[side]=-9;const Q=Math.ceil(PL/4);
+  const rows=Array.from({length:Math.ceil(TL/64)},(_,r)=>'<div class="sr st">'+Array.from({length:Math.min(64,TL-r*64)},(_,i)=>`<i${i&&i%16===0?' class="g"':''}></i>`).join('')+'</div>').join('');
+  $('ps'+I).innerHTML=`<div class="ci">TRACCIA <b class="c">T${t+1}${nm!=='T'+(t+1)?' '+nm.toUpperCase():''}</b><b data-k="ts">1</b><small>/ ${TL}${SPL[side]?'':' ?'}</small></div>${rows}`+
+    `<div class="ci" style="margin-top:3px">PATTERN <b data-k="pb">1</b><small>/ ${Math.ceil(PL/16)} BAT</small><span class="rt2">CAMBIO TRA <b data-k="cb">${Math.ceil(PL/16)}</b> <small>BAT</small></span></div>`+
+    `<div class="sr pq">${Array.from({length:Q},(_,i)=>`<i${i&&i%4===0?' class="g"':''}></i>`).join('')}</div>`}
+function spStrip(){['tk','tn'].forEach(side=>{const I=SIDE[side].id,box=$('ps'+I);if(!box)return;const t=spTrk(side),key=spPatLen(side)+':'+spTrkLen(side)+':'+t+':'+((side==='tk'?S.names:TN.names)[t]||('T'+(t+1)));
+  if(key!==SP.nps[side])spStripBuild(side);const PL=spPatLen(side),TL=spTrkLen(side);
+  const step=CK.tick<0?-1:Math.floor(CK.tick/6)%PL;if(step===SP.strip[side])return;SP.strip[side]=step;
+  const ts=step<0?-1:step%TL,st=[...box.querySelectorAll('.st i')],pq=[...box.querySelectorAll('.pq i')],q=step<0?-1:Math.floor(step/4);
+  st.forEach((e,i)=>{e.className=(i&&i%16===0?'g ':'')+(i<ts?'p':i===ts?'n':'')});
+  pq.forEach((e,i)=>{e.className=(i&&i%4===0?'g ':'')+(i<q?'p':i===q?'n':'')});
+  if(step>=0&&CK.run){if(ts%4===0&&st[ts]){void st[ts].offsetWidth;st[ts].classList.add('fl')}if(step%4===0&&pq[q]){void pq[q].offsetWidth;pq[q].classList.add('fl')}}
+  const s=Math.max(0,step),g=k=>box.querySelector(`[data-k="${k}"]`);g('ts').textContent=Math.max(0,ts)+1;g('pb').textContent=Math.floor(s/16)+1;g('cb').textContent=Math.ceil((PL-s)/16)})}
 /* una macchina sola collegata = tutto lo schermo; nessuna o tutte e due = due colonne */
 function spVis(){const a=!!(inP||outP),b=!!(toneIn||toneOut);document.body.classList.toggle('only-tk',a&&!b);document.body.classList.toggle('only-tn',b&&!a)}
 function spInit(){
@@ -1840,7 +1856,7 @@ async function setLoad(file){let j;try{j=JSON.parse(await file.text())}catch(e){
   DM.files=DM.files.filter(f=>!(f[1].length>1000&&f[1][6]===0x50));
   ['tk','tn'].forEach(side=>{const f=(j.files||{})[side];FS[side].name='';FS[side].cur=null;if(!f||!f.b64)return;dmSplit(b64u8(f.b64)).forEach((m,i)=>DM.files.push([f.name+'#'+(i+1),m]));FS[side].name=f.name||'';FS[side].cur=f.cur??null});
   DM.n=DM.files.length;fsRender();renderKeys();renderKeysTn();renderGrid();ok('SET APERTO: '+file.name)}
-function mNew(){if(!confirm('Nuovo set: svuota i file caricati e i valori conosciuti di Takt e Tone. Continuo?'))return;DM.files=[];DM.n=0;FS.tk.name=FS.tn.name='';FS.tk.cur=FS.tn.cur=null;S.vc={};S.vcTn={};SPP.tk=SPP.tn=null;fsRender();renderGrid();ok('NUOVO SET')}
+function mNew(){if(!confirm('Nuovo set: svuota i file caricati e i valori conosciuti di Takt e Tone. Continuo?'))return;DM.files=[];DM.n=0;FS.tk.name=FS.tn.name='';FS.tk.cur=FS.tn.cur=null;S.vc={};S.vcTn={};SPP.tk=SPP.tn=null;SPL.tk=SPL.tn=null;fsRender();renderGrid();ok('NUOVO SET')}
 /* stati live: fotografie dei valori di tutte e due le macchine, richiamate con un tasto */
 const SL={list:store.get('stati',[]),cur:null,prev:null,busy:false};
 function slSnap(){const cp=o=>{const r={};for(const ch in o){const x={};for(const cc in o[ch])if(!PZSKIP.has(+cc)&&o[ch][cc]!=null)x[cc]=o[ch][cc];if(Object.keys(x).length)r[ch]=x}return r};return{vc:cp(S.vc),vcTn:cp(S.vcTn)}}
@@ -1952,7 +1968,7 @@ function dmApplyTn(idx,show){
     {const mm=DMT_MACH[u[base+68]];if(mm){TN.mc[t]=mm;row.push('MACH='+TMNAME[mm])}}
     for(const k in DMPT){const [cc,off]=DMPT[k];set(cc,k,u[base+off])}
     if(t<2||t===15)lines.push('TONE T'+(t+1)+' '+row.join(' '))}
-  {let mx=0;for(let t=0;t<16;t++){const L=u[1169+1187*t];if(L>=1&&L<=128&&L>mx)mx=L}SPP.tn=mx?Math.max(1,Math.min(8,Math.ceil(mx/16))):null}
+  {let mx=0;const ls=[];for(let t=0;t<16;t++){const L=u[1169+1187*t];ls.push(L);if(L>=1&&L<=128&&L>mx)mx=L}SPL.tn=mx?ls.map(L=>L>=1&&L<=128?L:mx):null;SPP.tn=mx?Math.max(1,Math.min(8,Math.ceil(mx/16))):null}
   FILEV.tn=JSON.parse(JSON.stringify(S.vcTn));
   store.set('mcTn',TN.mc);renderGrid();renderKeys&&renderKeys();renderKeysTn&&renderKeysTn();ok('LETTI DAL DUMP DEL TONE: '+n+' valori (pattern '+(idx+1)+')');dmLog('LETTI '+n+' valori del TONE dal pattern '+(idx+1)+':\n'+lines.join('\n'));if(show)setHandTn(TN.hand);return true
 }
@@ -1971,7 +1987,7 @@ function dmApplyTk(idx,show){
     {const lv=u[89116+2*t];if(lv<=127){setV(ch,95,lv);row.push('LEV='+lv);n++}}
     for(const k in DMP){const [cc,off]=DMP[k],v=u[base+off];if(v>127)continue;setV(ch,cc,v);row.push(k+'='+v);n++}
     if(t<2||t===15)lines.push('T'+(t+1)+' '+row.join(' '))}
-  {let mx=0,bad=0;for(let t=0;t<16;t++){const L=u[1156+1184*t+13];if(L>=1&&L<=128){if(L>mx)mx=L}else bad++}SPP.tk=mx&&!bad?Math.max(1,Math.min(8,Math.ceil(mx/16))):null}
+  {let mx=0,bad=0;const ls=[];for(let t=0;t<16;t++){const L=u[1156+1184*t+13];ls.push(L);if(L>=1&&L<=128){if(L>mx)mx=L}else bad++}SPL.tk=mx&&!bad?ls:null;SPP.tk=mx&&!bad?Math.max(1,Math.min(8,Math.ceil(mx/16))):null}
   FILEV.tk=JSON.parse(JSON.stringify(S.vc));
   renderGrid();renderKeys&&renderKeys();ok('LETTI DAL DUMP: '+n+' valori (pattern '+(idx+1)+')');dmLog('LETTI '+n+' valori dal pattern '+(idx+1)+':\n'+lines.join('\n'));if(show)setHand(S.hand);return true
 }
@@ -2025,7 +2041,7 @@ function dmSend(b,label){try{DM.out.send(b);dmLog('INVIATO '+label+': '+hx(b))}c
 function dmInit(){
   $('dmB').onclick=()=>$('dmP').classList.add('on');$('dmX').onclick=()=>$('dmP').classList.remove('on');
   $('dmPat').value=store.get('dmPat',1);
-  $('dmClr').onclick=()=>{DM.files=[];DM.n=0;FS.tk.name=FS.tn.name='';SPP.tk=SPP.tn=null;fsRender();dmList();$('dmLog').textContent='svuotato: 0 messaggi';$('dmInfo').textContent='0 messaggi'};
+  $('dmClr').onclick=()=>{DM.files=[];DM.n=0;FS.tk.name=FS.tn.name='';SPP.tk=SPP.tn=null;SPL.tk=SPL.tn=null;fsRender();dmList();$('dmLog').textContent='svuotato: 0 messaggi';$('dmInfo').textContent='0 messaggi'};
   $('dmAll').onclick=()=>{if(!DM.files.length){dmLog('niente da scaricare');return}const tot=DM.files.reduce((a,f)=>a+f[1].length,0),u8=new Uint8Array(tot);let o=0;DM.files.forEach(f=>{u8.set(f[1],o);o+=f[1].length});
     const u=URL.createObjectURL(new Blob([u8],{type:'application/octet-stream'})),a=document.createElement('a');a.href=u;a.download='dump-tutto-'+DM.files.length+'msg.syx';a.click();setTimeout(()=>URL.revokeObjectURL(u),3000);dmLog('scaricato: '+DM.files.length+' messaggi, '+tot+' byte')};
   setTimeout(dmOpen,1500);
@@ -2038,7 +2054,7 @@ function dmInit(){
 const isEl=m=>m&&m[1]===0x00&&m[2]===0x20&&m[3]===0x3C;
 function rxGot(side,d){const r=RX[side],now=performance.now(),dev=side==='tn'?TN_DEV:TK_DEV;
   if(r.st!=='rx'){/* inizio di un invio nuovo: tolgo il file vecchio di questa macchina */
-    DM.files=DM.files.filter(f=>!(isEl(f[1])&&(f[1][4]===TN_DEV)===(dev===TN_DEV)));r.st='rx';r.n=0;r.name='';SPP[side]=null}
+    DM.files=DM.files.filter(f=>!(isEl(f[1])&&(f[1][4]===TN_DEV)===(dev===TN_DEV)));r.st='rx';r.n=0;r.name='';SPP[side]=null;SPL[side]=null}
   if(d[6]===0x50)r.n++;r.last=now;rxRender();
   clearTimeout(RX.tm[side]);RX.tm[side]=setTimeout(()=>rxFinish(side),d[6]===0x54?900:4000)}
 const rxStamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+'.'+p(d.getMinutes())};
