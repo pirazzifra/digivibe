@@ -191,6 +191,7 @@ body.only-tk .mcol.tn,body.only-tn .mcol.tk,body.only-tk .kblk.ktn,body.only-tn 
 /* 1.13: sempre in vista: livello vero di ogni traccia, pattern ora → prossimo, stato live e modifiche */
 .mlv{display:grid;grid-template-columns:46px repeat(16,minmax(0,1fr));column-gap:2px;height:8px}
 .mlv b{font-weight:normal;font-size:9px;line-height:8px;color:#555}.mlv i{background:#151515;position:relative;overflow:hidden}
+.mfx{display:grid;grid-template-columns:46px repeat(16,minmax(0,1fr));column-gap:2px;min-height:14px;margin-top:2px}.mfx b{font-weight:normal;font-size:9px;line-height:14px;color:#555}.mfx i{font-style:normal;font-family:'VT323',monospace;font-size:14px;line-height:14px;text-align:center;color:#c8ff2a;background:#101010;overflow:hidden;white-space:nowrap;text-overflow:clip}.mfx i:empty{background:#0d0d0d}.mfx i.n{background:#2a3410}
 .mlv u{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--green)}.mlv u.o{background:#ffb01f}.mlv u.r{background:var(--red)}.mlv i.nc{background:repeating-linear-gradient(90deg,#151515 0 3px,#0b0b0b 3px 6px)}
 .mhd .mpn{font-family:'VT323';font-size:36px;line-height:.7;color:var(--mc);white-space:nowrap;margin-left:auto}.mhd .mpn em{font-style:normal;color:var(--fg);font-size:30px;margin-left:8px;animation:pnb .5s steps(1) infinite}
 @keyframes pnb{50%{opacity:.25}}.mhd .mpn.no{color:#333}
@@ -273,7 +274,7 @@ body.vmx #pages{display:none}
 #fxEd .tr button{width:30px;padding:5px 0;text-align:center}#fxEd .tr.tk button.on{background:var(--tk,#ff8a1f);border-color:var(--tk,#ff8a1f)}#fxEd .tr.tn button.on{background:var(--tn,#4fc3ff);border-color:var(--tn,#4fc3ff)}
 #fxEd table{border-collapse:collapse;font-family:'VT323';font-size:19px}#fxEd td,#fxEd th{padding:5px 8px;border-bottom:1px solid #222;text-align:left}#fxEd th{font-family:'Silkscreen',monospace;font-size:9px;color:#7a7a7a;font-weight:normal}
 #fxEd input[type=range]{width:220px;accent-color:#c8ff2a}#fxEd input[type=number]{width:62px;background:#000;color:var(--fg);border:1px solid #555;padding:3px;font-family:'VT323';font-size:18px}
-#lnBank{display:flex;flex-wrap:wrap;gap:4px;max-height:28vh;overflow:auto}#lnBank span{font-family:'VT323';font-size:17px;padding:2px 8px;border:1px solid #444;background:#101010;cursor:grab;user-select:none}#lnBank span b{font-weight:normal;color:#c8ff2a;margin-right:6px}#lnBank span.dj b{color:#fff}
+#lnBank{display:flex;flex-wrap:wrap;gap:4px;max-height:28vh;overflow:auto}#lnBank em.fg{flex-basis:100%;font-style:normal;font-family:'Silkscreen',monospace;font-size:10px;color:#7a7a7a;margin-top:4px}#lnBank span{font-family:'VT323';font-size:17px;padding:2px 8px;border:1px solid #444;background:#101010;cursor:grab;user-select:none}#lnBank span b{font-weight:normal;color:#c8ff2a;margin-right:6px}#lnBank span.dj b{color:#fff}
 #lnSvg .drop{filter:drop-shadow(0 0 6px #c8ff2a)}
 #vcP .popIn{width:min(1400px,97vw);max-height:94vh;height:auto}#vcCols{display:grid;grid-template-columns:300px 1fr 380px;gap:28px}
 #vcP h4{margin:0 0 8px;font-weight:normal;font-size:12px;font-family:'Silkscreen',monospace;color:#fff}#vcP .col{display:flex;flex-direction:column;gap:8px}
@@ -401,8 +402,8 @@ body.vmx #pages{display:none}
    <div id="scrHd"><span id="hTag">T1</span><span id="hName">T1</span><span id="hCh" style="color:var(--dim)">CH 1</span><div id="pages"></div><span id="scrHint">la pagina segue la manopola che giri sul Takt o sul Tone · CLIC SU UNA COLONNA = TRACCIA ATTIVA · ROTELLA SU UNA CASELLA = MANDA CC</span></div>
    <div id="grid"></div>
    <div id="duo"><div class="mcol tk" data-s="tk"><div class="mhd" id="hdTk"></div><div class="mbk" id="bkTk"></div><div class="mpt" id="ptTk"></div><div class="mps" id="psTk"></div>
-    <div class="mrh"><div class="mtb" id="tbTk"></div><span class="rt" id="rtTk">T1</span><span class="rn" id="rnTk"></span><span class="rc" id="rcTk"></span><button class="rs" id="rhTk" data-a="rsT" title="Rimetti i valori del file solo sulla traccia attiva">↺ TRACCIA</button><button class="rs" id="rsTk" data-a="rsA" title="Rimetti tutti i valori del file caricato">COME IL FILE</button></div><div class="mgw"><div class="mgr" id="grTk"></div><div class="mv" id="mvTk"></div></div><div class="mlv" id="lvTk"></div></div><div class="mcol tn" data-s="tn"><div class="mhd" id="hdTn"></div><div class="mbk" id="bkTn"></div><div class="mpt" id="ptTn"></div><div class="mps" id="psTn"></div>
-    <div class="mrh"><div class="mtb" id="tbTn"></div><span class="rt" id="rtTn">T1</span><span class="rn" id="rnTn"></span><span class="rc" id="rcTn"></span><button class="rs" id="rhTn" data-a="rsT" title="Rimetti i valori del file solo sulla traccia attiva">↺ TRACCIA</button><button class="rs" id="rsTn" data-a="rsA" title="Rimetti tutti i valori del file caricato">COME IL FILE</button></div><div class="mgw"><div class="mgr" id="grTn"></div><div class="mv" id="mvTn"></div></div><div class="mlv" id="lvTn"></div></div></div>
+    <div class="mrh"><div class="mtb" id="tbTk"></div><span class="rt" id="rtTk">T1</span><span class="rn" id="rnTk"></span><span class="rc" id="rcTk"></span><button class="rs" id="rhTk" data-a="rsT" title="Rimetti i valori del file solo sulla traccia attiva">↺ TRACCIA</button><button class="rs" id="rsTk" data-a="rsA" title="Rimetti tutti i valori del file caricato">COME IL FILE</button></div><div class="mgw"><div class="mgr" id="grTk"></div><div class="mv" id="mvTk"></div></div><div class="mlv" id="lvTk"></div><div class="mfx" id="fxTk"></div></div><div class="mcol tn" data-s="tn"><div class="mhd" id="hdTn"></div><div class="mbk" id="bkTn"></div><div class="mpt" id="ptTn"></div><div class="mps" id="psTn"></div>
+    <div class="mrh"><div class="mtb" id="tbTn"></div><span class="rt" id="rtTn">T1</span><span class="rn" id="rnTn"></span><span class="rc" id="rcTn"></span><button class="rs" id="rhTn" data-a="rsT" title="Rimetti i valori del file solo sulla traccia attiva">↺ TRACCIA</button><button class="rs" id="rsTn" data-a="rsA" title="Rimetti tutti i valori del file caricato">COME IL FILE</button></div><div class="mgw"><div class="mgr" id="grTn"></div><div class="mv" id="mvTn"></div></div><div class="mlv" id="lvTn"></div><div class="mfx" id="fxTn"></div></div></div>
   </div>
  </div>
  <div id="keysWrap">
@@ -1297,7 +1298,7 @@ function fxSet(id,k,v){const f=FX.fx[id];if(!f)return;const c=f.cfg||(f.cfg={});
 function fxRender(){const L=$('fxList'),E=$('fxEd');if(!L)return;const ids=Object.keys(FX.fx);
   if(!ids.length){L.innerHTML='<div class="hint">Collega DigiPhone (cavo + Digi Mac aperto): la banca arriva da lì.</div>';E.innerHTML='';return}
   if(!FXS||!FX.fx[FXS])FXS=ids.find(i=>FX.fx[i].t)||ids[0];
-  const grp=[['DJ',i=>FX.fx[i].t&&/^f[hlb]pf$/.test(i)],['COMUNI · A TEMPO',i=>FX.fx[i].t&&!/^f[hlb]pf$/.test(i)],['TAKT · MANOPOLE',i=>!FX.fx[i].t&&FX.fx[i].m==='tk'],['TONE · MANOPOLE',i=>!FX.fx[i].t&&FX.fx[i].m==='tn']];
+  const grp=Array.isArray(FX.fams)&&FX.fams.length?FX.fams.map(([k,t])=>[t,i=>(FX.fx[i].fm||'all')===k]):[['DJ',i=>FX.fx[i].t&&/^f[hlb]pf$/.test(i)],['COMUNI · A TEMPO',i=>FX.fx[i].t&&!/^f[hlb]pf$/.test(i)],['TAKT · MANOPOLE',i=>!FX.fx[i].t&&FX.fx[i].m==='tk'],['TONE · MANOPOLE',i=>!FX.fx[i].t&&FX.fx[i].m==='tn']];
   L.innerHTML=grp.map(([t,f])=>{const l=ids.filter(f);return l.length?`<div class="ph">${t}</div>`+l.map(i=>`<div class="it${i===FXS?' on':''}" data-fx="${i}"><b>${FX.fx[i].sg}</b>${FX.fx[i].n}${fxMq(i)}</div>`).join(''):''}).join('');
   const id=FXS,f=FX.fx[id],c=f.cfg||{},bt=(a,v,on,l,cl='')=>`<button data-a="${a}" data-v="${v}" class="${on?'on':''} ${cl}">${l}</button>`;
   let h=`<div class="rw" style="gap:14px"><span style="font-family:'VT323';font-size:44px;color:#c8ff2a">${f.sg}</span><span style="font-family:'VT323';font-size:32px">${f.n}</span>${fxMq(id)}<span style="flex:1"></span><button class="go" data-a="try">▶ PROVA (tieni premuto)</button><button data-a="reset">COME ALL'INIZIO</button></div>`;
@@ -1315,7 +1316,8 @@ function fxRender(){const L=$('fxList'),E=$('fxEd');if(!L)return;const ids=Objec
       h+=`<tr style="opacity:${o.off?.4:1}"><td><input type="checkbox" data-a="lnOff" data-v="${i}"${o.off?'':' checked'}></td><td>${FXLN[k]||k}${mul!=null?' (× del valore)':''}</td><td style="color:var(--tk,#ff8a1f)">${tk}</td><td style="color:var(--tn,#4fc3ff)">${tn}</td>
         <td>${k==='bend'?'':`<input type="range" min="0" max="127" value="${v}" data-a="lnV" data-v="${i}">`}</td><td>${k==='bend'?'':v}</td><td>${k==='bend'?'':`<input type="number" min="0" max="127" value="${cap}" data-a="lnCap" data-v="${i}">`}${k==='fdb'?' ⚠':''}</td></tr>`});
     h+=`</table><div class="hint">Il valore di partenza è quello che c'è sulla macchina quando premi: alla fine torna lì. ⚠ = il tetto evita che il delay rientri. "—" = quella macchina non ha il parametro e lo salta.</div>`}
-  else h+=`<div class="hint">Manopola singola: il dito sul pad la muove su e giù, al rilascio torna al valore di prima (volume e pan restano).</div>`;
+  else if(f.k)h+=`<div class="hint">Manopola singola: il dito sul pad la muove su e giù, al rilascio torna al valore di prima (volume e pan restano).</div>`;
+  else h+=`<div class="hint">Effetto pensato per ${f.mt||'tutte le machine'}: funziona su Takt e Tone. Parte sul sedicesimo, si chiude sul sedicesimo dopo che lasci; ↔ sul pad sceglie l'opzione. Quello che muove torna com'era.</div>`;
   E.innerHTML=h}
 function fxInit(){$('fxB').onclick=()=>{$('fxP').classList.add('on');telGp([9]);fxRender()};$('fxX').onclick=()=>$('fxP').classList.remove('on');
   $('fxList').addEventListener('click',e=>{const t=e.target.closest('[data-fx]');if(t){FXS=t.dataset.fx;fxRender()}});
@@ -1366,6 +1368,7 @@ function onTelSx(d){const k=d[3];
   const s=String.fromCharCode(...Array.from(d).slice(4,d.length-1));
   if(k===6){try{const o=JSON.parse(s);if(o&&o.fx){FX=o;fxRender();if(lnOpenNow())lnBankUI()}}catch(e){}return}
   if(k===7){try{const o=JSON.parse(s);if(o&&FX.fx[o.id]){FX.fx[o.id].cfg=o.cfg||{};fxRender()}}catch(e){}return}
+  if(k===13){try{const o=JSON.parse(s);if(o&&o.tk){FXT=o;fxTrDraw()}}catch(e){}return}
   if(k===1)lnFx(s);else if(k===2){try{const l=JSON.parse(s);if(Array.isArray(l)){LN.lib=l;if(lnOpenNow())lnRender()}}catch(e){}}}
 /* ---- VOCODER (12/12): il motore è il programma "vocoder" accanto al ponte; qui si imposta, il telefono lo suona (04 08 / 04 09) ---- */
 const VCD={on:false,mic:'mac',micN:'',car:'tn',trk:{tn:[0],tk:[]},bands:24,atk:5,rel:60,shift:0,cons:40,mix:85,vol:-6,gate:-48,out:{mac:true,tk:false,tn:false}};
@@ -1604,7 +1607,8 @@ function lnPanel(){const selK=(lnKey(LN.sel)||{}).k||LN.sel;
 function lnRender(){$('lnSvg').innerHTML=lnSvg();$('lnCard').innerHTML=lnPanel();lnBankUI()}
 const FXG=[['both','COMUNI'],['tk','TAKT'],['tn','TONE']];
 function lnBankUI(){const e=$('lnBank');if(!e)return;const l=lnLib();
-  e.innerHTML=FXG.map(([m,t])=>l.filter(q=>q[1]===m).map(q=>`<span draggable="true" data-fx="${q[0]}"><b>${(FX.fx[q[0]]&&FX.fx[q[0]].sg)||''}</b>${q[2]}</span>`).join('')).join('')
+  const fams=Array.isArray(FX.fams)&&FX.fams.length&&l.some(q=>q[3])?FX.fams:null;
+  e.innerHTML=fams?fams.map(([k,t])=>{const g=l.filter(q=>(q[3]||'all')===k);return g.length?`<em class="fg">${t}</em>`+g.map(q=>`<span draggable="true" data-fx="${q[0]}"><b>${(FX.fx[q[0]]&&FX.fx[q[0]].sg)||''}</b>${q[2]}</span>`).join(''):''}).join('')+['lp','hp','dj'].map(k=>`<span draggable="true" data-dj="${k}" class="dj"><b>DJ</b>${k==='lp'?'PASSA-BASSO (Mac)':k==='hp'?'PASSA-ALTO (Mac)':'FILTRO DJ ◀▶ (Mac)'}</span>`).join(''):FXG.map(([m,t])=>l.filter(q=>q[1]===m).map(q=>`<span draggable="true" data-fx="${q[0]}"><b>${(FX.fx[q[0]]&&FX.fx[q[0]].sg)||''}</b>${q[2]}</span>`).join('')).join('')
    +['lp','hp','dj'].map(k=>`<span draggable="true" data-dj="${k}" class="dj"><b>DJ</b>${k==='lp'?'PASSA-BASSO (Mac)':k==='hp'?'PASSA-ALTO (Mac)':'FILTRO DJ ◀▶ (Mac)'}</span>`).join('')}
 function lnDropInit(){const b=$('lnBank'),v=$('lnSvg');let drag=null,hi=null;
   b.addEventListener('dragstart',e=>{const t=e.target.closest('span');if(!t)return;drag={fx:t.dataset.fx,dj:t.dataset.dj};e.dataTransfer.setData('text/plain',t.dataset.fx||t.dataset.dj);e.dataTransfer.effectAllowed='copy'});
@@ -2107,7 +2111,12 @@ function pnDraw(side){const el=$('pn'+SIDE[side].id);if(!el)return;const c=PN.cu
 function stUpdate(){['tk','tn'].forEach(side=>{const el=$('st'+SIDE[side].id);if(!el)return;const cur=SL.cur&&SL.list.find(x=>x.id===SL.cur),n=spDiffN(side,null);
   const h=`<span class="${cur?'live':''}" title="Stato live richiamato per ultimo">● ${cur?cur.name.toUpperCase():'NESSUNO STATO'}</span><span class="${n?'md':''}" title="Valori diversi dal file caricato">${FILEV[side]?(n?n+' MODIFICH'+(n===1?'A':'E'):'COME IL FILE'):'—'}</span>`;
   if(el._h!==h){el._h=h;el.innerHTML=h}})}
-function lvBuild(){['tk','tn'].forEach(side=>{const el=$('lv'+SIDE[side].id);if(!el)return;el.innerHTML='<b>LIV</b>'+Array.from({length:16},()=>'<i><u></u></i>').join('');el._u=[...el.querySelectorAll('u')];el._i=[...el.querySelectorAll('i')]})}
+/* effetti di DigiPhone accesi su ogni traccia (F0 7D 04 0D dal telefono): sigla sotto la riga LIV, più effetti = sigle in fila (titolo con i nomi) */
+var FXT;
+function fxTrDraw(){['tk','tn'].forEach(side=>{const el=$('fx'+SIDE[side].id);if(!el)return;const l=(FXT||{})[side]||[];
+  const h='<b>FX</b>'+Array.from({length:16},(_,i)=>{const a=l[i]||[];const nm=a.map(sg=>{const id=Object.keys(FX.fx).find(k=>FX.fx[k].sg===sg);return id?FX.fx[id].n:sg}).join(' + ');
+    return `<i class="${a.length>1?'n':''}" title="${nm?('T'+(i+1)+': '+nm).replace(/"/g,''):''}">${a.length>1?a.length+'FX':(a[0]||'')}</i>`}).join('');if(el._h!==h){el._h=h;el.innerHTML=h}})}
+function lvBuild(){fxTrDraw();['tk','tn'].forEach(side=>{const el=$('lv'+SIDE[side].id);if(!el)return;el.innerHTML='<b>LIV</b>'+Array.from({length:16},()=>'<i><u></u></i>').join('');el._u=[...el.querySelectorAll('u')];el._i=[...el.querySelectorAll('i')]})}
 function lvLoop(){const tk=$('lvTk'),tn=$('lvTn');if(!tk||!tk._u)return;const fresh=performance.now()-TB.t<500;
   for(let i=0;i<16;i++){const a=vdb(VU.lv[i]),b=fresh?vdb(TN.v[i]):0;
     tk._u[i].style.width=(a*100).toFixed(1)+'%';tk._u[i].className=vcol(a);tk._i[i].classList.toggle('nc',!S.ch[i]);
