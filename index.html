@@ -195,7 +195,7 @@ body.only-tk .mcol.tn,body.only-tn .mcol.tk,body.only-tk .kblk.ktn,body.only-tn 
 /* 1.13: sempre in vista: livello vero di ogni traccia, pattern ora → prossimo, stato live e modifiche */
 .mlv{display:grid;grid-template-columns:46px repeat(16,minmax(0,1fr));column-gap:2px;height:8px}
 .mlv b{font-weight:normal;font-size:9px;line-height:8px;color:#555}.mlv i{background:#151515;position:relative;overflow:hidden}
-.mfx{display:grid;grid-template-columns:46px repeat(16,minmax(0,1fr));column-gap:2px;min-height:14px;margin-top:2px}.mfx b{font-weight:normal;font-size:9px;line-height:14px;color:#555}.mfx i{font-style:normal;font-family:'VT323',monospace;font-size:14px;line-height:14px;text-align:center;color:#c8ff2a;background:#101010;overflow:hidden;white-space:nowrap;text-overflow:clip}.mfx i:empty{background:#0d0d0d}.mfx i.n{background:#2a3410}
+.mfx{display:grid;grid-template-columns:46px repeat(16,minmax(0,1fr));column-gap:2px;min-height:14px;margin-top:2px}.mfx b{font-weight:normal;font-size:9px;line-height:14px;color:#555}.mfx i{font-style:normal;font-family:'VT323',monospace;font-size:15px;line-height:14px;text-align:center;color:#000;background:var(--mc);overflow:hidden;white-space:nowrap;text-overflow:clip}.mfx i.cm{background:#c8ff2a}.mfx i:empty{background:#0d0d0d}.mfx i.n{box-shadow:inset 0 0 0 2px #000}
 .mlv u{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--green)}.mlv u.o{background:#ffb01f}.mlv u.r{background:var(--red)}.mlv i.nc{background:repeating-linear-gradient(90deg,#151515 0 3px,#0b0b0b 3px 6px)}
 .mhd .mpn{font-family:'VT323';font-size:36px;line-height:.7;color:var(--mc);white-space:nowrap;margin-left:auto}.mhd .mpn em{font-style:normal;color:var(--fg);font-size:30px;margin-left:8px;animation:pnb .5s steps(1) infinite}
 @keyframes pnb{50%{opacity:.25}}.mhd .mpn.no{color:#333}
@@ -272,7 +272,7 @@ body.vmx #pages{display:none}
 .lnOpt{border:1px solid var(--fg);border-top:none;background:#121212;padding:10px 12px;display:flex;flex-direction:column;gap:8px;margin-top:-9px!important}
 #fxP .popIn{width:min(1400px,97vw);height:90vh;max-height:94vh}#fxList{flex:0 0 250px;overflow:auto;border:1.5px solid #555;padding:8px;display:flex;flex-direction:column;gap:3px}
 #fxList .ph{font-size:10px;color:#7a7a7a;margin:8px 0 2px;font-family:'Silkscreen',monospace}#fxList div.it{display:flex;gap:10px;align-items:center;padding:3px 8px;border:1px solid #262626;background:#101010;cursor:pointer;font-family:'VT323';font-size:19px}
-#fxList div.it b{font-weight:normal;color:#c8ff2a;width:38px}#fxList div.it.on{background:#f2f2f2;color:#000}#fxList div.it.on b{color:#000}#fxList .mq{margin-left:auto;display:flex;gap:3px}.mq i{width:9px;height:9px;display:block}.mq i.tk{background:var(--tk,#ff8a1f)}.mq i.tn{background:var(--tn,#4fc3ff)}
+#fxList div.it b{font-weight:normal;color:#c8ff2a;width:38px}#fxList div.it b.tk{color:var(--acc)}#fxList div.it b.tn{color:var(--cyan)}#fxList div.it.on{background:#f2f2f2;color:#000}#fxList div.it.on b{color:#000}#fxList .mq{margin-left:auto;display:flex;gap:3px}.mq i{width:9px;height:9px;display:block}.mq i.tk{background:var(--tk,#ff8a1f)}.mq i.tn{background:var(--tn,#4fc3ff)}
 #fxEd{flex:1;border:2px solid var(--fg);overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}#fxEd .rw{display:flex;gap:6px;align-items:center;flex-wrap:wrap}#fxEd .lb{width:150px;font-size:10px;color:#a8a8a8;font-family:'Silkscreen',monospace}
 #fxEd button{background:#000;border:1px solid #555;padding:6px 10px;font-size:10px;cursor:pointer}#fxEd button.on{background:#f2f2f2;color:#000;border-color:#f2f2f2}#fxEd button.go{background:#c8ff2a;color:#000;border-color:#c8ff2a}
 #fxEd .tr button{width:30px;padding:5px 0;text-align:center}#fxEd .tr.tk button.on{background:var(--tk,#ff8a1f);border-color:var(--tk,#ff8a1f)}#fxEd .tr.tn button.on{background:var(--tn,#4fc3ff);border-color:var(--tn,#4fc3ff)}
@@ -325,7 +325,7 @@ body.vmx #pages{display:none}
   <div id="lnCard"></div>
  </div></div>
  <div id="fxP" class="pop"><div class="popIn">
-  <div style="display:flex;align-items:center;gap:10px"><span style="width:12px;height:12px;background:var(--red);display:inline-block"></span><b style="font-weight:normal;font-size:16px">EFFETTI</b><span class="hint">imposti qui, lanci da telefono o controller · lime = effetto, arancione = Takt, celeste = Tone</span><button id="fxX" style="margin-left:auto;font-size:12px;padding:3px 10px">FINE</button></div>
+  <div style="display:flex;align-items:center;gap:10px"><span style="width:12px;height:12px;background:var(--red);display:inline-block"></span><b style="font-weight:normal;font-size:16px">EFFETTI</b><span class="hint">imposti qui, lanci da telefono o controller · verde = effetto per tutte e due, arancione = solo Takt, celeste = solo Tone</span><button id="fxX" style="margin-left:auto;font-size:12px;padding:3px 10px">FINE</button></div>
   <div style="display:flex;gap:14px;min-height:0;flex:1"><div id="fxList"></div><div id="fxEd"></div></div>
  </div></div>
  <div id="vcP" class="pop"><div class="popIn">
@@ -1294,6 +1294,8 @@ function lnSendTel(){const o={};for(const k in LN.map){const x=lnKey(k);if(!x)co
 const lnLib=()=>LN.lib||(typeof FX!=='undefined'&&Object.keys(FX.fx).length?Object.keys(FX.fx).map(id=>[id,FX.fx[id].b?'both':FX.fx[id].m,FX.fx[id].n]):LNLIB0);
 /* ---- BANCA EFFETTI (11/12): il telefono manda i dettagli (04 06), qui si impostano e si rimandano (03 0D); PROVA = 03 0F ---- */
 let FX={tfxc:{},cap:{},fx:{}},FXS=null;
+/* 19/12 fra: colore degli effetti = macchina per cui sono fatti (famiglie del Takt arancione, del Tone celeste), comuni verde lime */
+const FXFAM={grid:'tk',one:'tk',rep:'tk',str:'tk',ton:'tn'},fxMac=id=>{const f=FX.fx[id];return f?(FXFAM[f.fm]||(f.b?'':f.m)):''};
 const FXLN={hpf:'PASSA-ALTO · base filtro',lpf:'PASSA-BASSO · width filtro',dsend:'MANDATA DELAY',rsend:'MANDATA RIVERBERO',csend:'MANDATA CHORUS',odr:'OVERDRIVE',bit:'BIT REDUCTION',lvl:'LIVELLO TRACCIA',pan:'PAN',fdb:'FEEDBACK DELAY (FX)',rdec:'DECAY RIVERBERO (FX)',pit:'PITCH',bend:'PITCH BEND'};
 const fxMk=(id)=>{const f=FX.fx[id];if(!f)return [];if(!f.b)return [f.m];const k=f.cfg.mk||'both';return k==='both'?['tk','tn']:[k]};
 const fxMq=id=>'<span class="mq">'+fxMk(id).map(m=>`<i class="${m}"></i>`).join('')+'</span>';
@@ -1303,9 +1305,9 @@ function fxRender(){const L=$('fxList'),E=$('fxEd');if(!L)return;const ids=Objec
   if(!ids.length){L.innerHTML='<div class="hint">Collega DigiPhone (cavo + Digi Mac aperto): la banca arriva da lì.</div>';E.innerHTML='';return}
   if(!FXS||!FX.fx[FXS])FXS=ids.find(i=>FX.fx[i].t)||ids[0];
   const grp=Array.isArray(FX.fams)&&FX.fams.length?FX.fams.map(([k,t])=>[t,i=>(FX.fx[i].fm||'all')===k]):[['DJ',i=>FX.fx[i].t&&/^f[hlb]pf$/.test(i)],['COMUNI · A TEMPO',i=>FX.fx[i].t&&!/^f[hlb]pf$/.test(i)],['TAKT · MANOPOLE',i=>!FX.fx[i].t&&FX.fx[i].m==='tk'],['TONE · MANOPOLE',i=>!FX.fx[i].t&&FX.fx[i].m==='tn']];
-  L.innerHTML=grp.map(([t,f])=>{const l=ids.filter(f);return l.length?`<div class="ph">${t}</div>`+l.map(i=>`<div class="it${i===FXS?' on':''}" data-fx="${i}"><b>${FX.fx[i].sg}</b>${FX.fx[i].n}${fxMq(i)}</div>`).join(''):''}).join('');
+  L.innerHTML=grp.map(([t,f])=>{const l=ids.filter(f);return l.length?`<div class="ph">${t}</div>`+l.map(i=>`<div class="it${i===FXS?' on':''}" data-fx="${i}"><b class="${fxMac(i)}">${FX.fx[i].sg}</b>${FX.fx[i].n}${fxMq(i)}</div>`).join(''):''}).join('');
   const id=FXS,f=FX.fx[id],c=f.cfg||{},bt=(a,v,on,l,cl='')=>`<button data-a="${a}" data-v="${v}" class="${on?'on':''} ${cl}">${l}</button>`;
-  let h=`<div class="rw" style="gap:14px"><span style="font-family:'VT323';font-size:44px;color:#c8ff2a">${f.sg}</span><span style="font-family:'VT323';font-size:32px">${f.n}</span>${fxMq(id)}<span style="flex:1"></span><button class="go" data-a="try">▶ PROVA (tieni premuto)</button><button data-a="reset">COME ALL'INIZIO</button></div>`;
+  let h=`<div class="rw" style="gap:14px"><span style="font-family:'VT323';font-size:44px;color:${({tk:'var(--acc)',tn:'var(--cyan)'})[fxMac(id)]||'#c8ff2a'}">${f.sg}</span><span style="font-family:'VT323';font-size:32px">${f.n}</span>${fxMq(id)}<span style="flex:1"></span><button class="go" data-a="try">▶ PROVA (tieni premuto)</button><button data-a="reset">COME ALL'INIZIO</button></div>`;
   const trs=m=>{const l=f.t?(Array.isArray(c[m])?c[m]:[]):(Array.isArray(c.ts)?c.ts:[]);return `<div class="rw tr ${m}"><span class="lb">TRACCE ${m==='tk'?'TAKT':'TONE'}</span>${[...Array(16).keys()].map(i=>bt(f.t?'tr'+m:'ts',i,l.includes(i),i+1)).join('')}<button data-a="${f.t?'tr'+m:'ts'}" data-v="all">${l.length?'NESSUNA':'TUTTE'}</button><span class="hint">${l.length?'':'nessuna = tracce attive'}</span></div>`};
   if(f.b)h+=`<div class="rw"><span class="lb">MACCHINE</span>${bt('mk','both',!c.mk,'TAKT + TONE')}${bt('mk','tk',c.mk==='tk','SOLO TAKT')}${bt('mk','tn',c.mk==='tn','SOLO TONE')}</div>`;
   fxMk(id).forEach(m=>h+=trs(m));
@@ -2131,7 +2133,8 @@ function stUpdate(){['tk','tn'].forEach(side=>{const el=$('st'+SIDE[side].id);if
 var FXT;
 function fxTrDraw(){['tk','tn'].forEach(side=>{const el=$('fx'+SIDE[side].id);if(!el)return;const l=(FXT||{})[side]||[];
   const h='<b>FX</b>'+Array.from({length:16},(_,i)=>{const a=l[i]||[];const nm=a.map(sg=>{const id=Object.keys(FX.fx).find(k=>FX.fx[k].sg===sg);return id?FX.fx[id].n:sg}).join(' + ');
-    return `<i class="${a.length>1?'n':''}" title="${nm?('T'+(i+1)+': '+nm).replace(/"/g,''):''}">${a.length>1?a.length+'FX':(a[0]||'')}</i>`}).join('');if(el._h!==h){el._h=h;el.innerHTML=h}})}
+    const mine=a.some(sg=>{const id=Object.keys(FX.fx).find(k=>FX.fx[k].sg===sg);return id&&fxMac(id)});
+    return `<i class="${a.length>1?'n':''}${a.length&&!mine?' cm':''}" title="${nm?('T'+(i+1)+': '+nm).replace(/"/g,''):''}">${a.length>1?a.length+'FX':(a[0]||'')}</i>`}).join('');if(el._h!==h){el._h=h;el.innerHTML=h}})}
 function lvBuild(){fxTrDraw();['tk','tn'].forEach(side=>{const el=$('lv'+SIDE[side].id);if(!el)return;el.innerHTML='<b>LIV</b>'+Array.from({length:16},()=>'<i><u></u></i>').join('');el._u=[...el.querySelectorAll('u')];el._i=[...el.querySelectorAll('i')]})}
 function lvLoop(){const tk=$('lvTk'),tn=$('lvTn');if(!tk||!tk._u)return;const fresh=performance.now()-TB.t<500;
   for(let i=0;i<16;i++){const a=vdb(VU.lv[i]),b=fresh?vdb(TN.v[i]):0;

@@ -330,10 +330,10 @@ button,select,input{font:inherit;color:inherit}
 #trk .g[data-m] button.hit{border:2px solid #fff}
 /* v40 colori: spento grigio scuro, acceso lime, macchine = quadratini */
 :root{--li:#c8ff2a}
-.pad{border:1px solid #3a3a3a;background:#141414}
-.pad .sg{color:#e8e8e8}.pad .nm{color:#9a9a9a}
+.pad{border:1px solid color-mix(in srgb,var(--c) 45%,#000);background:color-mix(in srgb,var(--c) 7%,#111)}
+.pad .sg{color:var(--c)}.pad .nm{color:#9a9a9a}
 .pad .bt{top:auto;bottom:7px;right:8px;color:#9a9a9a}
-.pad.on{border-color:var(--li);background:color-mix(in srgb,var(--li) 58%,#0b0b0b)}
+.pad.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 58%,#0b0b0b)}
 .mq{position:absolute;right:7px;top:7px;display:flex;gap:3px;pointer-events:none}.mq i{width:12px;height:12px;display:block}.mq i.tk{background:var(--tk)}.mq i.tn{background:var(--tn)}
 .pad.on .mq{opacity:.9}
 .pad .nt{position:absolute;left:0;right:0;bottom:28px;text-align:center;font-size:10px;color:#cfcfcf;display:none;pointer-events:none;z-index:1}
@@ -376,7 +376,7 @@ button,select,input{font:inherit;color:inherit}
 </div>
 <script>
 'use strict';
-const VER='v52';
+const VER='v53';
 /* ---------- memoria (stesse chiavi dell'app grande, così sul Mac si condividono) ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('dv.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dv.'+k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
@@ -728,7 +728,9 @@ LIB.vfz={m:'tn',both:true,vc:1,name:'FREEZE',sg:'FRZ',ax:'',ay:'',hx:.5,hy:.5,st
 /* ---------- v39 · EFFETTI A TEMPO ----------
    Più parametri di Takt e Tone mossi insieme, a tempo col clock. Si memorizzano i valori delle tracce attive, si parte sulla battuta,
    si finisce sulla battuta e si torna ai valori di prima con una rampa breve. Una manopola girata a mano durante l'effetto resta com'è. */
-const TFXCOL='#d8d8d8';// v49: gli effetti comuni non hanno colore di macchina
+const TFXCOL='#c8ff2a';// 19/12 fra: effetti comuni a Takt e Tone = verde lime, solo Takt = arancione, solo Tone = celeste
+const FAMM={grid:'tk',one:'tk',rep:'tk',str:'tk',ton:'tn'};// famiglie di una macchina sola
+const effCol=d=>FAMM[d.fam]?MC[FAMM[d.fam]].col:d.both?TFXCOL:MC[d.m].col;
 const TFXC={hpf:[26,27],lpf:[27,28],dsend:[84,30],rsend:[85,31],csend:[12,29],odr:[57,81],bit:[54,78],srr:[55,79],lvl:[95,95],pan:[90,89],fdb:[24,24,'fx'],rdec:[30,30,'fx'],pit:[16,null]};
 const sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 /* v40: ogni effetto si imposta dalla finestra EFFETTI di Digi Mac (o dall'ingranaggio): macchine (mk), tracce (tk/tn: indici, vuoto = tracce attive),
@@ -1050,7 +1052,7 @@ function layoutPads(ids){const els=[...padsEl.querySelectorAll('.pad[data-id]')]
   rows.forEach((r,ri)=>{const sp=r.reduce((a,q)=>a+q[1],0);r[r.length-1][1]+=cols-sp;let c=1;r.forEach(([i,x])=>{els[i].style.gridColumn=c+' / span '+x;els[i].style.gridRow=String(ri+1);c+=x})});
   padsEl.style.gridTemplateColumns=`repeat(${cols},1fr)`;padsEl.style.gridTemplateRows=`repeat(${rows.length},1fr)`;padsEl.classList.toggle('many',rows.length*cols>8)}
 function renderPads(){store.set('padScene',scene);try{moUI()}catch(e){}const ids=pageIds().slice(0,MAXS);
-  padsEl.innerHTML=ids.map(id=>{const d=LIB[id],tl=trLab(id);return `<div class="pad" data-id="${id}" style="--c:${d.col||MC[d.m].col}"><span class="sg">${sgOf(id)}</span>${mqH(id)}${tl?`<span class="bt">${tl}</span>`:""}<span class="nm">${d.mt?`<em>${d.mt}</em>`:''}${d.bn||d.name}</span><span class="nt">NESSUNA TRACCIA</span><span class="lk">TENUTO</span><canvas></canvas></div>`}).join('')||'<div class="pad empty">SCENA VUOTA · AGGIUNGI EFFETTI DALL\'INGRANAGGIO</div>';
+  padsEl.innerHTML=ids.map(id=>{const d=LIB[id],tl=trLab(id);return `<div class="pad" data-id="${id}" style="--c:${effCol(d)}"><span class="sg">${sgOf(id)}</span>${mqH(id)}${tl?`<span class="bt">${tl}</span>`:""}<span class="nm">${d.mt?`<em>${d.mt}</em>`:''}${d.bn||d.name}</span><span class="nt">NESSUNA TRACCIA</span><span class="lk">TENUTO</span><canvas></canvas></div>`}).join('')||'<div class="pad empty">SCENA VUOTA · AGGIUNGI EFFETTI DALL\'INGRANAGGIO</div>';
   layoutPads(ids);btsUI();
   ids.forEach(id=>padUI(PST[id]));padsOff();
   scnUI();
@@ -1319,7 +1321,7 @@ const b64e=t=>btoa(unescape(encodeURIComponent(t))),b64d=t=>decodeURIComponent(e
 const short=id=>LIB[id].k?LIB[id].sg:LIB[id].name.replace('TAPE STOP','TAPE').replace('AUTOPAN','PAN');
 function sceneCard(i){const ids=SCN[i],nt=ids.filter(x=>LIB[x].m==='tk').length,nn=ids.length-nt,n=ids.length>8?12:8;
   return `<div class="pc${i===scene?' cur':''}" data-pg="${i}"><div class="pn"><span>SCENA ${i+1}${SN[i]?' · '+SN[i]:''}</span><span>${nt?'<span style="color:var(--tk)">T'+nt+'</span> ':''}${nn?'<span style="color:var(--tn)">N'+nn+'</span>':''}</span></div><div class="mini${n>8?' m12':''}">`
-    +ids.map(x=>`<b style="--c:${MC[LIB[x].m].col}" class="${PST[x].lat||PST[x].on?'lat':''}">${short(x)}</b>`).join('')+'<b class="e"></b>'.repeat(n-ids.length)+'</div></div>'}
+    +ids.map(x=>`<b style="--c:${effCol(LIB[x])}" class="${PST[x].lat||PST[x].on?'lat':''}">${short(x)}</b>`).join('')+'<b class="e"></b>'.repeat(n-ids.length)+'</div></div>'}
 function mRender(){
   $('mT').textContent=(ED?'MODIFICA':'SCENE')+' · DIGIPHONE '+VER;$('edB').classList.toggle('on',ED);$('edB').textContent=ED?'FINE':'MODIFICA';
   const B=$('mBody');
@@ -1338,7 +1340,7 @@ function mRender(){
   h+=`<div class="sec">IMPOSTAZIONI</div><div class="io"><span>vibrazione</span><button class="tb" id="vib" style="justify-self:start">${VIB?'ACCESA':'SPENTA'}</button><span>battute del pattern</span><select data-plen style="justify-self:start;width:auto">${[0,1,2,4,8,16].map(n=>`<option value="${n}"${n===PLEN?' selected':''}>${n?n+' (mostra la posizione)':'no (mostra la battuta)'}</option>`).join('')}</select></div>`;
   h+='<div class="sec">COPIA LE SCENE (telefono ⇄ Mac)</div><div style="display:flex;flex-wrap:wrap;gap:6px"><button class="tb" id="exF">SALVA FILE</button><button class="tb" id="imF">APRI FILE</button><button class="tb" id="exC">COPIA CODICE</button><button class="tb" id="imC">INCOLLA CODICE</button><input type="file" id="imFile" accept=".json,application/json" hidden></div><div class="hint">Il file o il codice contengono scene, nomi, impostazioni dei pad e canali. Il codice si può mandare in chat a te stesso e incollare sull\'altro dispositivo.</div><div class="sec"><button class="tb" id="rst">SCENE INIZIALI</button></div>';
   B.innerHTML=h}
-function tile(id,sc){const d=LIB[id],inS=sc>=0;return `<div class="et${inS?'':' add'}" data-id="${id}"${inS?' data-in="'+sc+'"':''} style="--c:${d.col||MC[d.m].col}">${mqH(id)}${d.k?'◔ ':''}${d.bn||d.name}<small>${d.mt||(FAMS.find(x=>x[0]===d.fam)||['',d.both?'COMUNE':MC[d.m].name])[1].split(' · ')[0]}</small>${inS?'<button class="rm" data-rm="'+id+'" data-rs="'+sc+'">✕</button>':''}</div>`}
+function tile(id,sc){const d=LIB[id],inS=sc>=0;return `<div class="et${inS?'':' add'}" data-id="${id}"${inS?' data-in="'+sc+'"':''} style="--c:${effCol(d)}">${mqH(id)}${d.k?'◔ ':''}${d.bn||d.name}<small>${d.mt||(FAMS.find(x=>x[0]===d.fam)||['',d.both?'COMUNE':MC[d.m].name])[1].split(' · ')[0]}</small>${inS?'<button class="rm" data-rm="'+id+'" data-rs="'+sc+'">✕</button>':''}</div>`}
 const inAny=id=>SCN.some(a=>a.includes(id));
 function saveScn(){store.set('padScenes',SCN);scnUI()}
 $('mB').onclick=()=>{if(MX.open)mixClose();mOpen()};$('bts').addEventListener('pointerdown',ev=>{ev.preventDefault();keepAwake();SNAP?btsBack():btsSave()});$('mX').onclick=mClose;
