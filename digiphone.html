@@ -58,7 +58,7 @@ button,select,input{font:inherit;color:inherit}
 .tks button.on{background:var(--c);color:#000;border-color:var(--c)}
 .tks button:disabled{opacity:.3}
 .cfg select{background:var(--off);border:1px solid var(--line);border-radius:5px;height:28px;font-size:10px}
-.cfg .rw{display:flex;gap:5px;flex-wrap:wrap}.cfg .rw .tb{height:28px;font-size:9px;padding:0 7px}.cfg .tb.on{background:var(--li);color:#000;border-color:var(--li)}
+.cfg>.tt,.cfg>.hint,.cfg>.row{grid-column:1/-1}.cfg .rw{display:flex;gap:5px;flex-wrap:wrap}.cfg .rw .tb{height:28px;font-size:9px;padding:0 7px}.cfg .tb.on{background:var(--li);color:#000;border-color:var(--li)}
 .cfg .row{grid-column:1/-1;display:flex;gap:6px;justify-content:flex-end}
 .sh input{background:var(--off);border:1px solid var(--line);border-radius:5px;height:22px;font-size:10px;width:90px;margin-left:6px;padding:0 4px}
 #panic i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--red);opacity:.5}
@@ -104,7 +104,6 @@ button,select,input{font:inherit;color:inherit}
 #master.open{transform:none;opacity:1;pointer-events:auto}
 .mh{display:flex;align-items:center;gap:8px;padding:8px}
 .mh .tt{flex:1;font-size:13px}
-#edB.on{background:#fff;color:#000;border-color:#fff}
 #mBody{flex:1;overflow-y:auto;padding:0 8px 16px;touch-action:pan-y}
 .pcs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .pcs{grid-template-columns:1fr}.pc .mini.m12{grid-template-columns:repeat(3,1fr)}
@@ -338,8 +337,28 @@ button,select,input{font:inherit;color:inherit}
 .pad.on .mq{opacity:.9}
 .pad .nt{position:absolute;left:0;right:0;bottom:28px;text-align:center;font-size:10px;color:#cfcfcf;display:none;pointer-events:none;z-index:1}
 .pad.none{background:#0e0e0e;border:1px dashed #3a3a3a}.pad.none .sg{color:#4a4a4a}.pad.none .nt{display:block}.pad.none .bt{display:none}.pad.none.on{background:#222;border-color:#888}
-.et{border-color:#3a3a3a;background:#141414;color:#e8e8e8}.et small{color:#8a8a8a}.et .mq{right:22px;top:5px}.et .mq i{width:8px;height:8px}
-.et.add{background:transparent;color:#9a9a9a}
+/* v54 (19/12 fra): caselle col colore dell'effetto anche nell'ingranaggio */
+.et{color:#f2f2f2}.et small{color:color-mix(in srgb,var(--c) 60%,#fff)}.et .mq{right:22px;top:5px}.et .mq i{width:8px;height:8px}
+.et.add{border-style:solid;background:color-mix(in srgb,var(--c) 22%,#0b0b0b)}.et.used{opacity:.3;pointer-events:none}
+.et .in{position:absolute;right:4px;top:4px;font-size:8px;line-height:10px;color:#000;background:color-mix(in srgb,var(--c) 85%,#fff);border-radius:3px;padding:0 3px}
+#mTabs{display:flex;gap:4px}#mTabs .tb{font-size:11px;padding:0 9px;height:32px;color:#aaa}#mTabs .tb.on{background:#fff;color:#000;border-color:#fff}
+@media (orientation:portrait){.mh .tt{display:none}#mTabs{flex:1}#mTabs .tb{flex:1;padding:0 4px}}
+.scs{display:flex;gap:5px;margin:4px 0 8px}.scs>div{flex:1;min-width:0;border:1px solid #3a3a3a;border-radius:7px;padding:6px 8px;color:#aaa;font-size:11px;cursor:pointer}.scs>div.on{border-color:#fff;color:#fff}.scs>div small{display:block;color:var(--dim);font-size:9px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.snm{display:flex;align-items:center;gap:6px;font-size:9px;color:var(--dim);margin-top:8px}.snm input{background:var(--off);border:1px solid var(--line);border-radius:5px;height:26px;padding:0 6px;font-size:10px;width:110px}
+.bk{display:flex;justify-content:space-between;color:var(--dim);font-size:9px;margin:14px 1px 5px}
+#fq{width:100%;background:#111;border:1px solid #3a3a3a;border-radius:7px;height:36px;padding:0 10px;font-size:11px;margin-bottom:6px}
+.chips{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px}.chips button{font-size:9px;border-radius:12px;padding:5px 9px;border:1px solid var(--c);color:var(--c);background:transparent}.chips button.on{background:var(--c);color:#000}
+.fam{display:flex;align-items:center;gap:6px;margin:10px 1px 6px;font-size:9px;color:var(--c);cursor:pointer}.fam i{flex:1;height:1px;background:color-mix(in srgb,var(--c) 40%,#000)}.fam u{text-decoration:none;color:var(--dim)}
+.fam+.ets{margin-bottom:2px}
+.cols2{display:block}@media (orientation:landscape){.cols2{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}.cols2 .ets{grid-template-columns:repeat(4,1fr)}}
+.mc{border:1px solid color-mix(in srgb,var(--c) 60%,#000);border-radius:10px;padding:8px;margin:6px 0 8px;font-size:10px}
+.mc h4{margin:0 0 6px;font-weight:normal;font-size:11px;color:var(--c);display:flex;justify-content:space-between}.mc h4 small{font-size:9px;color:var(--dim)}.mc h4 small.ok{color:var(--green)}
+.mc .r{display:flex;align-items:center;gap:6px;margin:6px 0}.mc .r>span{width:70px;color:var(--dim);font-size:9px;flex:none}
+.mc select{background:var(--off);border:1px solid var(--line);border-radius:5px;height:30px;padding:0 6px;font-size:10px;min-width:0;flex:1}
+.chg{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}.chg label{position:relative;border:1px solid #333;border-radius:4px;text-align:center;padding:2px 0 3px;font-size:7px;color:var(--dim)}
+.chg label select{display:block;width:100%;border:0;background:transparent;font-family:VT323,monospace;font-size:17px;line-height:16px;height:18px;text-align:center;text-align-last:center;padding:0;-webkit-appearance:none;appearance:none;color:#f2f2f2}.chg label.off select{color:#555}
+.al{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center;font-size:10px}.al>span{color:var(--dim);font-size:9px}.al .tb,.al select{justify-self:start}
+.al select{background:var(--off);border:1px solid var(--line);border-radius:5px;height:30px;padding:0 6px;font-size:10px}
 .mini b{color:#e8e8e8;background:#141414;border-color:#3a3a3a}.mini b.lat{background:var(--li);color:#000;border-color:var(--li)}
 #mxFx{display:flex;gap:4px;flex-wrap:wrap;min-width:0;overflow:hidden;max-height:26px}#mxFx b{font-weight:normal;font-size:11px;background:var(--li);color:#000;padding:4px 6px;border-radius:4px;white-space:nowrap}
 .ctl{display:grid;grid-template-columns:1fr;gap:5px}@media (orientation:landscape){.ctl{grid-template-columns:repeat(3,1fr)}}
@@ -364,7 +383,7 @@ button,select,input{font:inherit;color:inherit}
 <div id="mob"></div>
 <div id="vp" hidden><div><h3>VERIFICA PRIMA DEL LIVE</h3><div id="vpB"></div><div class="row"><button class="tb" id="vpR">RICONTROLLA</button><button class="tb" id="vpX">CHIUDI</button></div></div></div>
 <div id="master">
-  <div class="mh"><span class="tt" id="mT">PAGINE</span><button class="tb" id="vfB">VERIFICA</button><button class="tb" id="fs" title="Schermo intero">⛶</button><button class="tb" id="edB">MODIFICA</button><button class="tb" id="mX">✕</button></div>
+  <div class="mh"><span class="tt" id="mT">IMPOSTAZIONI</span><span id="mTabs"><button class="tb" data-mt="s">SCENE</button><button class="tb" data-mt="m">MACCHINE</button><button class="tb" data-mt="a">ALTRO</button></span><button class="tb" id="mX">✕</button></div>
   <div id="mBody"></div>
 </div>
 <button id="ver" title="Versione: tocca per cercare aggiornamenti"></button>
@@ -376,7 +395,7 @@ button,select,input{font:inherit;color:inherit}
 </div>
 <script>
 'use strict';
-const VER='v53';
+const VER='v54';
 /* ---------- memoria (stesse chiavi dell'app grande, così sul Mac si condividono) ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('dv.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dv.'+k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
@@ -1294,7 +1313,7 @@ function setTf(id,k,v){const c=PCFG[id]||(PCFG[id]={});if(v==null)delete c[k];el
 function tfxPanel(id){const d=LIB[id],c=cfgOf(id),P=tfxPar(id),mk=c.mk||'both';
   const bt=(attr,v,cur,lab)=>`<button class="tb${cur?' on':''}" ${attr}="${v}">${lab}</button>`;
   const row=m=>`<div class="tks">${MC[m].ch.map((ch,i)=>`<button data-c${m}="${i}" class="${P.tr[m].includes(i)?'on':''}"${ch?'':' disabled'} style="--c:var(--${m})">${i+1}</button>`).join('')}</div>`;
-  return `<div class="cfg"><div class="tt">${d.name} · ${mqH(id).replace('class="mq"','class="mq" style="position:static;display:inline-flex"')}</div>
+  return `<div class="cfg"><div class="tt">${d.name}</div>
   <span>tracce Takt</span><div>${row('tk')}</div><span>tracce Tone</span><div>${row('tn')}</div>
   <span></span><div style="color:var(--dim)">${P.pick?'nessuna traccia accesa = effetto spento, pad grigio':'nessuna scelta = le tracce attive della riga in alto'} · anche tenendo l'effetto e toccando le tracce</div>
   ${d.mx?'':`${d.lock?'':`<span>durata</span><div class="rw">${[0,1,2,4,8,16].map(n=>bt('data-cb',n,P.bars===n,n?n+' BAT':'FINCHÉ TENGO')).join('')}</div>`}
@@ -1322,30 +1341,47 @@ const short=id=>LIB[id].k?LIB[id].sg:LIB[id].name.replace('TAPE STOP','TAPE').re
 function sceneCard(i){const ids=SCN[i],nt=ids.filter(x=>LIB[x].m==='tk').length,nn=ids.length-nt,n=ids.length>8?12:8;
   return `<div class="pc${i===scene?' cur':''}" data-pg="${i}"><div class="pn"><span>SCENA ${i+1}${SN[i]?' · '+SN[i]:''}</span><span>${nt?'<span style="color:var(--tk)">T'+nt+'</span> ':''}${nn?'<span style="color:var(--tn)">N'+nn+'</span>':''}</span></div><div class="mini${n>8?' m12':''}">`
     +ids.map(x=>`<b style="--c:${effCol(LIB[x])}" class="${PST[x].lat||PST[x].on?'lat':''}">${short(x)}</b>`).join('')+'<b class="e"></b>'.repeat(n-ids.length)+'</div></div>'}
+let MT=store.get('padMTab','s'),FQ='',FF='',FCL=store.get('padFamClosed',{});// v54: scheda dell'ingranaggio, ricerca, filtro, famiglie chiuse
+const famC=f=>({grid:'var(--tk)',one:'var(--tk)',rep:'var(--tk)',str:'var(--tk)',ton:'var(--tn)',voc:'#c9a0ff'})[f]||TFXCOL;
+const famK=f=>FAMM[f]||(f==='voc'?'voc':'all');// filtro: all = comuni, tk, tn, voc
+function bankList(){const ids=Object.keys(LIB),q=FQ.trim().toUpperCase();let o='';
+  FAMS.forEach(([f,t])=>{if(FF&&famK(f)!==FF)return;const l=ids.filter(id=>(LIB[id].fam||'all')===f&&(!q||((LIB[id].bn||LIB[id].name)+' '+LIB[id].name).toUpperCase().includes(q)));if(!l.length)return;
+    const cl=!q&&FCL[f];o+=`<div class="fam" data-fam="${f}" style="--c:${famC(f)}">${cl?'▸':'▾'} ${t} <u>${l.length}</u><i></i></div>`;if(!cl)o+='<div class="ets">'+l.map(id=>tile(id,-1)).join('')+'</div>'});
+  return o||'<div class="hint">Nessun effetto trovato.</div>'}
 function mRender(){
-  $('mT').textContent=(ED?'MODIFICA':'SCENE')+' · DIGIPHONE '+VER;$('edB').classList.toggle('on',ED);$('edB').textContent=ED?'FINE':'MODIFICA';
-  const B=$('mBody');
-  if(!ED){B.innerHTML='<div class="pcs">'+[0,1,2].map(sceneCard).join('')+'</div><div class="hint">Tocca una scena per entrarci, oppure usa 1 2 3 in alto. Fino a 12 effetti per scena: oltre gli 8 diventano più piccoli. Gli effetti tenuti restano accesi anche cambiando scena.</div>';return}
-  let h='';if(CF&&LIB[CF])h+=cfgPanel(CF);h+=ctlSec();
-  h+='<div class="sec">SCENE · tocca un riquadro per le sue impostazioni, trascina per spostare (anche tra scene), ✕ per togliere, tocca il titolo di una scena per aggiungere lì</div>';
-  [0,1,2].forEach(i=>{h+=`<div class="ets sc${i===ET?' tg':''}" data-sc="${i}"><div class="ph sh" data-sh="${i}">SCENA ${i+1}<input data-sn="${i}" value="${(SN[i]||'').replace(/"/g,'')}" maxlength="10" placeholder="nome"> · ${SCN[i].length}/${MAXS}${i===ET?' · QUI SI AGGIUNGE':''}</div>`+SCN[i].map(id=>tile(id,i)).join('')+'</div>'});
-  const free=Object.keys(LIB).filter(id=>!SCN[ET].includes(id));
-  h+=`<div class="sec">BANCA · trascina in una scena qualsiasi (se è piena lascia sopra un effetto e si scambiano) o tocca per mettere in fondo alla scena ${ET+1}</div>`;if(SCN[ET].length>=MAXS)h+='<div class="hint">La scena è piena (12): togli qualcosa o scegli un\'altra scena.</div>';
-  FAMS.forEach(([f,t])=>{const l=free.filter(id=>(LIB[id].fam||'all')===f);if(l.length)h+=`<div class="ets"><div class="ph">${t}</div>`+l.map(id=>tile(id,-1)).join('')+'</div>'});
-  h+='<div class="sec">PORTE E CANALI</div><div class="io">';
-  const outs=midi?[...midi.outputs.values()]:[];
-  for(const m in MC){const M=MC[m];h+=`<span class="lb" style="--mc:${M.col}">${M.name}</span><select data-port="${m}"><option value="">nessuna</option>${outs.map(o=>`<option value="${o.id}"${M.out&&M.out.id===o.id?' selected':''}>${o.name.replace(/</g,'')}</option>`).join('')}</select>`
-    +`<span>canali</span><input data-chs="${m}" value="${M.ch.join(',')}" inputmode="numeric"><span>canale FX</span><input data-fx="${m}" value="${M.fx}" inputmode="numeric">`}
-  h+='</div><div class="hint">Canali: uno per traccia, da 1 a 16, 0 = traccia non comandata. Sul Tone i CC sono presi dalla tabella di midi.guide: da verificare.</div>';
-  h+=`<div class="sec">IMPOSTAZIONI</div><div class="io"><span>vibrazione</span><button class="tb" id="vib" style="justify-self:start">${VIB?'ACCESA':'SPENTA'}</button><span>battute del pattern</span><select data-plen style="justify-self:start;width:auto">${[0,1,2,4,8,16].map(n=>`<option value="${n}"${n===PLEN?' selected':''}>${n?n+' (mostra la posizione)':'no (mostra la battuta)'}</option>`).join('')}</select></div>`;
-  h+='<div class="sec">COPIA LE SCENE (telefono ⇄ Mac)</div><div style="display:flex;flex-wrap:wrap;gap:6px"><button class="tb" id="exF">SALVA FILE</button><button class="tb" id="imF">APRI FILE</button><button class="tb" id="exC">COPIA CODICE</button><button class="tb" id="imC">INCOLLA CODICE</button><input type="file" id="imFile" accept=".json,application/json" hidden></div><div class="hint">Il file o il codice contengono scene, nomi, impostazioni dei pad e canali. Il codice si può mandare in chat a te stesso e incollare sull\'altro dispositivo.</div><div class="sec"><button class="tb" id="rst">SCENE INIZIALI</button></div>';
-  B.innerHTML=h}
-function tile(id,sc){const d=LIB[id],inS=sc>=0;return `<div class="et${inS?'':' add'}" data-id="${id}"${inS?' data-in="'+sc+'"':''} style="--c:${effCol(d)}">${mqH(id)}${d.k?'◔ ':''}${d.bn||d.name}<small>${d.mt||(FAMS.find(x=>x[0]===d.fam)||['',d.both?'COMUNE':MC[d.m].name])[1].split(' · ')[0]}</small>${inS?'<button class="rm" data-rm="'+id+'" data-rs="'+sc+'">✕</button>':''}</div>`}
+  const B=$('mBody'),fo=document.activeElement&&document.activeElement.id==='fq',st=B.scrollTop;
+  document.querySelectorAll('#mTabs [data-mt]').forEach(b=>b.classList.toggle('on',b.dataset.mt===MT));
+  let h='';
+  if(MT==='s'){
+    let sc=(CF&&LIB[CF]?cfgPanel(CF):'')+'<div class="scs">'+[0,1,2].map(i=>`<div class="${i===ET?'on':''}" data-sh="${i}">SCENA ${i+1}<small>${SN[i]?SN[i]+' · ':''}${SCN[i].length}/${MAXS}</small></div>`).join('')+'</div>';
+    sc+=`<div class="ets sc" data-sc="${ET}">`+SCN[ET].map(id=>tile(id,ET)).join('')+(SCN[ET].length?'':'<div class="hint" style="grid-column:1/-1">Scena vuota: tocca un effetto della banca.</div>')+'</div>';
+    sc+=`<div class="snm">NOME <input data-sn="${ET}" value="${(SN[ET]||'').replace(/"/g,'')}" maxlength="10" placeholder="scena ${ET+1}"> <span>tocca un effetto per tracce e durata · trascinalo per spostarlo, anche sopra un'altra scena</span></div>`;
+    const ids=Object.keys(LIB),n=ids.length;
+    let bk=`<div class="bk"><span>BANCA · TOCCA PER AGGIUNGERE ALLA SCENA ${ET+1}${SCN[ET].length>=MAXS?' (PIENA: TRASCINA SOPRA UN EFFETTO PER SCAMBIARE)':''}</span><span>${n} EFFETTI</span></div>`;
+    bk+=`<input id="fq" type="search" placeholder="cerca effetto…" value="${FQ.replace(/"/g,'')}" autocomplete="off">`;
+    bk+='<div class="chips">'+[['','TUTTI','#fff'],['all','COMUNI',TFXCOL],['tk','TAKT','var(--tk)'],['tn','TONE','var(--tn)'],['voc','VOCE','#c9a0ff']].map(([k,l,c])=>`<button data-ff="${k}" class="${FF===k?'on':''}" style="--c:${c}">${l}</button>`).join('')+'</div>';
+    bk+='<div id="bkL">'+bankList()+'</div>';
+    h=`<div class="cols2"><div>${sc}</div><div>${bk}</div></div>`}
+  if(MT==='m'){const outs=midi?[...midi.outputs.values()]:[];
+    const mc=m=>{const M=MC[m],ok=M.out&&M.inp;return `<div class="mc" style="--c:${M.col}"><h4>DIGI${M.name}<small class="${ok?'ok':''}">${ok?'● COLLEGATO':M.out?'● MANDO MA NON RICEVO':'○ NON VISTO'}</small></h4>
+      <div class="r"><span>porta</span><select data-port="${m}"><option value="">nessuna</option>${outs.map(o=>`<option value="${o.id}"${M.out&&M.out.id===o.id?' selected':''}>${o.name.replace(/</g,'')}</option>`).join('')}</select></div>
+      <div class="r"><span>canali</span></div><div class="chg">${M.ch.map((c,i)=>`<label class="${c?'':'off'}">T${i+1}<select data-chi="${m}:${i}">${Array.from({length:17},(_,v)=>`<option value="${v}"${v===c?' selected':''}>${v||'–'}</option>`).join('')}</select></label>`).join('')}</div>
+      <div class="r"><span>canale FX</span><select data-fx="${m}" style="flex:0 0 70px">${Array.from({length:17},(_,v)=>`<option value="${v}"${v===M.fx?' selected':''}>${v||'–'}</option>`).join('')}</select></div></div>`};
+    h=`<div class="cols2"><div>${mc('tk')}</div><div>${mc('tn')}</div></div><button class="tb" id="vfB" style="height:36px;margin-top:4px">VERIFICA PRIMA DEL LIVE</button><div class="hint">Tocca un canale per cambiarlo (– = traccia non comandata). Sul Tone i CC sono presi dalla tabella di midi.guide: da verificare.</div>`}
+  if(MT==='a'){
+    h=`<div class="sec">TELEFONO</div><div class="al"><span>vibrazione</span><button class="tb" id="vib">${VIB?'ACCESA':'SPENTA'}</button><span>schermo</span><button class="tb" id="fs">SCHERMO INTERO</button>
+      <span>battute del pattern</span><select data-plen>${[0,1,2,4,8,16].map(n=>`<option value="${n}"${n===PLEN?' selected':''}>${n?n+' (mostra la posizione)':'no (mostra la battuta)'}</option>`).join('')}</select></div>
+      <div class="sec">SCENE (telefono ⇄ Mac)</div><div style="display:flex;flex-wrap:wrap;gap:6px"><button class="tb" id="exF">SALVA FILE</button><button class="tb" id="imF">APRI FILE</button><button class="tb" id="rst" style="color:var(--dim)">SCENE INIZIALI</button><input type="file" id="imFile" accept=".json,application/json" hidden></div>
+      <div class="hint">Il file contiene scene, nomi, impostazioni degli effetti e canali. DigiPhone ${VER}</div>`}
+  B.innerHTML=h;B.scrollTop=st;
+  if(fo){const f=$('fq');if(f){f.focus();const L=f.value.length;try{f.setSelectionRange(L,L)}catch(e){}}}}
+function tile(id,sc){const d=LIB[id],inS=sc>=0,w=SCN.findIndex(a=>a.includes(id)),used=!inS&&SCN[ET].includes(id);
+  return `<div class="et${inS?'':' add'}${used?' used':''}" data-id="${id}"${inS?' data-in="'+sc+'"':''} style="--c:${effCol(d)}">${mqH(id)}${!inS&&!used&&w>=0?`<span class="in">S${w+1}</span>`:''}${d.k?'◔ ':''}${d.bn||d.name}${d.fam==='ton'&&d.mt?`<small>${d.mt}</small>`:''}${inS?'<button class="rm" data-rm="'+id+'" data-rs="'+sc+'">✕</button>':''}</div>`}
 const inAny=id=>SCN.some(a=>a.includes(id));
 function saveScn(){store.set('padScenes',SCN);scnUI()}
 $('mB').onclick=()=>{if(MX.open)mixClose();mOpen()};$('bts').addEventListener('pointerdown',ev=>{ev.preventDefault();keepAwake();SNAP?btsBack():btsSave()});$('mX').onclick=mClose;
-$('edB').onclick=()=>{if(ED){mClose();return}ED=true;ET=scene;CF=null;mRender()};
-$('mBody').addEventListener('click',e=>{
+$('mTabs').onclick=e=>{const b=e.target.closest('[data-mt]');if(!b)return;MT=b.dataset.mt;store.set('padMTab',MT);CF=null;$('mBody').scrollTop=0;mRender()};
+$('mBody').addEventListener('input',e=>{if(e.target.id==='fq'){FQ=e.target.value;const L=$('bkL');if(L)L.innerHTML=bankList()}});$('mBody').addEventListener('click',e=>{
   const pc=e.target.closest('.pc');if(pc&&!ED){goPage(+pc.dataset.pg);return}
   if(e.target.matches('input'))return;
   const tb=e.target.closest('[data-cmk],[data-ctk],[data-ctn],[data-cq],[data-cb],[data-cr],[data-cd]');if(tb&&CF&&(LIB[CF].tfx||LIB[CF].mx)){const D=tb.dataset;
@@ -1356,13 +1392,17 @@ $('mBody').addEventListener('click',e=>{
   const ct=e.target.closest('[data-ct]');if(ct&&CF){const i=+ct.dataset.ct,c=cfgOf(CF);setCfg(CF,'ts',c.ts.includes(i)?c.ts.filter(x=>x!==i):[...c.ts,i].sort((a,b)=>a-b));mRender();renderPads();return}
   if(e.target.id==='cfX'){CF=null;mRender();return}
   if(e.target.id==='cfR'){delete PCFG[CF];store.set('padCfg',PCFG);stopPad(PST[CF]);if(LIB[CF].tfx)toMac(7,JSON.stringify({id:CF,cfg:{}}));mRender();renderPads();return}
+  const ff=e.target.closest('[data-ff]');if(ff){FF=ff.dataset.ff;mRender();return}
+  const fm=e.target.closest('[data-fam]');if(fm){const f=fm.dataset.fam;if(FCL[f])delete FCL[f];else FCL[f]=1;store.set('padFamClosed',FCL);mRender();return}
+  if(e.target.id==='fs'){const d=document;if(d.fullscreenElement)d.exitFullscreen();else d.documentElement.requestFullscreen&&d.documentElement.requestFullscreen().catch(()=>{});return}
+  if(e.target.id==='vfB'){verify();$('vp').hidden=false;return}
   if(e.target.id==='vib'){VIB=!VIB;store.set('padVib',VIB);buzz(20);mRender();return}
   if(e.target.id==='exF'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(exportData(),null,1)],{type:'application/json'}));a.download='digiphone-scene.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);return}
   if(e.target.id==='imF'){$('imFile').click();return}
   if(e.target.id==='exC'){const t='DGP1:'+b64e(JSON.stringify(exportData()));(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>say('Codice copiato: incollalo sull\'altro dispositivo'),()=>prompt('Copia questo codice',t));return}
   if(e.target.id==='imC'){const t=prompt('Incolla il codice DigiPhone');if(!t)return;try{importData(JSON.parse(b64d(t.trim().replace(/^DGP1:/,''))))}catch(x){say('Codice non valido',1)}return}
   const st=e.target.closest('.sc .et');if(st&&!e.target.closest('.rm')){if(DRAGGED){DRAGGED=false;return}CF=st.dataset.id;mRender();$('mBody').scrollTop=0;return}
-  const sh=e.target.closest('[data-sh]');if(sh){ET=+sh.dataset.sh;mRender();return}
+  const sh=e.target.closest('[data-sh]');if(sh){ET=+sh.dataset.sh;CF=null;mRender();return}
   const rm=e.target.closest('[data-rm]');if(rm){const id=rm.dataset.rm,i=+rm.dataset.rs;SCN[i]=SCN[i].filter(x=>x!==id);if(!inAny(id))stopPad(PST[id]);saveScn();mRender();return}
   const ad=e.target.closest('.et.add');if(ad&&DRAGGED){DRAGGED=false;return}if(ad){if(SCN[ET].length<MAXS){SCN[ET].push(ad.dataset.id);saveScn()}mRender();return}
   if(e.target.id==='rst'){SCN=DEFSCN.map(a=>a.slice());Object.keys(PST).forEach(id=>{if(!inAny(id))stopPad(PST[id])});saveScn();mRender()}});
@@ -1370,7 +1410,8 @@ $('mBody').addEventListener('input',e=>{const t=e.target;if(t.dataset.cf==='lo'|
 $('mBody').addEventListener('change',e=>{const t=e.target;
   if(t.dataset.cf&&CF){const k=t.dataset.cf;setCfg(CF,k,k==='inv'?t.value==='1':+t.value);mRender();renderPads();return}
   if(t.dataset.plen!=null){PLEN=+t.value;store.set('padPatLen',PLEN);beatUI(tickN);return}
-  if(t.dataset.sn!=null){SN[+t.dataset.sn]=t.value.trim().slice(0,10);store.set('padSceneNames',SN);scnUI();return}
+  if(t.dataset.sn!=null){SN[+t.dataset.sn]=t.value.trim().slice(0,10);store.set('padSceneNames',SN);scnUI();mRender();return}
+  if(t.dataset.chi){const [m,i]=t.dataset.chi.split(':');MC[m].ch[+i]=clamp(+t.value||0,0,16);store.set(m==='tk'?'ch':'padChTn',MC[m].ch);trkUI();mRender();return}
   if(t.id==='imFile'){const f=t.files[0];if(!f)return;f.text().then(x=>{try{importData(JSON.parse(x))}catch(err){say('File non valido',1)}});t.value='';return}
   if(t.dataset.port){store.set('padOut_'+t.dataset.port,t.value||'none');pickPorts();return}
   if(t.dataset.chs){const m=t.dataset.chs,a=t.value.split(/[ ,;]+/).map(Number).filter(n=>Number.isFinite(n)).map(n=>clamp(Math.round(n),0,16)).slice(0,16);while(a.length<16)a.push(0);
@@ -1381,7 +1422,9 @@ $('mBody').addEventListener('pointerdown',e=>{if(!ED)return;const t=e.target.clo
 function dragStart(e){const t=DRP.t;DRP=null;const r=t.getBoundingClientRect(),g=t.cloneNode(true);g.classList.add('ghost');g.style.cssText+=`;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;document.body.appendChild(g);
   DR={id:t.dataset.id,sc:t.dataset.in!=null?+t.dataset.in:-1,g,ox:e.clientX-r.left,oy:e.clientY-r.top,pid:e.pointerId};t.classList.add('drag');DRAGGED=true}
 window.addEventListener('pointermove',e=>{if(DRP&&e.pointerId===DRP.pid&&Math.hypot(e.clientX-DRP.x,e.clientY-DRP.y)>8)dragStart(e);if(!DR||e.pointerId!==DR.pid)return;DR.g.style.left=(e.clientX-DR.ox)+'px';DR.g.style.top=(e.clientY-DR.oy)+'px';
-  const u=document.elementFromPoint(e.clientX,e.clientY);if(!u)return;const o=u.closest('.sc .et'),box=u.closest('.sc');if(!box)return;
+  const u=document.elementFromPoint(e.clientX,e.clientY);if(!u)return;
+  const tab=u.closest('.scs [data-sh]');if(tab&&+tab.dataset.sh!==ET){ET=+tab.dataset.sh;mRender();return}// v54: passa sopra un'altra scena per aprirla e lasciarci l'effetto
+  const o=u.closest('.sc .et'),box=u.closest('.sc');if(!box)return;
   const ts=+box.dataset.sc;if(o&&o.dataset.id===DR.id&&ts===DR.sc)return;if(!o&&ts===DR.sc)return;
   if(ts!==DR.sc&&SCN[ts].includes(DR.id))return;
   if(ts!==DR.sc&&SCN[ts].length>=MAXS){if(!o)return;const oid=o.dataset.id,j=SCN[ts].indexOf(oid);if(j<0)return;
@@ -1396,7 +1439,6 @@ window.addEventListener('pointerup',drEnd);window.addEventListener('pointercance
 
 function panicAll(){HARD=true;try{Object.values(PST).forEach(stopPad)}finally{HARD=false}Object.keys(OWN).forEach(k=>{const o=OWN[k];if(!o.guess)ccForce(o.m,o.ch,o.c,o.base);delete OWN[k]});/* v50: mai scrivere un valore inventato */
   for(const m in MC)MC[m].ch.forEach(c=>{if(c){noteOff(m,c,NOTE);send(m,[0xB0|(c-1),123,0]);if(m==='tn')bend(m,c,8192)}});say('Tutto riportato ai valori di partenza')}
-$('fs').onclick=()=>{const d=document;if(d.fullscreenElement)d.exitFullscreen();else d.documentElement.requestFullscreen&&d.documentElement.requestFullscreen().catch(()=>{})};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)panicAll();else keepAwake()});
 
 /* ---------- mixer: 32 strisce, volume trascinando, led = mute, tieni = solo, prep mute a tempo ---------- */
@@ -1501,7 +1543,7 @@ function verify(){const h=[],ck=clockOn();
   const lvOk=performance.now()-MX.mt<1500;h.push(vRow(lvOk?1:2,'LIVELLI E LAMPI DAL MAC',lvOk?'arrivano da Digivibe: barre e lampi attivi':'non arrivano: servono Digivibe aperto sul Mac, telefono in modalità USB MIDI e il ponte audio acceso'));
   h.push(vRow(2,'CONTROLLER','si vedrà col collegamento a Digivibe'));
   $('vpB').innerHTML=h.join('')}
-$('vfB').onclick=()=>{verify();$('vp').hidden=false};$('vpR').onclick=verify;$('vpX').onclick=()=>$('vp').hidden=true;
+$('vpR').onclick=verify;$('vpX').onclick=()=>$('vp').hidden=true;
 
 /* ---------- aggiornamenti: l'app installata tiene la copia vecchia, quindi controlla da sola se online c'è una versione nuova ---------- */
 let NEWV=null;
