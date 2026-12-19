@@ -8,3 +8,6 @@ echo "ponte compilato: $(pwd)/ponte"
 clang -O2 -Wall -arch arm64 -arch x86_64 -mmacosx-version-min=11.0 \
   -framework CoreAudio -framework CoreFoundation vocoder.c -o vocoder
 echo "vocoder compilato: $(pwd)/vocoder"
+clang -O2 -Wall -arch arm64 -arch x86_64 -mmacosx-version-min=11.0 \
+  -framework CoreAudio -framework CoreFoundation effetti.c -o effetti
+echo "effetti compilati: $(pwd)/effetti"

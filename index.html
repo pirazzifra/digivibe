@@ -334,6 +334,35 @@ body.vmx #pages{display:none}
 #chs input{width:100%}
 .hint{color:var(--dim);font-size:11px;line-height:1.6}
 #hd .grp{display:flex;gap:16px;align-items:center;border:1px solid #2b2b2b;border-radius:3px;padding:3px 12px}#hd .sep{color:#444}#hd .lb+.dot{margin-left:8px}
+/* effetti del Mac (19/12): delay e riverberi sull'audio di Overbridge. Colore della famiglia: magenta (proposto) */
+#xmP .popIn{width:min(1460px,98vw);height:92vh;max-height:96vh;--xm:#ff4fd8;gap:10px}#xmP .popIn>*{flex:0 0 auto}#xmP #xmBody{flex:1 1 auto}
+#xmP .xb{background:#141414;border:1.5px solid #3a3a3a;color:#e8e8e8;padding:6px 10px;font-size:10px;cursor:pointer;font-family:'Silkscreen',monospace}
+#xmP .xb.on{background:var(--xm);border-color:var(--xm);color:#000}#xmP .xb:disabled{opacity:.4;cursor:default}
+#xmP .xr{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#xmP .lb{font-size:10px;color:#a8a8a8}#xmSt{font-family:'VT323';font-size:19px;color:#bdbdbd}#xmSt.err{color:#ff6b6b}
+#xmGiro{font-family:'VT323';font-size:19px;color:#e8e8e8}
+#xmBody{display:grid;grid-template-columns:200px 1fr 330px;gap:16px;min-height:0;flex:1}
+#xmSlots{display:flex;flex-direction:column;gap:5px;overflow:auto}
+#xmSlots button{display:grid;grid-template-columns:28px 1fr;grid-template-rows:auto auto;text-align:left;background:#111;border:1.5px solid #333;color:#ddd;padding:6px 8px;cursor:pointer;font-family:'Silkscreen',monospace;font-size:10px;gap:2px 6px}
+#xmSlots button b{grid-row:1/3;font-weight:normal;font-size:15px;color:var(--xm)}#xmSlots button span{font-family:'VT323';font-size:18px;color:#f2f2f2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#xmSlots button i{display:block;height:4px;background:#222;position:relative}#xmSlots button i u{position:absolute;left:0;top:0;bottom:0;background:var(--xm);width:0}
+#xmSlots button.cur{border-color:var(--xm);background:#1d0b19}#xmSlots h5{margin:6px 0 0;font-weight:normal;font-size:10px;color:#888}
+#xmEd{overflow:auto;display:flex;flex-direction:column;gap:9px;padding-right:4px}
+#xmEd h2{margin:0;font-weight:normal;font-size:15px;display:flex;gap:10px;align-items:baseline}#xmEd h2 s{text-decoration:none;color:var(--xm)}#xmEd h2 small{color:#888;font-size:10px}
+#xmEd canvas{width:100%;height:120px;background:#060606;border:1px solid #222;display:block}
+#xmEd .kn{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 14px}
+#xmEd .sl{display:grid;grid-template-columns:1fr auto;gap:0 6px;font-size:10px;color:#a8a8a8}#xmEd .sl output{font-family:'VT323';font-size:18px;color:#f2f2f2}#xmEd .sl input{grid-column:1/3;width:100%;accent-color:var(--xm)}
+#xmEd .chip{background:#111;border:1.5px solid #3a3a3a;color:#ddd;padding:5px 9px;font-size:10px;cursor:pointer;font-family:'Silkscreen',monospace}#xmEd .chip.cur{border-color:var(--xm);color:var(--xm)}
+#xmEd .chip i{font-style:normal;margin-left:7px;color:#888}#xmEd .chip i:hover{color:#ff6b6b}
+#xmEd form{display:flex;gap:6px}#xmEd form input{flex:1;background:#000;color:#fff;border:1px solid #555;padding:5px;font-family:'VT323';font-size:18px}
+#xmEd h3{margin:4px 0 0;font-weight:normal;font-size:10px;color:#fff}#xmEd .hint{font-family:'VT323';font-size:17px}
+#xmSn{overflow:auto;display:flex;flex-direction:column;gap:8px}
+#xmSn .sg{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}
+#xmSn .sg div{height:58px;background:#111;border:1px solid #2b2b2b;position:relative;cursor:ns-resize;touch-action:none}
+#xmSn .sg div u{position:absolute;left:0;right:0;bottom:0;background:var(--c)}#xmSn .sg div em{position:absolute;left:0;right:0;top:2px;text-align:center;font-style:normal;font-size:9px;color:#ddd;mix-blend-mode:difference}
+#xmSn .sg div b{position:absolute;left:0;right:0;bottom:2px;text-align:center;font-weight:normal;font-family:'VT323';font-size:15px;color:#fff;mix-blend-mode:difference}
+#xmMk{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;border-top:1px solid #2b2b2b;padding-top:8px}
+#xmMk .note{grid-column:1/3;font-family:'VT323';font-size:17px;color:#9a9a9a;line-height:1.1}
 </style>
 </head>
 <body>
@@ -409,6 +438,16 @@ body.vmx #pages{display:none}
  <div class="pop" id="slP"><div class="slw"><div class="slh"><b>STATI LIVE</b><span>fotografie dei valori di Takt e Tone · un clic e la macchina torna così</span><button id="slX">✕</button></div>
   <div class="slb"><button id="slNew" class="big1">● SALVA STATO ORA</button><button id="slBack">↶ TORNA ALLO STATO DI PRIMA</button></div>
   <div id="slList"></div><div class="hint">Gli stati finiscono anche nel set (FILE › SALVA SET). Non toccano campioni né pattern: solo i valori dei parametri.</div></div></div>
+ <div id="xmP" class="pop"><div class="popIn">
+  <div class="xr"><span style="width:12px;height:12px;background:var(--xm);display:inline-block"></span><b style="font-weight:normal;font-size:16px;white-space:nowrap">EFFETTI DEL MAC</b><button id="xmOn" class="xb">SPENTO</button>
+   <span class="hint">delay e riverberi fatti dal Mac sull'audio vero di Takt e Tone (Overbridge), il ritorno torna nelle cuffie del Takt</span>
+   <span style="margin-left:auto" class="xr"><button id="xmClean" class="xb" title="Senti solo l'asciutto (P)">PULITO</button><button id="xmRst" class="xb" title="Ferma code e ripetizioni e rifà i motori da zero (Esc)">⟲ SVUOTA CODE</button><button id="xmX" class="xb">FINE</button></span></div>
+  <div id="xmSt">spento</div>
+  <div class="xr"><span class="lb">IL RITORNO ESCE DA</span><button class="xb" data-xo="tk">USB DEL TAKT</button><button class="xb" data-xo="mac">CASSE DEL MAC</button><button class="xb" data-xo="tn">USB DEL TONE</button>
+   <span class="lb" style="margin-left:14px">VOLUME</span><input type="range" id="xmVol" min="0" max="150" style="width:140px;accent-color:var(--xm)"><b id="xmVolV" style="font-weight:normal;font-family:'VT323';font-size:19px;width:44px"></b>
+   <button id="xmGiroB" class="xb" style="margin-left:14px" title="Ferma la macchina e tieni le cuffie: un clic su ogni uscita USB del Takt, per trovare quella giusta e misurare il ritardo">PROVA DEL GIRO</button><span id="xmGiro"></span></div>
+  <div id="xmBody"><div id="xmSlots"></div><div id="xmEd"></div><div id="xmSn"></div></div>
+ </div></div>
  <div id="hd">
   <span id="logo">DIGI MAC</span>
   <span class="grp"><span><span class="lb">DIGITAKT 2</span><i class="dot" id="mDot"></i><span id="mName"></span></span><span><span class="lb">DIGITONE 2</span><i class="dot" id="mDot2"></i></span><span class="sep">|</span><span title="Controller (DualSense)"><span class="lb" id="padName">CONTROLLER</span><i class="dot" id="pDot"></i></span></span>
@@ -821,7 +860,7 @@ let telBT=0;const toTel=b=>{if(telOut)try{telOut.send(b);if(b[0]<0xA0&&performan
 /* Tone → telefono: stesso involucro. Sulla porta del telefono i canali di Takt e Tone si sovrappongono, così il Tone viaggia dentro un SysEx privato (0x7D = uso libero) */
 /* manopole del Tone: come per il Takt, la griglia passa al Tone, salta alla pagina del parametro e segue la traccia */
 function toneKnob(ch,cc,v){const t=TN_CH.indexOf(ch),vc=TN_R2V[cc];if(t<0||vc==null)return;lnKnob('tn',t,cc,v);
-  (S.vcTn[ch]||(S.vcTn[ch]={}))[vc]=v;if(CC2CELL_TN[vc])S.page=CC2CELL_TN[vc][0];spFollow('tn',vc);spMoved('tn',t,vc,v);
+  (S.vcTn[ch]||(S.vcTn[ch]={}))[vc]=v;xmKnob('tn',t,vc,v);if(CC2CELL_TN[vc])S.page=CC2CELL_TN[vc][0];spFollow('tn',vc);spMoved('tn',t,vc,v);
   if(HANDM!=='tn'||TN.hand!==t){setHandTn(t);ok('TRACCIA DAL TONE: T'+(t+1));const k=keyTn[t];if(k&&k.animate)k.animate([{outline:'4px solid #fff',outlineOffset:'3px',filter:'brightness(1.6)'},{outline:'4px solid rgba(255,255,255,0)',outlineOffset:'3px',filter:'brightness(1)'}],{duration:1100,easing:'ease-out'})}
   renderGrid();if(CC2CELL_TN[vc])flashCell(vc,t)}
 function onTone(e){const d=e.data,st=d[0];if((st&0xF0)===0xC0)pcPattern('tn',d[1]);if((st&0xF0)===0xB0&&d[1]!==94&&d[1]!==110)toneKnob((st&15)+1,d[1],d[2]);if((st&0xF0)===0xB0&&(d[1]===94||d[1]===110)&&!(TN.solo>=0||performance.now()-SOLOT<600)){const t=TN_CH.indexOf((st&15)+1);if(t>=0){if(d[1]===94){TN.pmode=false;TN.gm[t]=d[2]>0}else{TN.pmode=true;TN.pm[t]=d[2]>0}renderKeysTn()}}if(st>=0xF0||!telOut)return;try{telOut.send([0xF0,0x7D,0x01,st&0x7F,...Array.from(d).slice(1),0xF7])}catch(x){}}
@@ -941,7 +980,7 @@ function onMidi(e){
   if(cc!==6&&cc!==38){unwarn('ch');unwarn('nrpn')}
   if(cc===94){if(performance.now()-SOLOT<500)return;setPMODE(false);ts.forEach(t=>S.gm[t]=v>0);renderKeys();return}
   if(cc===110){setPMODE(true);ts.forEach(t=>S.pm[t]=v>0);renderKeys();return}
-  const t=ts[0];setV(ch,cc,v);if(WARN.unk)unwarn('unk');if(cc!==6&&cc!==38)lnKnob('tk',t,cc,v);
+  const t=ts[0];setV(ch,cc,v);xmKnob('tk',t,cc,v);if(WARN.unk)unwarn('unk');if(cc!==6&&cc!==38)lnKnob('tk',t,cc,v);
   /* il Takt non manda nulla quando premi TRK+numero: la traccia attiva la capisce dalla prima manopola che giri */
   if(CC2CELL[cc])S.page=CC2CELL[cc][0];spFollow('tk',cc);if(cc!==6&&cc!==38)spMoved('tk',t,cc,v);
   if((S.hand!==t||HANDM!=='tk')&&cc!==6&&cc!==38){setHand(t);ok('TRACCIA DAL TAKT: T'+(t+1));const k=keyEls[t];if(k&&k.animate)k.animate([{outline:'4px solid #fff',outlineOffset:'3px',filter:'brightness(1.6)'},{outline:'4px solid rgba(255,255,255,0)',outlineOffset:'3px',filter:'brightness(1)'}],{duration:1100,easing:'ease-out'})}else renderGrid();
@@ -1126,7 +1165,7 @@ function bridgeConnect(){
   $('bDot').className='dot wait';$('bName').textContent='';
   try{ws=new WebSocket(S.bUrl)}catch(e){bridgeRetry();return}
   ws.onopen=()=>{$('bDot').className='dot ok';$('bName').textContent='';try{if(VC.on)vcStart()}catch(e){}};
-  ws.onmessage=e=>{const sd=String(e.data);if(sd.startsWith('{"type":"v')){onVoc(sd);return}if(sd.startsWith('{"m":"tn"')){onToneBridge(e.data);return}W.bmsg=performance.now();onBridge(e.data)};
+  ws.onmessage=e=>{const sd=String(e.data);if(sd.startsWith('{"type":"v')){onVoc(sd);return}if(sd.startsWith('{"type":"x')){onXm(sd);return}if(sd.startsWith('{"m":"tn"')){onToneBridge(e.data);return}W.bmsg=performance.now();onBridge(e.data)};
   ws.onclose=()=>bridgeRetry();ws.onerror=()=>{};
 }
 /* ponte collegato ma zitto da più di 3 s: lo dico (di solito Overbridge o la scheda audio del Takt si sono scollegati: riavvia il ponte) */
@@ -1455,7 +1494,7 @@ let CTLK='';function lnSendCtl(force){const out=[];for(const k in LN.map){const 
     out.push([x.g,String(n).slice(0,24),ms==='both'?'both':ms,w,on,id])})}
   const key=JSON.stringify(out);if(!force&&key===CTLK)return;CTLK=key;telJson(14,out)}
 setInterval(()=>{try{lnSendCtl(false)}catch(e){}},300);
-function parName(m,cc,t){if(m==='tk'){const c=CC2CELL[cc];if(!c)return 'CC '+cc;const p=c[0],i=c[1];const ml=S.mc[t]&&MLAB[S.mc[t].m];return p+' · '+(p==='SRC'&&i>=4&&i<=6&&ml?ml[i-4]:PAGES[p][i][0])}
+function parName(m,cc,t){if(cc>=1001){const b=cc-1001;return 'MAC · '+xLab(b)+' '+xSlot(b).n}if(m==='tk'){const c=CC2CELL[cc];if(!c)return 'CC '+cc;const p=c[0],i=c[1];const ml=S.mc[t]&&MLAB[S.mc[t].m];return p+' · '+(p==='SRC'&&i>=4&&i<=6&&ml?ml[i-4]:PAGES[p][i][0])}
   const vc=TN_R2V[cc],c=vc!=null&&CC2CELL_TN[vc];if(!c)return 'CC '+cc;const p=c[0],i=c[1];return p+' · '+(p==='SRC'&&TLAB[TN.mc[t]]?TLAB[TN.mc[t]][i]:PAGES_TN[p][i][0])}
 const lnDefPar=(m,tr,cc)=>({t:'par',m,tr,cc,trm:'one',tsel:[],lo:0,hi:127,inv:false,pr:'end',rl:'start',rv:64,ag:'none',rise:120,cv:'lin',an:'lin'});
 const lnDefFx=(id,m)=>({t:'fx',id,m,md:'hold',ts:'sc',lo:0,hi:127,ax:'sc',ay:'sc',sc:0,an:'lin'});
@@ -1730,7 +1769,143 @@ function lnDropInit(){const b=$('lnBank'),v=$('lnSvg');let drag=null,hi=null;
     else if(drag.dj){lnAdd(lnDefDj(drag.dj));ok('IMPARATO: '+x.g+' + FILTRO DJ')}drag=null})}
 function lnSelect(k){if(!k)return;if(lnKey(k)||LNFIX[k])LN.sel=k;else{const ks=keysOf(k);if(!ks.length)return;LN.sel=ks.includes(LN.sel)?LN.sel:ks[0]}LN.li=0;LN.pick=null;LN.arm=!LNFIX[LN.sel]&&!lnLinks(LN.sel).length;lnRender()}
 function lnOpen(){$('lnP').classList.add('on');telGp([9]);lnSelect(LN.sel)}
-function lnInit(){lnDropInit();fxInit();vcInit();
+/* ---- EFFETTI DEL MAC (19/12): delay e riverberi del LABORATORIO, fatti dal programma "effetti" accanto al ponte.
+   4 delay (D1-D4) e 4 riverberi (R1-R4); ogni traccia di Takt e Tone manda a ognuno (scheda MAC nelle colonne, o qui a destra).
+   Le manopole DEL e REV della macchina possono mandare al delay/riverbero del Mac invece che al loro. ---- */
+const XDIV=[['1/16',.25],['1/16 punt.',.375],['1/8 terz.',1/3],['1/8',.5],['1/8 punt.',.75],['1/4 terz.',2/3],['1/4',1],['1/4 punt.',1.5],['1/2',2]];
+const XKINDS=['SALA','STANZA','PIASTRA','MOLLA','METALLO'];
+const xhpD=v=>20*Math.pow(100,v/100),xlpD=v=>500*Math.pow(36,v/100),xdurR=v=>.2*Math.pow(60,v/100);
+const xhz=f=>f>=1000?(f/1000).toFixed(f>=10000?0:1)+'k':Math.round(f)+'';
+const xBeat=()=>60/((CK.bpm>20?CK.bpm:S.lastBpm>20?S.lastBpm:120));
+const XKD=[['t','TEMPO',0,8,v=>XDIV[v][0]+' · '+Math.round(XDIV[v][1]*xBeat()*1000)+' ms'],['fb','RIPETIZIONI',0,100,v=>v+'%'],['pp','PING-PONG',0,100,v=>v?v+'%':'mono'],
+ ['dirt','SPORCO',0,100,v=>v||'pulito'],['wow','OSCILLA',0,100,v=>v||'fermo'],['hp','TAGLIA BASSI',0,100,v=>xhz(xhpD(v))+' Hz'],['lp','TAGLIA ALTI',0,100,v=>v>=100?'aperto':xhz(xlpD(v))+' Hz'],
+ ['rv','NEL RIVERBERO (STESSO NUMERO)',0,100,v=>v+'%'],['ret','RITORNO',0,100,v=>v+'%']];
+const XKR=[['size','GRANDEZZA',0,100,v=>v<25?'stanzetta':v<55?'stanza':v<80?'sala':'cattedrale'],['dur','DURATA',0,100,v=>{const s=xdurR(v);return s<1?Math.round(s*1000)+' ms':s.toFixed(1)+' s'}],
+ ['pre','PRE-DELAY',0,100,v=>Math.round(v*2.5)+' ms'],['tone','COLORE',0,100,v=>v<35?'scuro':v<65?'naturale':'chiaro'],['width','LARGHEZZA',0,100,v=>v?v+'%':'mono'],
+ ['gate','CANCELLO',0,100,v=>v?Math.round(60+v*5.4)+' ms':'spento'],['hp','TAGLIA BASSI',0,100,v=>xhz(xhpD(v))+' Hz'],['ret','RITORNO',0,100,v=>v+'%']];
+const XFD=[['PING-PONG A TEMPO',{t:4,fb:45,pp:100,dirt:0,wow:0,hp:25,lp:75,rv:0}],['NASTRO CHE SI SPORCA',{t:6,fb:78,pp:0,dirt:65,wow:45,hp:20,lp:42,rv:10}],
+ ['SLAPBACK',{t:0,fb:8,pp:0,dirt:25,wow:10,hp:15,lp:70,rv:0}],['DUB LUNGO',{t:4,fb:92,pp:60,dirt:40,wow:25,hp:45,lp:38,rv:35}],['TERZINE LARGHE',{t:2,fb:55,pp:100,dirt:0,wow:5,hp:35,lp:85,rv:15}]];
+const XFR=[['STANZETTA',{k:1,rev:0,size:20,dur:22,pre:1,tone:55,width:70,gate:0,hp:15}],['SALA',{k:0,rev:0,size:60,dur:55,pre:6,tone:45,width:100,gate:0,hp:20}],
+ ['CATTEDRALE',{k:0,rev:0,size:95,dur:85,pre:12,tone:35,width:100,gate:0,hp:25}],['PIASTRA CHIARA',{k:2,rev:0,size:40,dur:45,pre:4,tone:82,width:90,gate:0,hp:30}],
+ ["GATED '80",{k:2,rev:0,size:75,dur:70,pre:2,tone:62,width:100,gate:40,hp:30}],['AL CONTRARIO',{k:0,rev:1,size:60,dur:50,pre:0,tone:50,width:100,gate:0,hp:30}],
+ ['MOLLA DUB',{k:3,rev:0,size:50,dur:48,pre:0,tone:50,width:60,gate:0,hp:40}],['BIDONE',{k:4,rev:0,size:30,dur:32,pre:0,tone:70,width:50,gate:0,hp:60}]];
+const xz=()=>Array.from({length:16},()=>Array(8).fill(0));
+const XMD={out:{tk:true,mac:false,tn:false},lat:0,pair:-1,vol:100,cur:0,
+  d:[0,1,3,2].map(i=>({n:XFD[i][0],m:0,s:{...XFD[i][1],ret:80}})),r:[1,0,6,2].map(i=>({n:XFR[i][0],m:0,s:{...XFR[i][1],ret:80}})),
+  snd:{tk:xz(),tn:xz()},mk:{tk:{del:-1,rev:-1,mute:true},tn:{del:-1,rev:-1,mute:true}},tnFx:15};
+const XM=Object.assign({},XMD,store.get('xm',{}));XM.on=false;XM.clean=false;
+['tk','tn'].forEach(m=>{if(!Array.isArray(XM.snd[m])||XM.snd[m].length!==16)XM.snd[m]=xz();XM.mk[m]=Object.assign({del:-1,rev:-1,mute:true},XM.mk[m]||{})});
+const XLIB=Object.assign({d:[],r:[]},store.get('xmLib',{}));
+const XS={lv:{d:[0,0,0,0],r:[0,0,0,0],o:0,in:Array(8).fill(0)},bpm:0,giro:null};
+const xSlot=b=>b<4?XM.d[b]:XM.r[b-4],xLab=b=>(b<4?'D':'R')+(b%4+1);
+function xmSave(){const o=Object.assign({},XM);delete o.on;delete o.clean;store.set('xm',o)}
+const xLine={d:i=>{const s=XM.d[i].s;return`d ${i} ${s.t} ${s.fb} ${s.pp} ${s.dirt} ${s.wow} ${s.hp} ${s.lp} ${s.rv} ${s.ret??80}`},
+  r:i=>{const s=XM.r[i].s;return`r ${i} ${s.k} ${s.rev?1:0} ${s.size} ${s.dur} ${s.pre} ${s.tone} ${s.width} ${s.gate} ${s.hp} ${s.ret??80}`},
+  s:(m,t,b)=>`s ${m==='tk'?0:1} ${t} ${b} ${(XM.snd[m][t][b]/127).toFixed(3)}`};
+function xmLines(){const L=[];for(let i=0;i<4;i++){L.push(xLine.d(i));L.push(xLine.r(i))}
+  ['tk','tn'].forEach(m=>{for(let t=0;t<16;t++)for(let b=0;b<8;b++)if(XM.snd[m][t][b])L.push(xLine.s(m,t,b))});
+  L.push('bpm '+(1/xBeat()*60).toFixed(2),'lat '+XM.lat,'vol '+(XM.vol/100).toFixed(3),'clean '+(XM.clean?1:0),'pair '+XM.pair);return L}
+function xmSend(l){if(XM.on)bridgeSend({fxm:'set',l})}
+function xmStart(){if(!XM.on)return;bridgeSend({fxm:'start',args:['--out-tk',XM.out.tk?'1':'0','--out-mac',XM.out.mac?'1':'0','--out-tn',XM.out.tn?'1':'0'],lines:xmLines()});$('xmSt').className='';$('xmSt').textContent='avvio degli effetti del Mac…'}
+/* mandata di una traccia (0-127): dalla scheda MAC, da questa finestra o dalla manopola della macchina */
+function xmSnd(m,t,b,v){v=Math.max(0,Math.min(127,Math.round(v)));if(XM.snd[m][t][b]===v)return;XM.snd[m][t][b]=v;xmSend(xLine.s(m,t,b));clearTimeout(xmSnd.tm);xmSnd.tm=setTimeout(xmSave,400);
+  if($('xmP').classList.contains('on'))xmSnRender()}
+/* le manopole DEL (84) e REV (85) della macchina: se scelto, vanno al delay/riverbero del Mac (Tone: numeri già tradotti come nella griglia) */
+function xmKnob(m,t,cc,v){const k=XM.mk[m];if(cc===84&&k.del>=0)xmSnd(m,t,k.del,v);else if(cc===85&&k.rev>=0)xmSnd(m,t,4+k.rev,v)}
+/* zittisce il delay/riverbero interno della macchina (MIX VOLUME, CC 28 e 92 sul canale FX) e lo rimette a 110 quando si spegne */
+function xmMute(m){const k=XM.mk[m],q=[];if(k.mute){q.push([28,k.del>=0?0:110],[92,k.rev>=0?0:110])}
+  const ch=m==='tk'?S.fxCh:XM.tnFx;q.forEach(([cc,v])=>{if(m==='tk')sendCC(ch,cc,v);else if(toneOut){try{toneOut.send([0xB0|(ch-1),cc,v])}catch(e){}}})}
+/* disegni (come nel laboratorio) */
+function xmIR(r,SR){const dur=xdurR(r.dur),gate=r.gate?(60+r.gate*5.4)/1000:0,pre=Math.round(r.pre*2.5/1000*SR),len=Math.ceil(SR*(gate?gate+.03:Math.min(14,dur*1.15+.05))),kind=XKINDS[r.k];
+ const o=new Float32Array(len+pre),att=.001+r.size/100*.06,c0=.12+.86*r.tone/100,dk=(1-r.tone/100)*4/dur;let seed=1;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/1073741823.5-1};
+ let s=0,s2=0;for(let i=0;i<len;i++){const tt=i/SR,c=Math.min(1,c0*Math.exp(-tt*dk));s+=(rnd()-s)*c;s2+=(s-s2)*Math.min(1,c*1.5);
+  let env=gate?(tt<gate?Math.exp(-tt*.7/gate):Math.max(0,1-(tt-gate)/.012)*Math.exp(-.7)):Math.exp(-6.9*tt/dur);env*=1-Math.exp(-tt/att);o[pre+i]=(kind==='PIASTRA'?s:s2)*env}
+ if(r.rev){const b=o.subarray(pre).slice().reverse();o.fill(0);o.set(b,0)}return o}
+function xmCvs(c){const w=c.clientWidth||600,h=c.clientHeight||120,dp=devicePixelRatio||1;c.width=w*dp;c.height=h*dp;const g=c.getContext('2d');g.scale(dp,dp);g.font='12px Silkscreen';return[g,w,h]}
+function xmDraw(){const b=XM.cur,c=$('xmCv');if(!c)return;const[g,w,h]=xmCvs(c);g.fillStyle='#060606';g.fillRect(0,0,w,h);
+ if(b<4){const D=XM.d[b].s,B=8,px=w/B,mid=h/2,T=XDIV[D.t][1],wv=D.pp/100,fb=Math.min(D.fb,100)/100*.95,lossF=.7+.3*D.lp/100,k=.3+D.dirt/100*4;
+  g.strokeStyle='#222';for(let i=0;i<=B*4;i++){g.globalAlpha=i%4?.35:1;g.beginPath();g.moveTo(i*px/4,8);g.lineTo(i*px/4,h-8);g.stroke()}g.globalAlpha=1;
+  g.fillStyle='#eee';g.fillRect(2,14,5,h-28);let aL=1,aR=1-wv;
+  for(let n=1;n*T<B&&n<80;n++){const oL=Math.tanh(k*aL)/k*lossF,oR=Math.tanh(k*aR)/k*lossF,x=n*T*px,hs=mid-12;g.fillStyle='#ff4fd8';if(oL>.01)g.fillRect(x-2,mid-oL*hs,5,oL*hs);g.fillStyle='#ff9bea';if(oR>.01)g.fillRect(x-2,mid,5,oR*hs);
+   const nL=fb*((1-wv)*oL+wv*oR),nR=wv*oL+fb*(1-wv)*oR;aL=nL;aR=nR;if(aL+aR<.01)break}
+  g.fillStyle='#777';for(let i=1;i<B;i++)g.fillText(i+1+'',i*px+3,h-2)}
+ else{const R=XM.r[b-4].s,SR=8000,L=xmIR(R,SR),len=L.length,sec=len/SR,st=len/w,mid=h/2;let pk=0;for(let i=0;i<len;i+=3)pk=Math.max(pk,Math.abs(L[i]));
+  g.fillStyle='#ff4fd8';for(let x=0;x<w;x++){let m=0;for(let j=Math.floor(x*st);j<Math.floor((x+1)*st);j++)m=Math.max(m,Math.abs(L[j]||0));const v=Math.sqrt(m/(pk||1))*(mid-12);g.fillRect(x,mid-v,1,v*2||1)}
+  const tick=sec>6?2:sec>2.5?1:sec>1?.25:.1;g.fillStyle='#777';for(let t=tick;t<sec;t+=tick){const x=t/sec*w;g.fillRect(x,h-12,1,6);if(x<w-40)g.fillText(t<1?Math.round(t*1000)+'ms':t+'s',x+3,h-2)}}}
+const xEsc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function xmSlotsRender(){$('xmSlots').innerHTML='<h5>DELAY</h5>'+[0,1,2,3].map(b=>`<button data-xs="${b}" class="${XM.cur===b?'cur':''}"><b>${xLab(b)}</b><span>${xEsc(XM.d[b].n)}${XM.d[b].m?' *':''}</span><i><u id="xmL${b}"></u></i></button>`).join('')
+  +'<h5>RIVERBERI</h5>'+[4,5,6,7].map(b=>`<button data-xs="${b}" class="${XM.cur===b?'cur':''}"><b>${xLab(b)}</b><span>${xEsc(XM.r[b-4].n)}${XM.r[b-4].m?' *':''}</span><i><u id="xmL${b}"></u></i></button>`).join('')}
+function xmEdRender(){const b=XM.cur,isD=b<4,sl=xSlot(b),st=sl.s,KK=isD?XKD:XKR,F=isD?XFD:XFR,lib=XLIB[isD?'d':'r'];
+ $('xmEd').innerHTML=`<h2><s>${isD?'DELAY':'RIVERBERO'} ${xLab(b)}</s><span>${xEsc(sl.n)}</span><small>${sl.m?'· modificato':''}</small></h2><canvas id="xmCv"></canvas>
+ <div class="hint">${isD?'Ogni barretta è una ripetizione: sopra a sinistra, sotto a destra. Il tempo segue il BPM del Takt.':'La forma della coda: quanto cresce, quanto dura e come si chiude.'}</div>
+ ${isD?'':`<div class="xr">${XKINDS.map((n,i)=>`<button class="chip${st.k===i?' cur':''}" data-xk="${i}">${n}</button>`).join('')}<button class="chip${st.rev?' cur':''}" data-xk="rev">AL CONTRARIO</button></div>`}
+ <div class="kn">${KK.map(([k,n,mn,mx,f])=>`<div class="sl"><label for="xmK_${k}">${n}</label><output id="xmK_${k}_o">${f(st[k]??80)}</output><input type="range" id="xmK_${k}" data-xk2="${k}" min="${mn}" max="${mx}" value="${st[k]??80}"></div>`).join('')}</div>
+ <h3>SUONI DI FABBRICA</h3><div class="xr">${F.map(([n],i)=>`<button class="chip${sl.n===n&&!sl.m?' cur':''}" data-xf="${i}">${n}</button>`).join('')}</div>
+ <h3>I TUOI</h3><div class="xr">${lib.length?lib.map((p,i)=>`<button class="chip${sl.n===p.n&&!sl.m?' cur':''}" data-xl="${i}">${xEsc(p.n)}<i data-xdel="${i}" title="cancella">✕</i></button>`).join(''):'<span class="hint">I suoni che salvi compaiono qui (anche per gli altri slot dello stesso tipo).</span>'}</div>
+ <form id="xmSave"><input id="xmName" placeholder="nome, per esempio ${isD?'delay strano':'stanza buia'}" maxlength="28" aria-label="nome del suono"><button class="xb">SALVA CON NOME</button></form>
+ <div class="hint">Il suono salvato tiene le manopole, non le mandate delle tracce.</div>`;
+ requestAnimationFrame(xmDraw)}
+function xmSnRender(){const b=XM.cur,el=$('xmSn');if(!el)return;
+ const grid=m=>`<div class="sg">${Array.from({length:16},(_,t)=>{const v=XM.snd[m][t][b];return`<div data-xt="${m}:${t}" style="--c:${m==='tk'?'var(--acc)':'var(--cyan)'}"><u style="height:${(v/127*100).toFixed(1)}%"></u><em>T${t+1}</em><b>${v||''}</b></div>`}).join('')}</div>`;
+ const mk=m=>{const k=XM.mk[m],isD=b<4,cur=isD?k.del:k.rev;return`<span class="lb">${m==='tk'?'TAKT':'TONE'} · ${isD?'DEL':'REV'}</span><div class="xr">
+   <button class="xb${cur===b%4?' on':''}" data-xmk="${m}">${cur===b%4?'MANDA A '+xLab(b)+' ✓':'MANDA A '+xLab(b)}</button><span class="hint">${cur<0?'oggi va al '+(isD?'delay':'riverbero')+' della macchina':cur===b%4?'':'oggi va a '+(isD?'D':'R')+(cur+1)}</span></div>`};
+ el.innerHTML=`<h3 style="margin:0;font-weight:normal;font-size:12px">MANDATE VERSO ${xLab(b)}</h3><div class="hint">Trascina su e giù (o rotella). Le stesse mandate sono nella scheda MAC delle colonne.</div>
+ <span class="lb" style="color:var(--acc)">TAKT · T1-16</span>${grid('tk')}<span class="lb" style="color:var(--cyan)">TONE · T1-16</span>${grid('tn')}
+ <div id="xmMk"><div class="note">LE MANOPOLE DELLA MACCHINA: la manopola ${b<4?'DEL':'REV'} di ogni traccia può mandare qui invece che al ${b<4?'delay':'riverbero'} della macchina.</div>${mk('tk')}${mk('tn')}
+ <span class="lb">ZITTISCI</span><div class="xr"><button class="xb${XM.mk.tk.mute?' on':''}" data-xmute="tk">TAKT</button><button class="xb${XM.mk.tn.mute?' on':''}" data-xmute="tn">TONE</button></div>
+ <div class="note">Acceso: quando una macchina manda al Mac, il suo ${b<4?'delay':'riverbero'} interno va a volume 0 (MIX VOLUME, canale FX ${S.fxCh} sul Takt, <input id="xmTnFx" type="number" min="1" max="16" value="${XM.tnFx}" style="width:42px;background:#000;color:#fff;border:1px solid #555;font-family:'VT323';font-size:16px"> sul Tone) e torna a 110 quando smetti. Dal vivo arrivano i giri di manopola; i valori fissati negli step (p-lock) forse no: da provare.</div></div>`}
+function xmRender(){const q=s=>document.querySelectorAll('#xmP '+s);$('xmOn').textContent=XM.on?'ACCESO':'SPENTO';$('xmOn').classList.toggle('on',XM.on);
+ q('[data-xo]').forEach(b=>b.classList.toggle('on',!!XM.out[b.dataset.xo]));$('xmClean').classList.toggle('on',XM.clean);$('xmVol').value=XM.vol;$('xmVolV').textContent=XM.vol+'%';
+ $('xmGiro').textContent=XS.giro||(XM.lat?`ritardo ${XM.lat} ms tolto a delay e pre-delay · uscita ${XM.pair>=0?(XM.pair*2+1)+'-'+(XM.pair*2+2):'tutte'}`:'non ancora fatta');
+ xmSlotsRender();xmEdRender();xmSnRender()}
+function xmLv(){if(!$('xmP').classList.contains('on'))return;for(let b=0;b<8;b++){const u=$('xmL'+b);if(u){const v=b<4?XS.lv.d[b]:XS.lv.r[b-4];u.style.width=Math.round(Math.min(1,vdb(v||0))*100)+'%'}}}
+function onXm(raw){let m;try{m=JSON.parse(raw)}catch(e){return}const st=$('xmSt');
+ if(m.type==='xlv'){XS.lv=m;return}
+ if(m.type==='xinfo'){st.className='';st.textContent='schede: '+[m.tk?'Takt':'',m.tn?'Tone':''].filter(Boolean).join(' + ')+' · '+m.rate+' Hz · il ritorno esce da: '+[m.outTk?'USB del Takt ('+m.tkch+' canali)':'',m.mac?'casse del Mac ('+m.mac+')':'',m.outTn?'USB del Tone':''].filter(Boolean).join(' + ');return}
+ if(m.type==='xclick'){XS.giro=`prova… uscita ${m.pair*2+1}-${m.pair*2+2}: ${m.ms>=0?'TORNA dopo '+m.ms+' ms':'niente'}`;$('xmGiro').textContent=XS.giro;return}
+ if(m.type==='xclickend'){if(m.pair>=0){XM.pair=m.pair;XM.lat=Math.round(m.ms);xmSave();xmSend('lat '+XM.lat);xmSend('pair '+XM.pair);XS.giro=null;ok('PROVA DEL GIRO: USCITA '+(m.pair*2+1)+'-'+(m.pair*2+2)+', RITARDO '+XM.lat+' MS')}
+   else{XS.giro='il clic non è tornato: controlla sul Takt che l\'audio USB vada al mix (e ferma la macchina durante la prova)';ok('PROVA DEL GIRO: IL CLIC NON TORNA')}$('xmGiroB').disabled=false;xmRender();return}
+ if(m.type==='xstatus'){st.className='err';st.textContent=m.msg;ok('effetti del Mac: '+m.msg)}}
+function xmEdit(b,k,v){const sl=xSlot(b);sl.s[k]=v;if(k!=='ret'&&!sl.m){sl.m=1;xmSlotsRender();const s=document.querySelector('#xmEd h2 small');if(s)s.textContent='· modificato';document.querySelectorAll('#xmEd .chip.cur[data-xf],#xmEd .chip.cur[data-xl]').forEach(c=>c.classList.remove('cur'))}
+ xmSend(b<4?xLine.d(b):xLine.r(b-4));clearTimeout(xmEdit.tm);xmEdit.tm=setTimeout(()=>{xmSave();xmDraw()},120)}
+function xmLoad(b,n,s){const sl=xSlot(b),ret=sl.s.ret??80;sl.n=n;sl.m=0;sl.s={...s,ret};xmSend(b<4?xLine.d(b):xLine.r(b-4));xmSave();xmRender()}
+function xmOpen(){$('xmP').classList.add('on');xmRender()}
+function xmInit(){
+ $('xmX').onclick=()=>$('xmP').classList.remove('on');
+ $('xmOn').onclick=()=>{XM.on=!XM.on;if(XM.on)xmStart();else{bridgeSend({fxm:'stop'});$('xmSt').className='';$('xmSt').textContent='spento'}xmRender();ok(XM.on?'effetti del Mac accesi':'effetti del Mac spenti')};
+ $('xmClean').onclick=()=>{XM.clean=!XM.clean;xmSend('clean '+(XM.clean?1:0));xmRender()};
+ $('xmRst').onclick=()=>{xmSend('reset');ok('CODE SVUOTATE')};
+ $('xmVol').oninput=e=>{XM.vol=+e.target.value;$('xmVolV').textContent=XM.vol+'%';xmSend('vol '+(XM.vol/100).toFixed(3));clearTimeout(xmInit.tm);xmInit.tm=setTimeout(xmSave,300)};
+ $('xmGiroB').onclick=()=>{if(!XM.on){ok('accendi prima gli effetti del Mac');return}if(!XM.out.tk){ok('la prova del giro usa l\'uscita USB del Takt: accendila');return}
+   XS.giro='prova in corso: ferma la macchina e ascolta in cuffia, senti dei clic…';$('xmGiro').textContent=XS.giro;$('xmGiroB').disabled=true;xmSend('click')};
+ $('xmP').addEventListener('click',e=>{const t=e.target,b=t.closest('button'),d=b?b.dataset:{};
+   if(t.dataset.xdel!==undefined){const k=XM.cur<4?'d':'r';XLIB[k].splice(+t.dataset.xdel,1);store.set('xmLib',XLIB);xmEdRender();e.stopPropagation();return}
+   if(!b)return;
+   if(d.xo){XM.out[d.xo]=!XM.out[d.xo];xmSave();xmRender();xmStart()}
+   else if(d.xs!=null){XM.cur=+d.xs;xmSave();xmRender()}
+   else if(d.xk!=null){const sl=xSlot(XM.cur);if(d.xk==='rev')xmEdit(XM.cur,'rev',sl.s.rev?0:1);else xmEdit(XM.cur,'k',+d.xk);xmEdRender()}
+   else if(d.xf!=null){const F=XM.cur<4?XFD:XFR;xmLoad(XM.cur,F[+d.xf][0],F[+d.xf][1])}
+   else if(d.xl!=null){const p=XLIB[XM.cur<4?'d':'r'][+d.xl];if(p)xmLoad(XM.cur,p.n,p.s)}
+   else if(d.xmk){const m=d.xmk,k=XM.mk[m],isD=XM.cur<4,i=XM.cur%4;if(isD)k.del=k.del===i?-1:i;else k.rev=k.rev===i?-1:i;xmSave();xmMute(m);xmSnRender();
+     const v=isD?k.del:k.rev;ok((m==='tk'?'TAKT':'TONE')+' · '+(isD?'DEL':'REV')+' '+(v<0?'TORNA ALLA MACCHINA':'MANDA A '+xLab(XM.cur)))}
+   else if(d.xmute){const k=XM.mk[d.xmute];k.mute=!k.mute;xmSave();if(k.mute)xmMute(d.xmute);else{const ch=d.xmute==='tk'?S.fxCh:XM.tnFx;[[28,110],[92,110]].forEach(([cc,v])=>{if(d.xmute==='tk')sendCC(ch,cc,v);else if(toneOut)try{toneOut.send([0xB0|(ch-1),cc,v])}catch(er){}})}xmSnRender()}});
+ $('xmP').addEventListener('input',e=>{const k=e.target.dataset.xk2;if(k){const v=+e.target.value;xmEdit(XM.cur,k,v);const KK=XM.cur<4?XKD:XKR;$('xmK_'+k+'_o').textContent=KK.find(x=>x[0]===k)[4](v)}
+   else if(e.target.id==='xmTnFx'){XM.tnFx=Math.max(1,Math.min(16,+e.target.value||15));xmSave()}});
+ $('xmP').addEventListener('submit',e=>{e.preventDefault();const n=$('xmName').value.trim().toUpperCase();if(!n){$('xmName').focus();return}const k=XM.cur<4?'d':'r',sl=xSlot(XM.cur),s={...sl.s};delete s.ret;
+   const i=XLIB[k].findIndex(p=>p.n===n);if(i>=0)XLIB[k][i].s=s;else XLIB[k].push({n,s});store.set('xmLib',XLIB);sl.n=n;sl.m=0;xmSave();xmRender();ok('SALVATO: '+n)});
+ /* mandate: trascina su e giù, o rotella */
+ const sn=$('xmSn');let drag=null;
+ sn.addEventListener('pointerdown',e=>{const c=e.target.closest('[data-xt]');if(!c)return;const[m,t]=c.dataset.xt.split(':');drag={m,t:+t,el:c};c.setPointerCapture(e.pointerId);mv(e)});
+ const mv=e=>{if(!drag)return;const r=drag.el.getBoundingClientRect();xmSnd(drag.m,drag.t,XM.cur,(1-(e.clientY-r.top)/r.height)*127)};
+ sn.addEventListener('pointermove',mv);sn.addEventListener('pointerup',()=>{drag=null});sn.addEventListener('pointercancel',()=>{drag=null});
+ sn.addEventListener('wheel',e=>{const c=e.target.closest('[data-xt]');if(!c)return;e.preventDefault();const[m,t]=c.dataset.xt.split(':');xmSnd(m,+t,XM.cur,XM.snd[m][+t][XM.cur]+(e.deltaY<0?4:-4))},{passive:false});
+ addEventListener('keydown',e=>{if(!$('xmP').classList.contains('on'))return;const tg=e.target;if(tg&&/INPUT|SELECT|TEXTAREA/.test(tg.tagName)&&tg.type!=='range')return;
+   if(e.key==='Escape'){e.preventDefault();xmSend('reset');ok('CODE SVUOTATE')}else if((e.key==='p'||e.key==='P')&&!e.metaKey){XM.clean=!XM.clean;xmSend('clean '+(XM.clean?1:0));xmRender()}});
+ /* il BPM del Takt va al motore (il tempo dei delay) */
+ setInterval(()=>{const b=1/xBeat()*60;if(XM.on&&Math.abs(b-XS.bpm)>0.05){XS.bpm=b;xmSend('bpm '+b.toFixed(2));if($('xmP').classList.contains('on')&&XM.cur<4){const o=$('xmK_t_o');if(o)o.textContent=XKD[0][4](XM.d[XM.cur].s.t)}}xmLv()},120);
+ addEventListener('resize',()=>{if($('xmP').classList.contains('on'))xmDraw()});
+}
+function lnInit(){lnDropInit();fxInit();vcInit();xmInit();
   const lg=()=>{$('lnLed').textContent='LUCE '+(LED.on?'●':'○');$('lnLed').style.opacity=LED.on?1:.5};lg();$('lnLed').onclick=()=>{LED.on=!LED.on;store.set('ledOn',LED.on);lg()};
   $('lnB').onclick=lnOpen;$('lnX').onclick=()=>{$('lnP').classList.remove('on');LN.arm=false;LN.pick=null};
   $('lnSvg').addEventListener('click',e=>{const t=e.target.closest('[data-k]');if(t){LN.dir='';lnSelect(t.dataset.k)}});
@@ -1802,8 +1977,8 @@ const SPLIT=true;
 const SP={pg:{tk:store.get('spPgTk','VOCE'),tn:store.get('spPgTn','VOCE')},built:{tk:'',tn:''},strip:{tk:-9,tn:-9},nps:{tk:0,tn:0}};
 const SPP={tk:null,tn:null}; /* pagine del pattern lette dal file (traccia più lunga / 16) */
 const SIDE={tk:{nm:'DIGITAKT',id:'Tk',col:'var(--acc)'},tn:{nm:'DIGITONE',id:'Tn',col:'var(--cyan)'}};
-const SPG=(side,t,cc)=>{const ch=side==='tk'?S.ch[t]:TN_CH[t];if(!ch)return undefined;if(side==='tk')return getV(ch,cc);const o=S.vcTn[ch];return o?o[cc]:undefined};
-function spSet(side,t,cc,v){if(side==='tk'){const ch=S.ch[t];if(!ch)return;setV(ch,cc,v);sendCC(ch,cc,v)}else{const ch=TN_CH[t];if(!ch)return;(S.vcTn[ch]||(S.vcTn[ch]={}))[cc]=v;sendTn(t,TN_V2R[cc]??cc,v)}}
+const SPG=(side,t,cc)=>{if(cc>=1001)return XM.snd[side][t][cc-1001];const ch=side==='tk'?S.ch[t]:TN_CH[t];if(!ch)return undefined;if(side==='tk')return getV(ch,cc);const o=S.vcTn[ch];return o?o[cc]:undefined};
+function spSet(side,t,cc,v){if(cc>=1001){xmSnd(side,t,cc-1001,v);return}if(side==='tk'){const ch=S.ch[t];if(!ch)return;setV(ch,cc,v);sendCC(ch,cc,v)}else{const ch=TN_CH[t];if(!ch)return;(S.vcTn[ch]||(S.vcTn[ch]={}))[cc]=v;sendTn(t,TN_V2R[cc]??cc,v)}}
 const SPN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 function spTxt(cc,v){if(v==null)return'--';if(cc===65)return v?'ON':'OFF';const e=ENUM[cc];if(e)return e[Math.min(v,e.length-1)];if(cc===90)return v>=60&&v<=68?'C':v<64?'L'+(64-v):'R'+(v-64);if(cc===3)return SPN[v%12]+(Math.floor(v/12)-1);if(BIP.has(cc))return(v>64?'+':'')+(v-64);return String(v)}
 const spSvg=(inner,vb,par)=>`<svg viewBox="${vb||'0 0 40 40'}" preserveAspectRatio="${par||'none'}">${inner}</svg>`;
@@ -1837,7 +2012,9 @@ const SPPG={
   FILTER:[spR('TIPO',40,spNum(76,'')),spR('FILTRO',92,SPX.flt),spR('F.ENV',92,SPX.fenv),spR('ADSR',76,spAdsr([['A',70],['D',71],['S',72],['R',73]]))],
   AMP:[spR('AMP',92,SPX.aenv),spR('ADSR',108,spAdsr([['A',79],['H',80],['D',81],['S',82],['R',83]])),spR('PAN',56,spNum(90,'pan')),spR('LEV',64,spNum(95,'bar'))],
   FX:[spR('BIT',64,spNum(54,'px')),spR('OVR',64,spNum(57,'px')),spR('SRR',64,spNum(55,'px')),spR('ROUT',44,spNum(56,'')),spR('CHR',64,spNum(12,'px')),spR('DEL',64,spNum(84,'px')),spR('REV',64,spNum(85,'px')),spR('O.ROUT',44,spNum(25,''))],
-  MOD:[spR('LFO',80,SPX.lfo),spR('SPD',56,spNum(102,'hbar')),spR('DEPTH',56,spNum(109,'pan')),spR('FADE',56,spNum(104,'pan')),spR('DEST',44,spNum(105,'')),spR('MODE',44,spNum(108,''))]
+  MOD:[spR('LFO',80,SPX.lfo),spR('SPD',56,spNum(102,'hbar')),spR('DEPTH',56,spNum(109,'pan')),spR('FADE',56,spNum(104,'pan')),spR('DEST',44,spNum(105,'')),spR('MODE',44,spNum(108,''))],
+  /* 19/12: mandate verso gli effetti del Mac (D1-D4 delay, R1-R4 riverberi); numeri finti 1001-1008, non vanno alla macchina */
+  MAC:[0,1,2,3,4,5,6,7].map(b=>spR(xLab(b),44,spNum(1001+b,'hbar')))
 };
 const spRows=side=>SPPG[SP.pg[side]]||SPPG.VOCE;
 /* la scheda segue la manopola che giri su quella macchina, senza toccare l'altra */
@@ -1995,7 +2172,7 @@ const MN={
   file:[['Ricevi dalle macchine…','⌘R',rxOpen],['Apri SysEx…','⇧⌘O',()=>opOpen(null)],0,['Nuovo set','⌘N',mNew],['Apri set…','⌘O',mOpen],['Apri recente','presto',null],0,['Salva set…','⌘S',mSave],0,['Importa SysEx del Takt…','',()=>mImp('tk')],['Importa SysEx del Tone…','',()=>mImp('tn')],['Importa progetto .dn2prj…','presto',null],0,['Esporta SysEx del Takt…','',()=>mExp('tk')],['Esporta SysEx del Tone…','',()=>mExp('tn')],['Esporta pattern selezionati…','',mExpPat],0,['Salva da solo i dump ricevuti',()=>BK.on?'ACCESO ✓':'SPENTO',bkToggle],['Impostazioni…','⌘,',()=>$('setB').click()]],
   edit:[['Torna allo stato prima del richiamo','',slBack],0,['Takt come il file','',()=>spRestore('tk',null)],['Tone come il file','',()=>spRestore('tn',null)],['Tutto come il file','',()=>{spRestore('tk',null);setTimeout(()=>spRestore('tn',null),900)}],0,['Svuota i file caricati','',()=>$('dmClr').click()]],
   view:[...Object.keys(SPPG).map((p,i)=>['Takt · '+p,String(i+1),()=>spTab('tk',p)]),0,...Object.keys(SPPG).map((p,i)=>['Tone · '+p,'⇧'+(i+1),()=>spTab('tn',p)]),0,['Ascolta le macchine dal Mac',()=>AS.on?'ACCESO ✓':'SPENTO',asToggle],['Schermo intero','⌃⌘F',()=>$('fsB').click()]],
-  live:[['Stati live…','⌥⌘S',slOpen],['Richiama stato 1–8','F1–F8',null],0,['Morph…','',()=>$('moB').click()],['Effetti…','',()=>$('fxB').click()],['Vocoder…','',()=>$('vcB').click()]],
+  live:[['Stati live…','⌥⌘S',slOpen],['Richiama stato 1–8','F1–F8',null],0,['Morph…','',()=>$('moB').click()],['Effetti…','',()=>$('fxB').click()],['Vocoder…','',()=>$('vcB').click()],['Effetti del Mac (delay e riverbero)…','⌘E',xmOpen]],
   ctl:[['Impara…','',()=>$('lnB').click()]],
   help:[['Guida alle impostazioni delle macchine','',hlOpen],['Verifica collegamento (Takt)…','',()=>$('verB').click()],['Diagnostica SysEx…','',()=>$('dmB').click()],0,['Digi Mac · Takt e Tone dal Mac','',null]]};
 /* backup automatico: quando arriva un dump dalla macchina, dopo 4 s di silenzio ne salva una copia datata in Documenti/Digi Mac/backup */
@@ -2032,7 +2209,7 @@ function mnInit(){
       if(m&&P[+m[1]-1]){e.preventDefault();spTab(e.shiftKey?'tn':'tk',P[+m[1]-1]);return}
       const f=/^F([1-8])$/.exec(e.key);if(f){const st=SL.list[+f[1]-1];if(st){e.preventDefault();SL.cur=st.id;slSend(st,'RICHIAMO '+st.name)}return}}
     if(!e.metaKey&&!e.ctrlKey)return;if(e.key===','){e.preventDefault();$('setB').click();return}const k=e.key.toLowerCase();
-    if(k==='s'&&e.altKey){e.preventDefault();slOpen()}else if(k==='s'){e.preventDefault();mSave()}else if(k==='r'){e.preventDefault();rxOpen()}else if(k==='o'&&e.shiftKey){e.preventDefault();opOpen(null)}else if(k==='o'){e.preventDefault();mOpen()}else if(k==='n'&&!e.shiftKey){e.preventDefault();mNew()}});
+    if(k==='s'&&e.altKey){e.preventDefault();slOpen()}else if(k==='s'){e.preventDefault();mSave()}else if(k==='r'){e.preventDefault();rxOpen()}else if(k==='e'){e.preventDefault();xmOpen()}else if(k==='o'&&e.shiftKey){e.preventDefault();opOpen(null)}else if(k==='o'){e.preventDefault();mOpen()}else if(k==='n'&&!e.shiftKey){e.preventDefault();mNew()}});
 }
 
 /* 1.13: stato di ricevi / apri SysEx / canali / sempre in vista (il codice è in fondo) */

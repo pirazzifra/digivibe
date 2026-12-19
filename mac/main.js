@@ -74,8 +74,42 @@ function vocStart(args, lines) {
   v.stdin.on('error', () => {});
   v.on('exit', () => { if (voc !== v) return; voc = null; if (!quitting && vocArgs) vocTimer = setTimeout(() => vocArgs && vocStart(vocArgs.args, vocArgs.lines), 2000); });
 }
+/* ---------- effetti del Mac (19/12): delay e riverberi sull'audio di Overbridge, stesso schema del vocoder ---------- */
+let fxm = null, fxmArgs = null, fxmTimer = 0;
+function fxmPath() {
+  const packaged = path.join(process.resourcesPath || '', 'effetti');
+  if (app.isPackaged && fs.existsSync(packaged)) return packaged;
+  const dev = path.join(__dirname, 'helper', 'effetti');
+  return fs.existsSync(dev) ? dev : null;
+}
+function fxmStop() { clearTimeout(fxmTimer); fxmArgs = null; if (fxm) { const v = fxm; fxm = null; try { v.stdin.write('quit\n'); } catch (e) {} setTimeout(() => { try { v.kill(); } catch (e) {} }, 300); } }
+function fxmStart(args, lines) {
+  if (fxm) { const v = fxm; fxm = null; try { v.kill(); } catch (e) {} }
+  clearTimeout(fxmTimer); fxmArgs = { args, lines: new Map(lines.map(l => [fxmKey(l), l])) };
+  const p = fxmPath();
+  if (!p) { broadcast(JSON.stringify({ type: 'xstatus', msg: 'effetti del Mac non inclusi in questa versione: ricostruisci con helper/build.sh' })); return; }
+  const v = fxm = spawn(p, args, { stdio: ['pipe', 'pipe', 'pipe'] });
+  for (const l of fxmArgs.lines.values()) v.stdin.write(l + '\n');
+  let buf = '';
+  v.stdout.on('data', d => { buf += d.toString('utf8'); let i; while ((i = buf.indexOf('\n')) >= 0) { const l = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (l) broadcast(l); } });
+  v.stderr.on('data', d => console.error('[effetti]', d.toString().trim()));
+  v.stdin.on('error', () => {});
+  v.on('exit', () => { if (fxm !== v) return; fxm = null; if (!quitting && fxmArgs) fxmTimer = setTimeout(() => fxmArgs && fxmStart(fxmArgs.args, [...fxmArgs.lines.values()]), 2000); });
+}
+/* per ripartire dopo un'uscita: si tiene l'ultima riga di ogni comando (d 0, r 2, s 0 3 4, bpm...) */
+function fxmKey(l) { const a = l.split(' '); return a[0] === 'd' || a[0] === 'r' ? a[0] + a[1] : a[0] === 's' ? 's' + a[1] + ':' + a[2] + ':' + a[3] : a[0]; }
 function onAppMsg(raw) {
   let m; try { m = JSON.parse(raw); } catch (e) { return; }
+  if (m && m.fxm) {
+    if (m.fxm === 'start') fxmStart(Array.isArray(m.args) ? m.args.map(String) : [], Array.isArray(m.lines) ? m.lines.map(String) : []);
+    else if (m.fxm === 'stop') fxmStop();
+    else if (m.fxm === 'set' && typeof m.l === 'string') {
+      const l = m.l.replace(/[\r\n]/g, ' '), k = l.split(' ')[0];
+      if (fxmArgs && k !== 'click' && k !== 'reset' && k !== 'quit') fxmArgs.lines.set(fxmKey(l), l);
+      if (fxm) try { fxm.stdin.write(l + '\n'); } catch (e) {}
+    }
+    return;
+  }
   if (!m || !m.voc) return;
   if (m.voc === 'start') vocStart(Array.isArray(m.args) ? m.args.map(String) : [], Array.isArray(m.lines) ? m.lines.map(String) : []);
   else if (m.voc === 'stop') vocStop();
@@ -189,5 +223,5 @@ app.whenReady().then(() => {
   app.on('activate', () => { if (!win) createWindow(); });
 });
 
-app.on('before-quit', () => { quitting = true; for (const k in helpers) { clearTimeout(restartTimers[k]); if (helpers[k]) helpers[k].kill(); } vocStop(); if (wss) wss.close(); });
+app.on('before-quit', () => { quitting = true; for (const k in helpers) { clearTimeout(restartTimers[k]); if (helpers[k]) helpers[k].kill(); } vocStop(); fxmStop(); if (wss) wss.close(); });
 app.on('window-all-closed', () => app.quit());
