@@ -277,7 +277,21 @@ body.vmx #pages{display:none}
 #fxEd button{background:#000;border:1px solid #555;padding:6px 10px;font-size:10px;cursor:pointer}#fxEd button.on{background:#f2f2f2;color:#000;border-color:#f2f2f2}#fxEd button.go{background:#c8ff2a;color:#000;border-color:#c8ff2a}
 #fxEd .tr button{width:30px;padding:5px 0;text-align:center}#fxEd .tr.tk button.on{background:var(--tk,#ff8a1f);border-color:var(--tk,#ff8a1f)}#fxEd .tr.tn button.on{background:var(--tn,#4fc3ff);border-color:var(--tn,#4fc3ff)}
 #fxEd table{border-collapse:collapse;font-family:'VT323';font-size:19px}#fxEd td,#fxEd th{padding:5px 8px;border-bottom:1px solid #222;text-align:left}#fxEd th{font-family:'Silkscreen',monospace;font-size:9px;color:#7a7a7a;font-weight:normal}
-#fxEd input[type=range]{width:220px;accent-color:#c8ff2a}#fxEd input[type=number]{width:62px;background:#000;color:var(--fg);border:1px solid #555;padding:3px;font-family:'VT323';font-size:18px}
+#fxEd input[type=range]{width:220px;accent-color:var(--c,#c8ff2a)}
+/* 1.15 (19/12 fra): finestra EFFETTI riordinata, colori per macchina */
+.fxLg{display:flex;gap:12px;margin-left:16px;font-size:9px;color:#7a7a7a;font-family:'Silkscreen',monospace}.fxLg i{display:inline-block;width:9px;height:9px;margin-right:5px;background:var(--c)}
+#fxList{flex:0 0 290px!important;gap:5px!important}#fxQ{background:#000;border:1px solid #555;color:var(--fg);padding:7px 8px;font-family:'Silkscreen',monospace;font-size:10px}
+#fxCh{display:flex;gap:4px;flex-wrap:wrap}#fxCh button{font-family:'Silkscreen',monospace;font-size:9px;border-radius:12px;padding:3px 8px;border:1px solid var(--c);color:var(--c);background:transparent;cursor:pointer}#fxCh button.on{background:var(--c);color:#000}
+#fxL{display:flex;flex-direction:column;gap:3px;overflow:auto;min-height:0;flex:1}
+#fxL .fam{display:flex;gap:6px;align-items:center;color:var(--c);font-size:9px;margin:7px 0 2px;font-family:'Silkscreen',monospace;cursor:pointer}#fxL .fam i{flex:1;height:1px;background:color-mix(in srgb,var(--c) 40%,#000)}#fxL .fam u{text-decoration:none;color:#7a7a7a}
+#fxL .it{display:flex;gap:10px;align-items:center;padding:2px 8px;border:1px solid #222;border-left:3px solid var(--c);background:#101010;cursor:pointer;font-family:'VT323';font-size:19px;flex:none}
+#fxL .it s{text-decoration:none;color:var(--c);width:36px;flex:none}#fxL .it em{margin-left:auto;font-style:normal;font-family:'Silkscreen',monospace;font-size:8px;color:#000;background:var(--c);padding:0 4px;border-radius:3px}
+#fxList #fxL div.it.on{background:color-mix(in srgb,var(--c) 30%,#0b0b0b);border-color:var(--c);color:var(--fg)}
+#fxEd{border-color:var(--c,#f2f2f2)!important;gap:12px!important}#fxEd .fxTop{display:flex;align-items:center;gap:14px}#fxEd .fxWh{color:#7a7a7a;font-size:9px;margin-top:4px;font-family:'Silkscreen',monospace}#fxEd .fxWh b{font-weight:normal;color:var(--fg)}
+#fxEd .bx{border:1px solid #2a2a2a;border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}#fxEd .bx h5{margin:0;font-weight:normal;font-size:10px;color:#ddd;font-family:'Silkscreen',monospace}#fxEd .bx h5 small{color:#7a7a7a;font-size:9px;margin-left:10px}
+#fxEd .tr .lb{color:var(--m)}#fxEd .tr button.sm{width:auto;padding:5px 8px;font-size:8px;color:#888}
+#fxEd .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}#fxEd .g2 .lb{display:block;margin-bottom:5px;width:auto}
+#fxEd .desc{font-size:10px;color:#bdbdbd;line-height:16px;font-family:'Silkscreen',monospace}#fxEd input[type=number]{width:62px;background:#000;color:var(--fg);border:1px solid #555;padding:3px;font-family:'VT323';font-size:18px}
 #lnBank{display:flex;flex-wrap:wrap;gap:4px;max-height:28vh;overflow:auto}#lnBank em.fg{flex-basis:100%;font-style:normal;font-family:'Silkscreen',monospace;font-size:10px;color:#7a7a7a;margin-top:4px}#lnBank span{font-family:'VT323';font-size:17px;padding:2px 8px;border:1px solid #444;background:#101010;cursor:grab;user-select:none}#lnBank span b{font-weight:normal;color:#c8ff2a;margin-right:6px}#lnBank span.dj b{color:#fff}
 #lnSvg .drop{filter:drop-shadow(0 0 6px #c8ff2a)}
 #vcP .popIn{width:min(1400px,97vw);max-height:94vh;height:auto}#vcCols{display:grid;grid-template-columns:300px 1fr 380px;gap:28px}
@@ -325,8 +339,8 @@ body.vmx #pages{display:none}
   <div id="lnCard"></div>
  </div></div>
  <div id="fxP" class="pop"><div class="popIn">
-  <div style="display:flex;align-items:center;gap:10px"><span style="width:12px;height:12px;background:var(--red);display:inline-block"></span><b style="font-weight:normal;font-size:16px">EFFETTI</b><span class="hint">imposti qui, lanci da telefono o controller · verde = effetto per tutte e due, arancione = solo Takt, celeste = solo Tone</span><button id="fxX" style="margin-left:auto;font-size:12px;padding:3px 10px">FINE</button></div>
-  <div style="display:flex;gap:14px;min-height:0;flex:1"><div id="fxList"></div><div id="fxEd"></div></div>
+  <div style="display:flex;align-items:center;gap:10px"><span style="width:12px;height:12px;background:var(--red);display:inline-block"></span><b style="font-weight:normal;font-size:16px">EFFETTI</b><span class="fxLg"><span style="--c:#c8ff2a"><i></i>TAKT E TONE</span><span style="--c:var(--acc)"><i></i>SOLO TAKT</span><span style="--c:var(--cyan)"><i></i>SOLO TONE</span><span style="--c:#c9a0ff"><i></i>VOCE</span></span><button id="fxX" style="margin-left:auto;font-size:12px;padding:3px 10px">FINE</button></div>
+  <div style="display:flex;gap:14px;min-height:0;flex:1"><div id="fxList"><input id="fxQ" type="search" placeholder="cerca effetto…" autocomplete="off"><div id="fxCh"></div><div id="fxL"></div></div><div id="fxEd"></div></div>
  </div></div>
  <div id="vcP" class="pop"><div class="popIn">
   <div style="display:flex;align-items:center;gap:10px"><span style="width:12px;height:12px;background:var(--red);display:inline-block"></span><b style="font-weight:normal;font-size:16px">VOCODER</b><button id="vcOn" class="vb">SPENTO</button><span class="hint">la tua voce dà la forma, il suono vero di Tone o Takt canta</span><button id="vcPr">PROVA · TIENI PREMUTO</button><button id="vcX" style="font-size:12px;padding:3px 10px">FINE</button></div>
@@ -1297,42 +1311,55 @@ let FX={tfxc:{},cap:{},fx:{}},FXS=null;
 /* 19/12 fra: colore degli effetti = macchina per cui sono fatti (famiglie del Takt arancione, del Tone celeste), comuni verde lime */
 const FXFAM={grid:'tk',one:'tk',rep:'tk',str:'tk',ton:'tn'},fxMac=id=>{const f=FX.fx[id];return f?(FXFAM[f.fm]||(f.b?'':f.m)):''};
 const FXLN={hpf:'PASSA-ALTO · base filtro',lpf:'PASSA-BASSO · width filtro',dsend:'MANDATA DELAY',rsend:'MANDATA RIVERBERO',csend:'MANDATA CHORUS',odr:'OVERDRIVE',bit:'BIT REDUCTION',lvl:'LIVELLO TRACCIA',pan:'PAN',fdb:'FEEDBACK DELAY (FX)',rdec:'DECAY RIVERBERO (FX)',pit:'PITCH',bend:'PITCH BEND'};
-const fxMk=(id)=>{const f=FX.fx[id];if(!f)return [];if(!f.b)return [f.m];const k=f.cfg.mk||'both';return k==='both'?['tk','tn']:[k]};
-const fxMq=id=>'<span class="mq">'+fxMk(id).map(m=>`<i class="${m}"></i>`).join('')+'</span>';
+const FXCOL={tk:'var(--acc)',tn:'var(--cyan)'},fxCol=id=>{const f=FX.fx[id];return f&&f.fm==='voc'?'#c9a0ff':FXCOL[fxMac(id)]||'#c8ff2a'};
+const famCol=f=>f==='voc'?'#c9a0ff':FXCOL[FXFAM[f]]||'#c8ff2a',famK=f=>FXFAM[f]||(f==='voc'?'voc':'all');
+const fxNm=f=>String(f.n).split(' · ')[0];
+const fxScn=id=>{const l=Array.isArray(FX.scn)?FX.scn:[];return l.map((a,i)=>a.includes(id)?i:-1).filter(i=>i>=0)};
+const fxKeys=id=>{const o=[];try{for(const k in LN.map){const x=lnKey(k);if(x&&lnLinks(k).some(b=>b.t==='fx'&&b.id===id))o.push(x.g)}}catch(e){}return o};
+let FXQ='',FXF='',FXCL=(()=>{try{return JSON.parse(localStorage.getItem('dm.fxCl')||'{}')}catch(e){return {}}})();
+function fxListRender(){const L=$('fxL');if(!L)return;const ids=Object.keys(FX.fx),q=FXQ.trim().toUpperCase();
+  $('fxCh').innerHTML=[['','TUTTI','#f2f2f2'],['all','COMUNI','#c8ff2a'],['tk','TAKT','var(--acc)'],['tn','TONE','var(--cyan)'],['voc','VOCE','#c9a0ff']].map(([k,l,c])=>`<button data-ff="${k}" class="${FXF===k?'on':''}" style="--c:${c}">${l}</button>`).join('');
+  const fams=Array.isArray(FX.fams)&&FX.fams.length?FX.fams:[['all','EFFETTI']];let h='';
+  fams.forEach(([k,t])=>{if(FXF&&famK(k)!==FXF)return;const l=ids.filter(i=>(FX.fx[i].fm||'all')===k&&(!q||String(FX.fx[i].n).toUpperCase().includes(q)));if(!l.length)return;const cl=!q&&FXCL[k],c=famCol(k);
+    h+=`<div class="fam" data-fam="${k}" style="--c:${c}">${cl?'▸':'▾'} ${t} <u>${l.length}</u><i></i></div>`;
+    if(!cl)h+=l.map(i=>{const sc=fxScn(i);return `<div class="it${i===FXS?' on':''}" data-fx="${i}" style="--c:${c}"><s>${FX.fx[i].sg}</s>${fxNm(FX.fx[i])}${sc.length?`<em>S${sc.map(x=>x+1).join(' S')}</em>`:''}</div>`}).join('')});
+  L.innerHTML=h||'<div class="hint">Nessun effetto trovato.</div>'}
 function fxPar(id){const f=FX.fx[id],c=f.cfg||{},d=f.def||{};return {q:c.q??0,bars:c.bars??d.bars??0,ret:c.ret??d.ret??6,dito:c.dito??!!d.dito}}
 function fxSet(id,k,v){const f=FX.fx[id];if(!f)return;const c=f.cfg||(f.cfg={});if(v==null)delete c[k];else c[k]=v;telJson(13,{id,cfg:c});fxRender();lnSendCtl(true)}
-function fxRender(){const L=$('fxList'),E=$('fxEd');if(!L)return;const ids=Object.keys(FX.fx);
+function fxRender(){const L=$('fxL'),E=$('fxEd');if(!L)return;const ids=Object.keys(FX.fx);
   if(!ids.length){L.innerHTML='<div class="hint">Collega DigiPhone (cavo + Digi Mac aperto): la banca arriva da lì.</div>';E.innerHTML='';return}
-  if(!FXS||!FX.fx[FXS])FXS=ids.find(i=>FX.fx[i].t)||ids[0];
-  const grp=Array.isArray(FX.fams)&&FX.fams.length?FX.fams.map(([k,t])=>[t,i=>(FX.fx[i].fm||'all')===k]):[['DJ',i=>FX.fx[i].t&&/^f[hlb]pf$/.test(i)],['COMUNI · A TEMPO',i=>FX.fx[i].t&&!/^f[hlb]pf$/.test(i)],['TAKT · MANOPOLE',i=>!FX.fx[i].t&&FX.fx[i].m==='tk'],['TONE · MANOPOLE',i=>!FX.fx[i].t&&FX.fx[i].m==='tn']];
-  L.innerHTML=grp.map(([t,f])=>{const l=ids.filter(f);return l.length?`<div class="ph">${t}</div>`+l.map(i=>`<div class="it${i===FXS?' on':''}" data-fx="${i}"><b class="${fxMac(i)}">${FX.fx[i].sg}</b>${FX.fx[i].n}${fxMq(i)}</div>`).join(''):''}).join('');
-  const id=FXS,f=FX.fx[id],c=f.cfg||{},bt=(a,v,on,l,cl='')=>`<button data-a="${a}" data-v="${v}" class="${on?'on':''} ${cl}">${l}</button>`;
-  let h=`<div class="rw" style="gap:14px"><span style="font-family:'VT323';font-size:44px;color:${({tk:'var(--acc)',tn:'var(--cyan)'})[fxMac(id)]||'#c8ff2a'}">${f.sg}</span><span style="font-family:'VT323';font-size:32px">${f.n}</span>${fxMq(id)}<span style="flex:1"></span><button class="go" data-a="try">▶ PROVA (tieni premuto)</button><button data-a="reset">COME ALL'INIZIO</button></div>`;
-  const trs=m=>{const l=f.t?(Array.isArray(c[m])?c[m]:[]):(Array.isArray(c.ts)?c.ts:[]);return `<div class="rw tr ${m}"><span class="lb">TRACCE ${m==='tk'?'TAKT':'TONE'}</span>${[...Array(16).keys()].map(i=>bt(f.t?'tr'+m:'ts',i,l.includes(i),i+1)).join('')}<button data-a="${f.t?'tr'+m:'ts'}" data-v="all">${l.length?'NESSUNA':'TUTTE'}</button><span class="hint">${l.length?'':'nessuna = tracce attive'}</span></div>`};
-  if(f.b)h+=`<div class="rw"><span class="lb">MACCHINE</span>${bt('mk','both',!c.mk,'TAKT + TONE')}${bt('mk','tk',c.mk==='tk','SOLO TAKT')}${bt('mk','tn',c.mk==='tn','SOLO TONE')}</div>`;
-  fxMk(id).forEach(m=>h+=trs(m));
+  if(!FXS||!FX.fx[FXS])FXS=ids.find(i=>FX.fx[i].t)||ids[0];fxListRender();
+  const id=FXS,f=FX.fx[id],c=f.cfg||{},col=fxCol(id),bt=(a,v,on,l,cl='')=>`<button data-a="${a}" data-v="${v}" class="${on?'on':''} ${cl}">${l}</button>`;
+  E.style.setProperty('--c',col);
+  const fam=((FX.fams||[]).find(x=>x[0]===f.fm)||['',''])[1],sc=fxScn(id),ks=fxKeys(id);
+  let h=`<div class="fxTop"><span style="font-family:'VT323';font-size:50px;line-height:1;color:${col}">${f.sg}</span><div><div style="font-family:'VT323';font-size:34px;line-height:1">${fxNm(f)}</div><div class="fxWh">${fam}${f.mt&&f.fm==='ton'?' · '+f.mt:''} · ${sc.length?'in <b>SCENA '+sc.map(x=>x+1).join(', ')+'</b>':'in nessuna scena'}${ks.length?' · tasto <b>'+ks.join(' ')+'</b> del controller':''}</div></div><span style="flex:1"></span><button class="go" data-a="try">▶ PROVA (tieni premuto)</button><button data-a="reset">COME ALL'INIZIO</button></div>`;
+  const lst=m=>f.b?(Array.isArray(c[m])?c[m]:[]):(Array.isArray(c.ts)?c.ts:[]);
+  const trs=m=>{const l=lst(m),a=f.b?'tr'+m:'ts';return `<div class="rw tr ${m}" style="--m:var(--${m==='tk'?'acc':'cyan'})"><span class="lb">${m==='tk'?'DIGITAKT':'DIGITONE'}</span>${[...Array(16).keys()].map(i=>bt(a,i,l.includes(i),i+1)).join('')}${bt(a,'all',0,'TUTTE','sm')}${bt(a,'none',0,'NESSUNA','sm')}</div>`};
+  const ms=f.b?['tk','tn']:[f.m],any=ms.some(m=>lst(m).length);
+  h+=`<div class="bx"><h5>SU QUALI TRACCE<small>${any?'scelte a mano: solo queste'+(f.b?' (una macchina senza tracce accese resta fuori)':''):'nessuna scelta = le tracce attive'}</small></h5>${ms.map(trs).join('')}</div>`;
   if(f.t){const P=fxPar(id);
-    h+=`<div class="rw"><span class="lb">PARTENZA</span>${bt('q',0,P.q===0,'SUBITO (IL TRIGGER È MIO)')}${bt('q',24,P.q===24,'AL QUARTO')}${bt('q',96,P.q===96,'ALLA BATTUTA')}</div>`;
-    h+=`<div class="rw"><span class="lb">DURATA</span>${[0,1,2,3,4,8,16].map(n=>bt('bars',n,P.bars===n,n?n+' BAT':'FINCHÉ TENGO')).join('')}<input type="number" min="1" max="1000" data-a="barsN" value="${[0,1,2,3,4,8,16].includes(P.bars)?'':P.bars}" placeholder="N"><span class="hint">battute (fino a 1000)</span></div>`;
-    h+=`<div class="rw"><span class="lb">RITORNO</span>${[[0,'SUBITO'],[6,'RAMPA 1/16'],[24,'1/4'],[96,'1 BAT']].map(([n,l])=>bt('ret',n,P.ret===n,l)).join('')}<input type="number" min="1" max="64" data-a="retN" value="${P.ret>96?P.ret/96:''}" placeholder="N"><span class="hint">battute di rampa</span></div>`;
-    h+=`<div class="rw"><span class="lb">MODO</span>${bt('dito',0,!P.dito,'AUTOMATICO (CURVE)')}${bt('dito',1,P.dito,'COL DITO: SCORRO E DOSO IO')}</div>`;
-    h+=`<div style="font-family:'Silkscreen',monospace;font-size:12px;margin-top:6px">COSA MUOVE SULLE MACCHINE</div><table><tr><th>ON</th><th>PARAMETRO</th><th>TAKT</th><th>TONE</th><th>ARRIVA A</th><th></th><th>TETTO</th></tr>`;
+    h+=`<div class="bx"><h5>COME SI COMPORTA</h5><div class="g2"><div><span class="lb">DURATA</span><div class="rw">${[0,1,2,3,4,8,16].map(n=>bt('bars',n,P.bars===n,n?n+' BAT':'FINCHÉ TENGO')).join('')}<input type="number" min="1" max="1000" data-a="barsN" value="${[0,1,2,3,4,8,16].includes(P.bars)?'':P.bars}" placeholder="N"></div></div>
+      <div><span class="lb">RITORNO · come sfuma dopo che lasci</span><div class="rw">${[[0,'SUBITO'],[6,'1/16'],[24,'1/4'],[96,'1 BAT']].map(([n,l])=>bt('ret',n,P.ret===n,l)).join('')}<input type="number" min="1" max="64" data-a="retN" value="${P.ret>96?P.ret/96:''}" placeholder="BAT"></div></div>
+      <div><span class="lb">MODO</span><div class="rw">${bt('dito',0,!P.dito,'AUTOMATICO (CURVE)')}${bt('dito',1,P.dito,'COL DITO: DOSO IO')}</div></div></div></div>`;
+    h+=`<div class="bx"><h5>COSA MUOVE SULLE MACCHINE<small>parte dal valore che c'è sulla macchina e alla fine torna lì</small></h5><table><tr><th>ON</th><th>PARAMETRO</th><th>TAKT</th><th>TONE</th><th>ARRIVA A</th><th></th><th>TETTO</th></tr>`;
     f.ln.forEach(([k,lm,to,mul],i)=>{const o=(c.ln||{})[i]||{},cs=FX.tfxc[k]||[],v=o.v??(mul!=null?Math.round(mul*127):to??0),cap=o.cap??(FX.cap[k]??127);
       const tk=k==='bend'?'—':(lm==='tn'||cs[0]==null)?'—':'CC '+cs[0],tn=k==='bend'?'PITCH BEND':(lm==='tk'||cs[1]==null)?'—':'CC '+cs[1];
-      h+=`<tr style="opacity:${o.off?.4:1}"><td><input type="checkbox" data-a="lnOff" data-v="${i}"${o.off?'':' checked'}></td><td>${FXLN[k]||k}${mul!=null?' (× del valore)':''}</td><td style="color:var(--tk,#ff8a1f)">${tk}</td><td style="color:var(--tn,#4fc3ff)">${tn}</td>
-        <td>${k==='bend'?'':`<input type="range" min="0" max="127" value="${v}" data-a="lnV" data-v="${i}">`}</td><td>${k==='bend'?'':v}</td><td>${k==='bend'?'':`<input type="number" min="0" max="127" value="${cap}" data-a="lnCap" data-v="${i}">`}${k==='fdb'?' ⚠':''}</td></tr>`});
-    h+=`</table><div class="hint">Il valore di partenza è quello che c'è sulla macchina quando premi: alla fine torna lì. ⚠ = il tetto evita che il delay rientri. "—" = quella macchina non ha il parametro e lo salta.</div>`}
-  else if(f.k)h+=`<div class="hint">Manopola singola: il dito sul pad la muove su e giù, al rilascio torna al valore di prima (volume e pan restano).</div>`;
-  else h+=`<div class="hint">Effetto pensato per ${f.mt||'tutte le machine'}: funziona su Takt e Tone. Parte sul sedicesimo, si chiude sul sedicesimo dopo che lasci; ↔ sul pad sceglie l'opzione. Quello che muove torna com'era.</div>`;
+      h+=`<tr style="opacity:${o.off?.4:1}"><td><input type="checkbox" data-a="lnOff" data-v="${i}"${o.off?'':' checked'}></td><td>${FXLN[k]||k}${mul!=null?' (× del valore)':''}${k==='fdb'?' ⚠':''}</td><td style="color:var(--acc)">${tk}</td><td style="color:var(--cyan)">${tn}</td>
+        <td>${k==='bend'?'':`<input type="range" min="0" max="127" value="${v}" data-a="lnV" data-v="${i}">`}</td><td>${k==='bend'?'':v}</td><td>${k==='bend'?'':`<input type="number" min="0" max="127" value="${cap}" data-a="lnCap" data-v="${i}">`}</td></tr>`});
+    h+=`</table><div class="hint">⚠ = il tetto evita che il delay rientri. "—" = quella macchina non ha il parametro e lo salta.</div></div>`}
+  else h+=`<div class="bx"><h5>COME FUNZIONA</h5><div class="desc">${f.k?'Manopola singola: il dito sul pad la muove su e giù, al rilascio torna al valore di prima (volume e pan restano).':`Pensato per ${f.mt||'tutte le machine'}. Parte sul sedicesimo e si chiude sul sedicesimo dopo che lasci. Trascinando il dito sul pad scegli l'opzione. Quello che muove torna com'era. I parametri interni si potranno scolpire nel prossimo passo.`}</div></div>`;
   E.innerHTML=h}
 function fxInit(){$('fxB').onclick=()=>{$('fxP').classList.add('on');telGp([9]);fxRender()};$('fxX').onclick=()=>$('fxP').classList.remove('on');
-  $('fxList').addEventListener('click',e=>{const t=e.target.closest('[data-fx]');if(t){FXS=t.dataset.fx;fxRender()}});
+  $('fxList').addEventListener('click',e=>{const t=e.target.closest('[data-fx]');if(t){FXS=t.dataset.fx;fxRender();return}
+    const ff=e.target.closest('[data-ff]');if(ff){FXF=ff.dataset.ff;fxListRender();return}
+    const fm=e.target.closest('[data-fam]');if(fm){const k=fm.dataset.fam;if(FXCL[k])delete FXCL[k];else FXCL[k]=1;try{localStorage.setItem('dm.fxCl',JSON.stringify(FXCL))}catch(x){}fxListRender()}});
+  $('fxQ').addEventListener('input',e=>{FXQ=e.target.value;fxListRender()});
   const E=$('fxEd');let tryId=null;
   E.addEventListener('mousedown',e=>{const t=e.target.closest('[data-a="try"]');if(!t)return;tryId=FXS;telGp([15,1,...[...FXS].map(c=>c.charCodeAt(0))])});
   addEventListener('mouseup',()=>{if(tryId){telGp([15,0,...[...tryId].map(c=>c.charCodeAt(0))]);tryId=null}});
   E.addEventListener('click',e=>{const t=e.target.closest('button[data-a]');if(!t)return;const a=t.dataset.a,v=t.dataset.v,id=FXS,f=FX.fx[id];if(!f)return;const c=f.cfg||(f.cfg={});
-    if(a==='mk')fxSet(id,'mk',v==='both'?null:v);
-    else if(a==='trtk'||a==='trtn'||a==='ts'){const k=a==='ts'?'ts':a.slice(2);const l=Array.isArray(c[k])?c[k]:[];fxSet(id,k,v==='all'?(l.length?[]:[...Array(16).keys()]):l.includes(+v)?l.filter(x=>x!==+v):[...l,+v].sort((x,y)=>x-y))}
+    if(a==='trtk'||a==='trtn'||a==='ts'){const k=a==='ts'?'ts':a.slice(2);const l=Array.isArray(c[k])?c[k]:[];const nl=v==='all'?[...Array(16).keys()]:v==='none'?[]:l.includes(+v)?l.filter(x=>x!==+v):[...l,+v].sort((x,y)=>x-y);
+      c[k]=nl;if(k!=='ts'){delete c.mk;const on=(c.tk||[]).length||(c.tn||[]).length;if(on){c.pick=1;c.tk=c.tk||[];c.tn=c.tn||[]}else{delete c.pick;delete c.tk;delete c.tn}}fxSet(id,k,k==='ts'?nl:c[k]??null)}
     else if(a==='q'||a==='bars'||a==='ret')fxSet(id,a,+v);else if(a==='dito')fxSet(id,'dito',v==='1');
     else if(a==='reset'){f.cfg={};telJson(13,{id,cfg:{}});fxRender()}});
   E.addEventListener('change',e=>{const t=e.target,a=t.dataset.a,id=FXS,f=FX.fx[id];if(!a||!f)return;const c=f.cfg||(f.cfg={});
@@ -1522,7 +1549,7 @@ function moRender(){const w=$('moBody');const L=MO.list;if(MO.cur>=L.length)MO.c
   h+=lnRow('CONTROLLER · QUANDO LASCIO',lnBt('rc','back','↩ TORNA ALLO STATO INIZIALE',(M.rc||(M.rl==='stay'?'stay':'back'))==='back')+lnBt('rc','stay','⏸ RESTA DOVE LASCIO',(M.rc||(M.rl==='stay'?'stay':'back'))==='stay')+'<span class="hint">grilletti e levette tornano da sole: qui scegli cosa fa il morph</span>');
   h+=lnRow('TEMPO DI RIENTRO',[[0,'SUBITO'],[120,'120 MS'],[500,'500 MS'],[1000,'1 S'],[2000,'2 S']].map(([v,l])=>lnBt('rise',v,l,M.rise===v)).join(''));
   h+=lnRow('SUL TELEFONO',lnBt('show',1,'BARRA IN FONDO ALLA PAGINA PAD',M.show!==0)+lnBt('show',0,'NASCOSTO',M.show===0));
-  if(M.show!==0)h+=lnRow('IN QUALI SCENE',[0,1,2].map(n=>lnBt('msc',n,'SCENA '+(n+1),!M.sc||M.sc.includes(n))).join('')+'<span class="hint">togli le scene dove non serve: lì la barra non c\'è</span>');
+  if(M.show!==0)h+=lnRow('IN QUALI SCENE',[...Array(Array.isArray(FX.scn)&&FX.scn.length?FX.scn.length:3).keys()].map(n=>lnBt('msc',n,'SCENA '+(n+1),!M.sc||M.sc.includes(n))).join('')+'<span class="hint">togli le scene dove non serve: lì la barra non c\'è</span>');
   const bd=moBind(MO.cur);h+=lnRow('CONTROLLER',`<span class="hint">${bd?'collegato a '+bd:'nessun tasto'} · si collega da 🎮 IMPARA › + MORPH</span>`);
   h+=`<div class="moR2"><button data-a="del" style="border-color:#e55;color:#fbb">🗑 ELIMINA MORPH ${MO.cur+1}</button></div>`;
   w.innerHTML=h}
