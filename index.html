@@ -291,6 +291,12 @@ body.vmx #pages{display:none}
 #fxEd .bx{border:1px solid #2a2a2a;border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}#fxEd .bx h5{margin:0;font-weight:normal;font-size:10px;color:#ddd;font-family:'Silkscreen',monospace}#fxEd .bx h5 small{color:#7a7a7a;font-size:9px;margin-left:10px}
 #fxEd .tr .lb{color:var(--m)}#fxEd .tr button.sm{width:auto;padding:5px 8px;font-size:8px;color:#888}
 #fxEd .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}#fxEd .g2 .lb{display:block;margin-bottom:5px;width:auto}
+#fxEd .fxCols{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:12px;align-items:start}#fxEd .fxCols>div{display:flex;flex-direction:column;gap:12px}
+#fxEd .pp{display:flex;flex-direction:column}#fxEd .pr{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #1c1c1c}#fxEd .pl{width:170px;flex:0 0 170px;font-size:10px;color:#ddd;font-family:'Silkscreen',monospace}#fxEd .pl small{display:block;color:#6f6f6f;font-size:8px;margin-top:2px}
+#fxEd .pv{font-family:'VT323';font-size:20px;min-width:70px}#fxEd .dl{font-size:8px;color:#777;font-family:'Silkscreen',monospace}#fxEd input.half{width:120px}
+#fxEd .axr{display:flex;gap:10px;align-items:flex-start}#fxEd .axg{font-size:22px;color:var(--c);width:20px}#fxEd .axb{flex:1;display:flex;flex-direction:column;gap:6px}#fxEd select{background:#000;color:var(--fg);border:1px solid #555;padding:5px;font-family:'Silkscreen',monospace;font-size:10px}
+#fxEd .cv button{padding:2px 4px}#fxEd .cv button.mia{border-style:dashed;color:#666;cursor:default}#fxEd .dpad{position:relative;height:120px;border:1.5px solid var(--c);border-radius:8px;background:color-mix(in srgb,var(--c) 8%,#000)}#fxEd .dpad span{position:absolute;font-size:8px;color:var(--c);font-family:'Silkscreen',monospace}#fxEd .dpad .t{left:8px;top:6px}#fxEd .dpad .r{right:8px;bottom:6px}#fxEd .dpad i{position:absolute;left:50%;top:0;bottom:0;border-left:1px solid #333}#fxEd .dpad:after{content:'';position:absolute;top:50%;left:0;right:0;border-top:1px solid #333}
+#fxEd .fxTop button{white-space:nowrap}#fxEd .axb input.half{width:95px}#fxEd .axb .pv{min-width:0;font-size:18px}#fxEd .ag{font-size:8px;color:#777;font-family:'Silkscreen',monospace;margin-top:2px}#fxEd .ag .x{padding:1px 5px;font-size:8px}#fxEd td select{font-size:9px;padding:3px}#fxEd td input[type=range]{width:130px}#fxEd .fisso .dpad,#fxEd .fisso .axr,#fxEd .fisso .rlw{display:none}#fxEd .vers{display:flex;gap:6px;align-items:center}#fxEd .vers button.vuota{color:#777}#fxEd .vers .dash{border-style:dashed}#fxEd .vers input{width:80px;background:#000;color:var(--fg);border:1px solid #555;padding:5px;font-family:'Silkscreen',monospace;font-size:10px}
 #fxEd .desc{font-size:10px;color:#bdbdbd;line-height:16px;font-family:'Silkscreen',monospace}#fxEd input[type=number]{width:62px;background:#000;color:var(--fg);border:1px solid #555;padding:3px;font-family:'VT323';font-size:18px}
 #lnBank{display:flex;flex-wrap:wrap;gap:4px;max-height:28vh;overflow:auto}#lnBank em.fg{flex-basis:100%;font-style:normal;font-family:'Silkscreen',monospace;font-size:10px;color:#7a7a7a;margin-top:4px}#lnBank span{font-family:'VT323';font-size:17px;padding:2px 8px;border:1px solid #444;background:#101010;cursor:grab;user-select:none}#lnBank span b{font-weight:normal;color:#c8ff2a;margin-right:6px}#lnBank span.dj b{color:#fff}
 #lnSvg .drop{filter:drop-shadow(0 0 6px #c8ff2a)}
@@ -1326,28 +1332,74 @@ function fxListRender(){const L=$('fxL');if(!L)return;const ids=Object.keys(FX.f
   L.innerHTML=h||'<div class="hint">Nessun effetto trovato.</div>'}
 function fxPar(id){const f=FX.fx[id],c=f.cfg||{},d=f.def||{};return {q:c.q??0,bars:c.bars??d.bars??0,ret:c.ret??d.ret??6,dito:c.dito??!!d.dito}}
 function fxSet(id,k,v){const f=FX.fx[id];if(!f)return;const c=f.cfg||(f.cfg={});if(v==null)delete c[k];else c[k]=v;telJson(13,{id,cfg:c});fxRender();lnSendCtl(true)}
+/* ---- v1.16 EDITOR DEEP (19/12 fra): parametri interni (pp, valori in cfg.P), il dito sul telefono (cfg.dx/dy, cfg.rl), versioni A/B/C (cfg.V, cfg.va) ---- */
+function fxPV(id){const f=FX.fx[id],c=f.cfg||{},v=c.P||{},o={};(f.pp||[]).forEach(p=>{let x=v[p.k];
+  if(p.t==='opt')x=Number.isInteger(x)&&x>=0&&x<p.o.length?x:p.d;else if(p.t==='rng')x=Array.isArray(x)&&x.length===2?x.slice():p.d.slice();else x=x==null?p.d:+x;o[p.k]=x});return o}
+function fxAx(id,a){const f=FX.fx[id],c=f.cfg||{};if(c.ax&&c.ax!=='xy'&&c.ax!==a)return null;const x=c['d'+a];if(x===0)return null;if(x&&x.k)return x;return f.dax?f.dax[a]||null:null}
+function fxAxPar(f,k){const [b,i]=String(k).split('.');const p=(f.pp||[]).find(z=>z.k===b);return p?{p,i:i==null?null:+i}:null}
+const FXCV=[['lin','M3 17 L17 3'],['exp','M3 17 Q15 17 17 3'],['log','M3 17 Q5 3 17 3'],['s','M3 17 C12 17 8 3 17 3'],['stp','M3 17 H7 V13 H11 V9 H14 V5 H17 V3']];
+const fxV=(p,v)=>p.t==='opt'?p.o[v]:(p.k==='ton'&&v>0?'+':'')+v+(p.u||'');
+function fxSuona(id){const f=FX.fx[id],P=fxPV(id),bt=(a,v,on,l)=>`<button data-a="${a}" data-v="${v}" class="${on?'on':''}">${l}</button>`;
+  let h=`<div class="bx"><h5>COME SUONA<small>i parametri di questo effetto · li usa il telefono</small></h5><div class="pp">`;
+  f.pp.forEach(p=>{const v=P[p.k];h+=`<div class="pr"><div class="pl">${p.n}${p.s?`<small>${p.s}</small>`:''}</div><div class="rw">`;
+    if(p.t==='opt')h+=p.o.map((o,i)=>bt('P:'+p.k,i,v===i,o)).join('');
+    else if(p.t==='num')h+=`<input type="range" min="${p.min}" max="${p.max}" value="${v}" data-a="Pn" data-k="${p.k}"><span class="pv">${fxV(p,v)}</span>`;
+    else h+=`<span class="dl">DA</span><input type="range" class="half" min="${p.min}" max="${p.max}" value="${v[0]}" data-a="Pr" data-k="${p.k}" data-i="0"><span class="dl">A</span><input type="range" class="half" min="${p.min}" max="${p.max}" value="${v[1]}" data-a="Pr" data-k="${p.k}" data-i="1"><span class="pv">${v[0]} → ${v[1]}</span>`;
+    h+=`</div></div>`});
+  return h+`</div></div>`}
+function fxDito(id){const f=FX.fx[id],c=f.cfg||{},rl=c.rl||'resta';const opts=[];(f.pp||[]).forEach(p=>{if(p.k==='qz'||p.k==='zit')return;if(p.t==='rng'){opts.push([p.k+'.0',p.n+' · PARTENZA']);opts.push([p.k+'.1',p.n+' · ARRIVO'])}else opts.push([p.k,p.n])});
+  const am=c.ax||'xy';
+  const ax=a=>{if(am!=='xy'&&am!==a)return `<div class="axr" style="opacity:.35"><span class="axg">${a==='x'?'↔':'↕'}</span><div class="axb"><span class="dl" style="padding-top:6px">${am==='no'?'FISSO · TIENI = ACCESO COI VALORI DI COME SUONA, LASCI = SPENTO':'SPENTO · IN QUESTA DIREZIONE IL DITO NON FA NIENTE'}</span></div></div>`;const A=fxAx(id,a),r=A&&fxAxPar(f,A.k),p=r&&r.p;let h=`<div class="axr"><span class="axg">${a==='x'?'↔':'↕'}</span><div class="axb"><select data-a="axk" data-v="${a}"><option value="">— NIENTE —</option>${opts.map(([k,n])=>`<option value="${k}"${A&&A.k===k?' selected':''}>${n}</option>`).join('')}</select>`;
+    if(p){const mx=p.t==='opt'?p.o.length-1:p.max,mn=p.t==='opt'?0:p.min,lo=A.lo??mn,hi=A.hi??mx,lab=v=>p.t==='opt'?p.o[v]:v+(p.u||'');
+      h+=`<div class="rw"><span class="dl">DA</span><input type="range" class="half" min="${mn}" max="${mx}" value="${lo}" data-a="axlo" data-v="${a}"><span class="dl">A</span><input type="range" class="half" min="${mn}" max="${mx}" value="${hi}" data-a="axhi" data-v="${a}"><span class="pv">${lab(lo)} → ${lab(hi)}</span></div>
+        <div class="rw cv">${FXCV.map(([k,d])=>`<button data-a="axcv" data-v="${a}:${k}" class="${(A.cv||'lin')===k?'on':''}" title="${k}"><svg viewBox="0 0 20 20" width="34" height="22"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>`).join('')}<button class="mia" disabled title="curve disegnate da te: ne parliamo">✎ MIA</button></div>`}
+    return h+`</div></div>`};
+  const lx=fxAx(id,'x'),ly=fxAx(id,'y'),nm=A=>{const r=A&&fxAxPar(f,A.k);return r?(r.i==null?r.p.n:r.p.n+(r.i?' · ARRIVO':' · PARTENZA')):'—'};
+  return `<div class="bx${am==='no'?' fisso':''}"><h5>IL DITO SUL TELEFONO<small>cosa fa il dito sul pad mentre lo tieni</small></h5>
+    <div class="rw"><span class="lb" style="width:auto">IL DITO SI MUOVE</span>${[['xy','↔ E ↕'],['x','SOLO ↔'],['y','SOLO ↕'],['no','FISSO · ACCESO/SPENTO']].map(([k,l])=>`<button data-a="axm" data-v="${k}" class="${am===k?'on':''}">${l}</button>`).join('')}</div>${am==='no'?'<div class="desc">FISSO: tieni premuto il pad = effetto acceso coi valori di COME SUONA; togli il dito = spento. Muovere il dito non cambia niente.</div>':''}<div class="dpad"><span class="t">↑ ${nm(ly)}</span><span class="r">${nm(lx)} →</span><i></i></div>${ax('x')}${ax('y')}
+    <div class="rlw"><span class="lb" style="display:block;width:auto;margin-bottom:5px">QUANDO ALZI IL DITO E L'EFFETTO RESTA ACCESO (L3, DOPPIO TOCCO)</span><div class="rw">${[['torna','TORNA SUBITO'],['q16','RESTA FINO AL 1/16'],['resta',"RESTA DOVE L'HO LASCIATO"]].map(([k,l])=>`<button data-a="rl" data-v="${k}" class="${rl===k?'on':''}">${l}</button>`).join('')}</div></div></div>`}
+const FXVK=['P','dx','dy','ax','rl','ln','bars','ret','dito','q','ex','dcv'];
+function fxVers(id){const c=FX.fx[id].cfg||{},V=c.V||{},va=c.va||'';return `<div class="vers"><span class="lb" style="width:auto">VERSIONI</span>${['A','B','C'].map(k=>`<button data-a="ver" data-v="${k}" class="${va===k?'on':''}${V[k]?'':' vuota'}" title="${V[k]?'richiama':'vuota: un clic la salva com\'è ora'}">${k}${V[k]&&V[k].n?' · '+V[k].n:''}</button>`).join('')}<button data-a="vsave" class="dash" ${va?'':'disabled'}>+ SALVA IN ${va||'…'}</button><input data-a="vname" maxlength="10" placeholder="nome" value="${va&&V[va]?V[va].n||'':''}" ${va?'':'disabled'}></div>`}
+const FXAT=[[-1,"COM'È FATTO"],[0,'ISTANTANEO'],[6,'1/16'],[24,'1/4'],[48,'2/4'],[96,'1 BAT'],[192,'2 BAT'],[384,'4 BAT']];
+const fxAtk=(a,i,v,ex)=>`<select data-a="${a}" data-v="${i}">${FXAT.filter(x=>!ex||x[0]>=0).map(([n,l])=>`<option value="${n}"${(v??-1)===n?' selected':''}>${l}</option>`).join('')}</select>`;
+const fxCvSel=(a,i,v,dis)=>`<select data-a="${a}" data-v="${i}"${dis?' disabled':''}>${[['lin','DRITTA'],['exp','LENTA POI VELOCE'],['log','VELOCE POI LENTA'],['s','A S'],['stp','A SCALINI']].map(([k,l])=>`<option value="${k}"${(v||'lin')===k?' selected':''}>${l}</option>`).join('')}</select>`;
+function fxParList(){if(fxParList.c)return fxParList.c;const o=[];['FLTR','AMP','FX','MOD'].forEach(p=>PAGES[p].forEach(([k,cc])=>{if(cc<0)return;o.push({n:p+' · '+k,tk:cc,tn:TN_V2R[cc]??cc})}));
+  PAGES.SRC.forEach(([k,cc])=>{if(cc>0)o.push({n:'SRC · '+k+' (SOLO TAKT)',tk:cc,tn:null})});PAGES_TN.SRC.forEach(([k,cc])=>o.push({n:'SRC · '+k+' (SOLO TONE)',tk:null,tn:cc}));
+  PAGES_TN.TRIG.forEach(([k,cc])=>{if(cc===9||cc===65)o.push({n:'TRIG · '+k+' (SOLO TONE)',tk:null,tn:cc})});return fxParList.c=o}
 function fxRender(){const L=$('fxL'),E=$('fxEd');if(!L)return;const ids=Object.keys(FX.fx);
   if(!ids.length){L.innerHTML='<div class="hint">Collega DigiPhone (cavo + Digi Mac aperto): la banca arriva da lì.</div>';E.innerHTML='';return}
   if(!FXS||!FX.fx[FXS])FXS=ids.find(i=>FX.fx[i].t)||ids[0];fxListRender();
   const id=FXS,f=FX.fx[id],c=f.cfg||{},col=fxCol(id),bt=(a,v,on,l,cl='')=>`<button data-a="${a}" data-v="${v}" class="${on?'on':''} ${cl}">${l}</button>`;
   E.style.setProperty('--c',col);
   const fam=((FX.fams||[]).find(x=>x[0]===f.fm)||['',''])[1],sc=fxScn(id),ks=fxKeys(id);
-  let h=`<div class="fxTop"><span style="font-family:'VT323';font-size:50px;line-height:1;color:${col}">${f.sg}</span><div><div style="font-family:'VT323';font-size:34px;line-height:1">${fxNm(f)}</div><div class="fxWh">${fam}${f.mt&&f.fm==='ton'?' · '+f.mt:''} · ${sc.length?'in <b>SCENA '+sc.map(x=>x+1).join(', ')+'</b>':'in nessuna scena'}${ks.length?' · tasto <b>'+ks.join(' ')+'</b> del controller':''}</div></div><span style="flex:1"></span><button class="go" data-a="try">▶ PROVA (tieni premuto)</button><button data-a="reset">COME ALL'INIZIO</button></div>`;
+  let h=`<div class="fxTop"><span style="font-family:'VT323';font-size:50px;line-height:1;color:${col}">${f.sg}</span><div><div style="font-family:'VT323';font-size:34px;line-height:1">${fxNm(f)}</div><div class="fxWh">${fam}${f.mt&&f.fm==='ton'?' · '+f.mt:''} · ${sc.length?'in <b>SCENA '+sc.map(x=>x+1).join(', ')+'</b>':'in nessuna scena'}${ks.length?' · tasto <b>'+ks.join(' ')+'</b> del controller':''}</div></div><span style="flex:1"></span>${f.pp||f.t?fxVers(id):''}<button class="go" data-a="try">▶ PROVA (tieni premuto)</button><button data-a="reset">COME ALL'INIZIO</button></div>`;
   const lst=m=>f.b?(Array.isArray(c[m])?c[m]:[]):(Array.isArray(c.ts)?c.ts:[]);
   const trs=m=>{const l=lst(m),a=f.b?'tr'+m:'ts';return `<div class="rw tr ${m}" style="--m:var(--${m==='tk'?'acc':'cyan'})"><span class="lb">${m==='tk'?'DIGITAKT':'DIGITONE'}</span>${[...Array(16).keys()].map(i=>bt(a,i,l.includes(i),i+1)).join('')}${bt(a,'all',0,'TUTTE','sm')}${bt(a,'none',0,'NESSUNA','sm')}</div>`};
   const ms=f.b?['tk','tn']:[f.m],any=ms.some(m=>lst(m).length);
   h+=`<div class="bx"><h5>SU QUALI TRACCE<small>${any?'scelte a mano: solo queste'+(f.b?' (una macchina senza tracce accese resta fuori)':''):'nessuna scelta = le tracce attive'}</small></h5>${ms.map(trs).join('')}</div>`;
+  const h0=h.length;
   if(f.t){const P=fxPar(id);
-    h+=`<div class="bx"><h5>COME SI COMPORTA</h5><div class="g2"><div><span class="lb">DURATA</span><div class="rw">${[0,1,2,3,4,8,16].map(n=>bt('bars',n,P.bars===n,n?n+' BAT':'FINCHÉ TENGO')).join('')}<input type="number" min="1" max="1000" data-a="barsN" value="${[0,1,2,3,4,8,16].includes(P.bars)?'':P.bars}" placeholder="N"></div></div>
+    h+=`<div class="bx"><h5>COME SI COMPORTA</h5><div class="g2"><div><span class="lb">PARTENZA</span><div class="rw">${[[0,'SUBITO'],[24,'AL QUARTO'],[96,'ALLA BATTUTA']].map(([n,l])=>bt('q',n,P.q===n,l)).join('')}</div></div><div><span class="lb">DURATA</span><div class="rw">${[0,1,2,3,4,8,16].map(n=>bt('bars',n,P.bars===n,n?n+' BAT':'FINCHÉ TENGO')).join('')}<input type="number" min="1" max="1000" data-a="barsN" value="${[0,1,2,3,4,8,16].includes(P.bars)?'':P.bars}" placeholder="N"></div></div>
       <div><span class="lb">RITORNO · come sfuma dopo che lasci</span><div class="rw">${[[0,'SUBITO'],[6,'1/16'],[24,'1/4'],[96,'1 BAT']].map(([n,l])=>bt('ret',n,P.ret===n,l)).join('')}<input type="number" min="1" max="64" data-a="retN" value="${P.ret>96?P.ret/96:''}" placeholder="BAT"></div></div>
-      <div><span class="lb">MODO</span><div class="rw">${bt('dito',0,!P.dito,'AUTOMATICO (CURVE)')}${bt('dito',1,P.dito,'COL DITO: DOSO IO')}</div></div></div></div>`;
-    h+=`<div class="bx"><h5>COSA MUOVE SULLE MACCHINE<small>parte dal valore che c'è sulla macchina e alla fine torna lì</small></h5><table><tr><th>ON</th><th>PARAMETRO</th><th>TAKT</th><th>TONE</th><th>ARRIVA A</th><th></th><th>TETTO</th></tr>`;
+</div></div>`;
+    var tfxD=`<div class="bx"><h5>IL DITO SUL TELEFONO<small>automatico o dosato col dito</small></h5><div><span class="lb">MODO</span><div class="rw">${bt('dito',0,!P.dito,'FISSO / AUTOMATICO (CURVE)')}${bt('dito',1,P.dito,'COL DITO: DOSO IO')}</div></div>
+      ${P.dito?`<div><span class="lb">CURVA DEL DITO · da poco a tanto</span><div class="rw cv">${FXCV.map(([k,d])=>`<button data-a="dcv" data-v="${k}" class="${(c.dcv||'lin')===k?'on':''}" title="${k}"><svg viewBox="0 0 20 20" width="34" height="22"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>`).join('')}</div></div>`:''}</div>`;
+    var hm=h.length;
+    h+=`<div class="bx"><h5>COSA MUOVE SULLE MACCHINE<small>parte dal valore che c'è sulla macchina e alla fine torna lì</small></h5><table><tr><th>ON</th><th>PARAMETRO</th><th>TAKT</th><th>TONE</th><th>ARRIVA A</th><th></th><th>ATTACCO</th><th>CURVA</th><th>TETTO</th></tr>`;
     f.ln.forEach(([k,lm,to,mul],i)=>{const o=(c.ln||{})[i]||{},cs=FX.tfxc[k]||[],v=o.v??(mul!=null?Math.round(mul*127):to??0),cap=o.cap??(FX.cap[k]??127);
       const tk=k==='bend'?'—':(lm==='tn'||cs[0]==null)?'—':'CC '+cs[0],tn=k==='bend'?'PITCH BEND':(lm==='tk'||cs[1]==null)?'—':'CC '+cs[1];
       h+=`<tr style="opacity:${o.off?.4:1}"><td><input type="checkbox" data-a="lnOff" data-v="${i}"${o.off?'':' checked'}></td><td>${FXLN[k]||k}${mul!=null?' (× del valore)':''}${k==='fdb'?' ⚠':''}</td><td style="color:var(--acc)">${tk}</td><td style="color:var(--cyan)">${tn}</td>
-        <td>${k==='bend'?'':`<input type="range" min="0" max="127" value="${v}" data-a="lnV" data-v="${i}">`}</td><td>${k==='bend'?'':v}</td><td>${k==='bend'?'':`<input type="number" min="0" max="127" value="${cap}" data-a="lnCap" data-v="${i}">`}</td></tr>`});
-    h+=`</table><div class="hint">⚠ = il tetto evita che il delay rientri. "—" = quella macchina non ha il parametro e lo salta.</div></div>`}
-  else h+=`<div class="bx"><h5>COME FUNZIONA</h5><div class="desc">${f.k?'Manopola singola: il dito sul pad la muove su e giù, al rilascio torna al valore di prima (volume e pan restano).':`Pensato per ${f.mt||'tutte le machine'}. Parte sul sedicesimo e si chiude sul sedicesimo dopo che lasci. Trascinando il dito sul pad scegli l'opzione. Quello che muove torna com'era. I parametri interni si potranno scolpire nel prossimo passo.`}</div></div>`;
+        <td>${k==='bend'?'':`<input type="range" min="0" max="127" value="${v}" data-a="lnV" data-v="${i}">`}</td><td>${k==='bend'?'':v}</td><td>${fxAtk('lnAt',i,o.at)}</td><td>${fxCvSel('lnCv',i,o.cv,o.at==null||o.at<1)}</td><td>${k==='bend'?'':`<input type="number" min="0" max="127" value="${cap}" data-a="lnCap" data-v="${i}">`}</td></tr>`});
+    (c.ex||[]).forEach((o,i)=>{const v=o.v??127;h+=`<tr style="opacity:${o.off?.4:1}"><td><input type="checkbox" data-a="exOff" data-v="${i}"${o.off?'':' checked'}></td><td>${o.n}<div class="ag">AGGIUNTO DA TE · <button class="x" data-a="exDel" data-v="${i}">TOGLI</button></div></td><td style="color:var(--acc)">${o.tk!=null?'CC '+o.tk:'—'}</td><td style="color:var(--cyan)">${o.tn!=null?'CC '+o.tn:'—'}</td>
+      <td><input type="range" min="0" max="127" value="${v}" data-a="exV" data-v="${i}"></td><td>${v}</td><td>${fxAtk('exAt',i,o.at??24,1)}</td><td>${fxCvSel('exCv',i,o.cv,(o.at??24)<1)}</td><td><input type="number" min="0" max="127" value="${o.cap??127}" data-a="exCap" data-v="${i}"></td></tr>`});
+    h+=`</table><div class="rw" style="margin-top:4px"><select data-a="exAdd"><option value="">+ AGGIUNGI UN PARAMETRO · qualsiasi manopola di Takt o Tone</option>${fxParList().map((q,j)=>`<option value="${j}">${q.n}</option>`).join('')}</select></div>
+      <div class="hint">ATTACCO "COM'È FATTO" = la forma pensata per questo effetto (ritmi, onde); gli altri arrivano al valore in quel tempo con la curva scelta. ⚠ = il tetto evita che il delay rientri. "—" = quella macchina non ha il parametro e lo salta.</div></div>`}
+  else h+=`<div class="bx"><h5>COME FUNZIONA</h5><div class="desc">${f.k?'Manopola singola: il dito sul pad la muove su e giù, al rilascio torna al valore di prima (volume e pan restano).':`Pensato per ${f.mt||'tutte le machine'}. Parte sul sedicesimo e si chiude sul sedicesimo dopo che lasci. Trascinando il dito sul pad scegli l'opzione. Quello che muove torna com'era. I parametri interni di questo effetto arrivano nel prossimo giro.`}</div></div>`;
+  if(f.pp&&!f.t){const i=h.lastIndexOf('<div class="bx"><h5>COME FUNZIONA');h=h.slice(0,i)+fxSuona(id)}
+  let Mc='';if(f.t&&typeof hm==='number'){Mc=h.slice(hm);h=h.slice(0,hm)}
+  const Lc=h.slice(h0);h=h.slice(0,h0);
+  const Rc=(f.pp?fxDito(id):'')+(f.t&&tfxD?tfxD:'')+(f.pp||f.t?`<div class="bx"><h5>CURVE DI MODULAZIONE<small>le disegni tu · ne parliamo</small></h5><div class="desc">Qui andranno le tue curve: una forma disegnata a mano che muove un parametro nel tempo (a battute) o col dito. Ogni curva si potrà usare su più effetti.</div></div>`:'');
+  h+=(Rc?`<div class="fxCols"><div>${Lc}</div><div>${Rc}</div></div>`:Lc)+Mc;
   E.innerHTML=h}
 function fxInit(){$('fxB').onclick=()=>{$('fxP').classList.add('on');telGp([9]);fxRender()};$('fxX').onclick=()=>$('fxP').classList.remove('on');
   $('fxList').addEventListener('click',e=>{const t=e.target.closest('[data-fx]');if(t){FXS=t.dataset.fx;fxRender();return}
@@ -1361,14 +1413,34 @@ function fxInit(){$('fxB').onclick=()=>{$('fxP').classList.add('on');telGp([9]);
     if(a==='trtk'||a==='trtn'||a==='ts'){const k=a==='ts'?'ts':a.slice(2);const l=Array.isArray(c[k])?c[k]:[];const nl=v==='all'?[...Array(16).keys()]:v==='none'?[]:l.includes(+v)?l.filter(x=>x!==+v):[...l,+v].sort((x,y)=>x-y);
       c[k]=nl;if(k!=='ts'){delete c.mk;const on=(c.tk||[]).length||(c.tn||[]).length;if(on){c.pick=1;c.tk=c.tk||[];c.tn=c.tn||[]}else{delete c.pick;delete c.tk;delete c.tn}}fxSet(id,k,k==='ts'?nl:c[k]??null)}
     else if(a==='q'||a==='bars'||a==='ret')fxSet(id,a,+v);else if(a==='dito')fxSet(id,'dito',v==='1');
-    else if(a==='reset'){f.cfg={};telJson(13,{id,cfg:{}});fxRender()}});
+    else if(a.startsWith('P:')){const P=fxPV(id);P[a.slice(2)]=+v;fxSet(id,'P',P)}
+    else if(a==='axcv'){const [x,k]=v.split(':'),A=Object.assign({},fxAx(id,x)||{});if(!A.k)return;A.cv=k;fxSet(id,'d'+x,A)}
+    else if(a==='rl')fxSet(id,'rl',v);
+    else if(a==='axm')fxSet(id,'ax',v==='xy'?null:v);
+    else if(a==='dcv')fxSet(id,'dcv',v);
+    else if(a==='exDel'){const ex=(c.ex||[]).slice();ex.splice(+v,1);fxSet(id,'ex',ex)}
+    else if(a==='ver'){const V=c.V||(c.V={});if(V[v]){FXVK.forEach(k=>{if(V[v].s[k]!==undefined)c[k]=JSON.parse(JSON.stringify(V[v].s[k]));else delete c[k]})}else{const sn={};FXVK.forEach(k=>{if(c[k]!==undefined)sn[k]=JSON.parse(JSON.stringify(c[k]))});V[v]={n:'',s:sn}}fxSet(id,'va',v)}
+    else if(a==='vsave'){const va=c.va;if(!va)return;const V=c.V||(c.V={}),sn={};FXVK.forEach(k=>{if(c[k]!==undefined)sn[k]=JSON.parse(JSON.stringify(c[k]))});V[va]={n:(V[va]&&V[va].n)||'',s:sn};fxSet(id,'V',V);ok('VERSIONE '+va+' SALVATA')}
+    else if(a==='reset'){f.cfg=c.V?{V:c.V}:{};telJson(13,{id,cfg:f.cfg});fxRender()}});
   E.addEventListener('change',e=>{const t=e.target,a=t.dataset.a,id=FXS,f=FX.fx[id];if(!a||!f)return;const c=f.cfg||(f.cfg={});
     if(a==='barsN'){const n=Math.max(1,Math.min(1000,Math.round(+t.value||0)));if(t.value)fxSet(id,'bars',n);return}
     if(a==='retN'){const n=Math.max(1,Math.min(64,Math.round(+t.value||0)));if(t.value)fxSet(id,'ret',n*96);return}
+    if(a==='exAdd'){if(t.value==='')return;const q=fxParList()[+t.value],ex=(c.ex||[]).slice();ex.push({n:q.n,tk:q.tk,tn:q.tn,v:127,at:24,cv:'lin'});fxSet(id,'ex',ex);return}
+    if(a==='exOff'||a==='exV'||a==='exAt'||a==='exCv'||a==='exCap'){const ex=(c.ex||[]).map(x=>Object.assign({},x)),o=ex[+t.dataset.v];if(!o)return;
+      if(a==='exOff'){if(t.checked)delete o.off;else o.off=1}else if(a==='exV')o.v=+t.value;else if(a==='exAt')o.at=+t.value;else if(a==='exCv')o.cv=t.value;else o.cap=Math.max(0,Math.min(127,+t.value||0));fxSet(id,'ex',ex);return}
+    if(a==='Pn'){const P=fxPV(id);P[t.dataset.k]=+t.value;fxSet(id,'P',P);return}
+    if(a==='Pr'){const P=fxPV(id),k=t.dataset.k,r=P[k].slice();r[+t.dataset.i]=+t.value;P[k]=r;fxSet(id,'P',P);return}
+    if(a==='axk'){const x=t.dataset.v;fxSet(id,'d'+x,t.value?{k:t.value,cv:'lin'}:0);return}
+    if(a==='axlo'||a==='axhi'){const x=t.dataset.v,A=Object.assign({},fxAx(id,x)||{});if(!A.k)return;A[a==='axlo'?'lo':'hi']=+t.value;fxSet(id,'d'+x,A);return}
+    if(a==='vname'){const va=c.va,V=c.V||(c.V={});if(!va)return;V[va]=V[va]||{n:'',s:{}};V[va].n=t.value.toUpperCase().slice(0,10);fxSet(id,'V',V);return}
     const i=+t.dataset.v,ln=Object.assign({},c.ln||{}),o=Object.assign({},ln[i]||{});
-    if(a==='lnOff'){if(t.checked)delete o.off;else o.off=1}else if(a==='lnV')o.v=+t.value;else if(a==='lnCap')o.cap=Math.max(0,Math.min(127,+t.value||0));else return;
+    if(a==='lnOff'){if(t.checked)delete o.off;else o.off=1}else if(a==='lnV')o.v=+t.value;else if(a==='lnAt'){if(+t.value<0)delete o.at;else o.at=+t.value}else if(a==='lnCv')o.cv=t.value;else if(a==='lnCap')o.cap=Math.max(0,Math.min(127,+t.value||0));else return;
     ln[i]=o;fxSet(id,'ln',ln)});
-  E.addEventListener('input',e=>{const t=e.target;if(t.dataset.a==='lnV'){const td=t.closest('td').nextElementSibling;if(td)td.textContent=t.value}})}
+  E.addEventListener('input',e=>{const t=e.target;if(t.dataset.a==='lnV'||t.dataset.a==='exV'){const td=t.closest('td').nextElementSibling;if(td)td.textContent=t.value;return}
+    const a=t.dataset.a,f=FX.fx[FXS];if(!f)return;const pv=t.parentElement.querySelector('.pv');if(!pv)return;
+    if(a==='Pn'){const p=f.pp.find(z=>z.k===t.dataset.k);pv.textContent=fxV(p,+t.value)}
+    else if(a==='Pr'||a==='axlo'||a==='axhi'){const r=t.parentElement.querySelectorAll('input[type=range]');let lab=v=>v;
+      if(a!=='Pr'){const A=fxAx(FXS,t.dataset.v),q=A&&fxAxPar(f,A.k);if(q)lab=v=>q.p.t==='opt'?q.p.o[v]:v+(q.p.u||'')}pv.textContent=lab(+r[0].value)+' → '+lab(+r[1].value)}})}
 /* ---- elenco del controller per il telefono (03 0E): tasto, nome, macchine, dove, acceso ---- */
 let CTLK='';function lnSendCtl(force){const out=[];for(const k in LN.map){const x=lnKey(k);if(!x)continue;lnLinks(k).forEach(b=>{let n,ms,w='mac',id='',on=0;
     if(b.t==='fx'){const q=lnLib().find(z=>z[0]===b.id);n=q?q[2]:b.id;ms=q?q[1]:'tk';w='tel';id=b.id}
