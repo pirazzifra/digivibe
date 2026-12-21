@@ -219,7 +219,7 @@ body.only-tk .mcol.tn,body.only-tn .mcol.tk,body.only-tk .kblk.ktn,body.only-tn 
 .sc .d{flex:1;min-height:0;width:100%;display:flex}
 .sc .d svg{width:100%;height:100%}
 .sc.hc{border-color:var(--red)}
-.sc.mt{opacity:.4}
+.sc.mt{opacity:.4}.sc.dv .n,.sc.dv .kn text{color:#8a8a8a;fill:#8a8a8a}
 .sc.na{background:transparent;border-style:dashed;border-color:#1a1a1a;cursor:default}
 .sc .cl{font-size:7px;color:#777;line-height:9px}
 .sc .ad{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:1px;padding-top:2px;justify-items:center}
@@ -616,7 +616,7 @@ function buildPages(){
   },{passive:false});
 }
 const WH={last:0,prev:0,dec:0,inert:false,acc:0,cc:-1};
-const BIP=new Set([16,90,77,109]); // valori con lo zero al centro (64)
+const BIP=new Set([16,90,77,109,104]); // valori con lo zero al centro (64)
 /* parametri a scelta: si scrive il valore come sul Takt */
 /* CC 20–22 cambiano significato con la machine (manuale Digitakt II / midi.guide) */
 const MLAB={ONE:['START','LEN','LOOP'],WRP:['SEG','S.MOD','BARS'],STR:['START','LEN','BARS'],RPI:['START','LEN','BARS'],SLC:['SLICE','S.LEN','—'],GRD:['SLICE','S.LEN','GRID']};
@@ -2118,15 +2118,21 @@ function spDr(kind,v,cc){
 /* manopolina: anello che si riempie nel colore della macchina, valore dentro, lettera sotto */
 function spKnob(v,l,cc){const r=8,c=10,a0=Math.PI*.75,k=v==null?0:spK(v),a1=a0+Math.PI*1.5*k,ae=a0+Math.PI*1.5,P=a=>(c+r*Math.cos(a)).toFixed(1)+' '+(c+r*Math.sin(a)).toFixed(1);
   return `<b class="kn" data-w="${cc}"><svg viewBox="0 0 20 20"><path d="M${P(a0)} A${r} ${r} 0 1 1 ${P(ae)}" fill="none" stroke="#2b2b2b" stroke-width="2"/>${k>0?`<path d="M${P(a0)} A${r} ${r} 0 ${a1-a0>Math.PI?1:0} 1 ${P(a1)}" fill="none" stroke="var(--mc)" stroke-width="2"/>`:''}<text x="10" y="13" text-anchor="middle">${v==null?'-':v}</text></svg><i>${l}</i></b>`}
-const spNum=(cc,dr,o={})=>({w:cc,w2:o.w2,cs:[cc],f:(s,t)=>{const v=SPG(s,t,cc),lab=o.lab?(typeof o.lab==='function'?o.lab(s,t):o.lab):'';return(lab?`<div class="cl">${lab}</div>`:'')+`<div class="n">${spTxt(cc,v)}</div>`+(v==null||!dr?'':`<div class="d">${spDr(dr,v,cc)}</div>`)}});
-const spEnvD=(s,t,ccs)=>{if(SPG(s,t,ccs[0])==null)return'';const {p}=envPts(0,ccs,40,40,(c,cc)=>SPG(s,t,cc));return `<div class="d">`+spSvg(`<polyline points="${p.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')}" fill="none" stroke="var(--mc)" stroke-width="2" vector-effect="non-scaling-stroke"/>`)+`</div>`};
-const spAdsr=list=>({w:null,cs:list.map(x=>x[1]),f:(s,t)=>`<div class="ad">`+list.map(([l,cc])=>spKnob(SPG(s,t,cc),l,cc)).join('')+`</div>`});
+/* valore da disegnare: quello conosciuto o, finché non arriva da un SysEx, da un set o dalla macchina, uno neutro che fa vedere bene l'icona
+   (scelto qui, non è il valore della macchina: il numero è grigio). È solo disegno: SPG resta vuoto, quindi set, stati, confronto col file
+   e saturatore non lo scambiano per vero */
+const SPNEU={3:60,4:100,5:32, 74:80,75:25,76:0,77:96,70:8,71:50,72:70,73:40, 89:100,79:4,80:8,81:50,82:80,83:40,90:64,95:100, 17:3,20:64,21:64,22:64,23:100, 102:64,109:104};
+const spNeu=cc=>SPNEU[cc]??(BIP.has(cc)||cc>=40&&cc<=47||cc===9?64:0);
+const SPD=(s,t,cc)=>SPG(s,t,cc)??spNeu(cc);
+const spNum=(cc,dr,o={})=>({w:cc,w2:o.w2,cs:[cc],f:(s,t)=>{const v=SPD(s,t,cc),lab=o.lab?(typeof o.lab==='function'?o.lab(s,t):o.lab):'';return(lab?`<div class="cl">${lab}</div>`:'')+`<div class="n">${spTxt(cc,v)}</div>`+(v==null||!dr?'':`<div class="d">${spDr(dr,v,cc)}</div>`)}});
+const spEnvD=(s,t,ccs)=>{if(SPD(s,t,ccs[0])==null)return'';const {p}=envPts(0,ccs,40,40,(c,cc)=>SPD(s,t,cc));return `<div class="d">`+spSvg(`<polyline points="${p.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')}" fill="none" stroke="var(--mc)" stroke-width="2" vector-effect="non-scaling-stroke"/>`)+`</div>`};
+const spAdsr=list=>({w:null,cs:list.map(x=>x[1]),f:(s,t)=>`<div class="ad">`+list.map(([l,cc])=>spKnob(SPD(s,t,cc),l,cc)).join('')+`</div>`});
 const SPX={
-  flt:{w:74,w2:75,cs:[74,75,76],f:(s,t)=>{const v=SPG(s,t,74);return `<div class="n">${v==null?'--':v}</div>`+(v==null?'':`<div class="d">${spSvg(`<path d="${filterPath(0,40,40,(c,cc)=>SPG(s,t,cc))}" fill="none" stroke="var(--mc)" stroke-width="2" vector-effect="non-scaling-stroke"/>`)}</div>`)}},
-  fenv:{w:77,cs:[77,70,71,72,73],f:(s,t)=>`<div class="n">${spTxt(77,SPG(s,t,77))}</div>`+spEnvD(s,t,FENV)},
-  aenv:{w:89,cs:[89,79,80,81,82,83],f:(s,t)=>`<div class="n">${spTxt(89,SPG(s,t,89))}</div>`+spEnvD(s,t,AENV)},
-  mach:{w:null,cs:[],f:(s,t)=>`<div class="cl">MACHINE</div><div class="n" style="color:var(--mc)">${TN.mc[t]||'--'}</div>`},
-  lfo:{w:102,w2:109,cs:[102,109,106],f:(s,t)=>{const sp=SPG(s,t,102),dp=SPG(s,t,109);if(sp==null&&dp==null)return'<div class="n">--</div>';const am=4+Math.abs((dp??64)-64)/64*14,cy=1+(sp??30)/127*3;let pts=[];for(let i=0;i<=40;i++)pts.push(i+','+(20-am*Math.sin(i/40*Math.PI*2*cy)).toFixed(1));return `<div class="cl">LFO</div><div class="d">`+spSvg(`<polyline points="${pts.join(' ')}" fill="none" stroke="var(--mc)" stroke-width="2" vector-effect="non-scaling-stroke"/>`)+`</div>`}}
+  flt:{w:74,w2:75,cs:[74,75,76],f:(s,t)=>{const v=SPD(s,t,74);return `<div class="n">${v==null?'--':v}</div>`+(v==null?'':`<div class="d">${spSvg(`<path d="${filterPath(0,40,40,(c,cc)=>SPD(s,t,cc))}" fill="none" stroke="var(--mc)" stroke-width="2" vector-effect="non-scaling-stroke"/>`)}</div>`)}},
+  fenv:{w:77,cs:[77,70,71,72,73],f:(s,t)=>`<div class="n">${spTxt(77,SPD(s,t,77))}</div>`+spEnvD(s,t,FENV)},
+  aenv:{w:89,cs:[89,79,80,81,82,83],f:(s,t)=>`<div class="n">${spTxt(89,SPD(s,t,89))}</div>`+spEnvD(s,t,AENV)},
+  mach:{w:null,cs:[],f:(s,t)=>`<div class="cl">MACHINE</div><div class="n" style="color:var(--mc)">${TN.mc[t]||'?'}</div>`},
+  lfo:{w:102,w2:109,cs:[102,109,106],f:(s,t)=>{const sp=SPD(s,t,102),dp=SPD(s,t,109);if(sp==null&&dp==null)return'<div class="n">--</div>';const am=4+Math.abs((dp??64)-64)/64*14,cy=1+(sp??30)/127*3;let pts=[];for(let i=0;i<=40;i++)pts.push(i+','+(20-am*Math.sin(i/40*Math.PI*2*cy)).toFixed(1));return `<div class="cl">LFO</div><div class="d">`+spSvg(`<polyline points="${pts.join(' ')}" fill="none" stroke="var(--mc)" stroke-width="2" vector-effect="non-scaling-stroke"/>`)+`</div>`}}
 };
 const spR=(lab,h,tk,tn)=>({lab,h,tk,tn:tn===undefined?tk:tn});
 const spTn=i=>spNum(40+i,'hbar',{lab:(s,t)=>(TLAB[TN.mc[t]]||['A','B','C','D','E','F','G','H'])[i]});
@@ -2159,7 +2165,7 @@ function spUpdate(side){
   const I=SIDE[side].id,rows=spRows(side),H=side==='tk'?S.hand:TN.hand;
   document.querySelectorAll('#gr'+I+' .sc[data-r]').forEach(el=>{const t=+el.dataset.t,sp=rows[+el.dataset.r][side];if(!sp)return;
     const h=sp.f(side,t);if(el._h!==h){el._h=h;el.innerHTML=h}
-    el.classList.toggle('hc',t===H);el.classList.toggle('df',sp.cs.some(cc=>spDiff(side,t,cc)));el.classList.toggle('mt',!(side==='tk'?S.ch[t]:TN_CH[t]))});
+    el.classList.toggle('hc',t===H);el.classList.toggle('df',sp.cs.some(cc=>spDiff(side,t,cc)));el.classList.toggle('dv',sp.cs.length>0&&sp.cs.every(cc=>SPG(side,t,cc)==null));el.classList.toggle('mt',!(side==='tk'?S.ch[t]:TN_CH[t]))});
   const nm=side==='tk'?S.names[H]:TN.names[H],ch=side==='tk'?S.ch[H]:TN_CH[H];
   $('rt'+I).textContent='T'+(H+1);$('rn'+I).textContent=nm||('T'+(H+1));$('rc'+I).textContent=ch?'CH '+ch:'NESSUN CANALE';{const n=spDiffN(side),b=$('rs'+I);b.textContent=n?'↺ RIPRISTINA ('+n+')':'COME IL FILE';b.disabled=!n;b.classList.toggle('on',!!n);$('rh'+I).disabled=!spDiffN(side,H)}
 }
@@ -2234,7 +2240,7 @@ function spInit(){
     const c=e.target.closest('.sc'),w=e.target.closest('[data-w]');if(!c||!c.dataset.s||!w)return;e.preventDefault();
     const s=c.dataset.s,t=+c.dataset.t,cc=+((e.shiftKey&&w.dataset.w2)?w.dataset.w2:w.dataset.w);
     if(e.deltaY===0)return;
-    const en=cc===65?['OFF','ON']:ENUM[cc],mx=en?en.length-1:127,cur=SPG(s,t,cc)??(en?0:64);let st;
+    const en=cc===65?['OFF','ON']:ENUM[cc],mx=en?en.length-1:127,cur=SPD(s,t,cc);let st;
     if(e.deltaMode!==0){st=(e.deltaY>0?1:-1)*(e.shiftKey&&!en?8:1)}
     else{const now=performance.now(),a=Math.abs(e.deltaY);
       if(now-WH.last>120||WH.cc!==cc){WH.inert=false;WH.dec=0;WH.prev=0;WH.acc=0;WH.cc=cc}
