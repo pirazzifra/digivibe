@@ -33,3 +33,8 @@ Dalla 1.1.0 l'app, all'apertura, controlla se su GitHub › Releases c'è una ve
 - Voce: microfono del Mac, DualSense col cavo o un altro ingresso. Portante: una o più tracce di Tone o Takt dalla scheda Overbridge. Uscita: casse/cuffie del Mac e/o uscite USB 1-2 di Overbridge verso Takt o Tone (da verificare sulla macchina).
 - Suona finché tieni: pad VOCODER del telefono (↔ voce, ↕ volume; F0 7D 04 08 stato x y), FREEZE (04 09), PROVA nella finestra. Il Mac dice al telefono chi canta con 03 10 <1 Tone / 0 Takt> <acceso>.
 - Comandi app → main.js sul WebSocket: {"voc":"start","args":[..],"lines":[..]}, {"voc":"set","l":"vol 0.5"}, {"voc":"stop"}.
+
+## Saturatore e registratore (1.18.0, 21/12)
+- Saturatore: dentro `effetti` (motore in helper/satmac.h, prova su Linux: helper/test_sat.c). È un insert per traccia, lavorato nella funzione audio della scheda e rimandato sull'USB della stessa macchina. La traccia pulita la zittisce il Mac (LEV a 0, serve AUDIO ROUTING › PRE/POST FADER = PRE) oppure TO MAIN sulla macchina.
+- FILE › Registra: programma `registra` (helper/registra.c, parte senza CoreAudio in helper/recmac.h) che scrive WAV grezzi a 32 bit, poi `convert.js` fa WAV/AIFF (da solo), MP3 (lamejs), FLAC/ALAC/AAC (afconvert di macOS). File in Documenti/Digi Mac/Registrazioni.
+- helper/cadev.h: i pezzi CoreAudio comuni a `effetti` e `registra`.

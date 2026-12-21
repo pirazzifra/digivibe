@@ -1,10 +1,11 @@
 // Digi Mac: finestra a schermo intero con l'app, permessi già concessi e ponte audio incluso.
 const { app, BrowserWindow, session, Menu, powerSaveBlocker, globalShortcut, ipcMain, shell } = require('electron');
-const { spawn } = require('child_process');
+const { spawn, fork } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 const { WebSocketServer } = require('ws');
 const { checkForUpdate } = require('./updater');
+const { EXT: REC_EXT } = require('./convert');
 
 const WS_PORT = 8765;
 let win = null, wss = null, quitting = false;
@@ -97,9 +98,88 @@ function fxmStart(args, lines) {
   v.on('exit', () => { if (fxm !== v) return; fxm = null; if (!quitting && fxmArgs) fxmTimer = setTimeout(() => fxmArgs && fxmStart(fxmArgs.args, [...fxmArgs.lines.values()]), 2000); });
 }
 /* per ripartire dopo un'uscita: si tiene l'ultima riga di ogni comando (d 0, r 2, s 0 3 4, bpm...) */
-function fxmKey(l) { const a = l.split(' '); return a[0] === 'd' || a[0] === 'r' ? a[0] + a[1] : a[0] === 's' ? 's' + a[1] + ':' + a[2] + ':' + a[3] : a[0]; }
+function fxmKey(l) { const a = l.split(' '); return a[0] === 'd' || a[0] === 'r' || a[0] === 'a' ? a[0] + a[1] : a[0] === 'i' ? 'i' + a[1] + ':' + a[2] : a[0] === 's' ? 's' + a[1] + ':' + a[2] + ':' + a[3] : a[0]; }
+/* ---------- registratore (21/12): il programma "registra" scrive WAV grezzi, convert.js li porta nel formato scelto ----------
+   Finiti in Documenti/Digi Mac/Registrazioni; i grezzi stanno in "in lavorazione" e si cancellano solo quando la conversione è riuscita. */
+let rec = null, recOpts = null, recJobs = 0, recOpen = false;
+const recDir = () => path.join(syxRoot(), 'Registrazioni'), recRaw = () => path.join(recDir(), 'in lavorazione');
+const recSay = o => broadcast(JSON.stringify(o)), recErr = msg => recSay({ type: 'rstatus', msg });
+function recPath() {
+  const packaged = path.join(process.resourcesPath || '', 'registra');
+  if (app.isPackaged && fs.existsSync(packaged)) return packaged;
+  const dev = path.join(__dirname, 'helper', 'registra');
+  return fs.existsSync(dev) ? dev : null;
+}
+function recStart() {
+  recOpen = true; if (rec) { if (rec.info) broadcast(rec.info); return; }
+  const p = recPath();
+  if (!p) { recErr('registratore non incluso in questa versione: ricostruisci con helper/build.sh'); return; }
+  const v = rec = spawn(p, [], { stdio: ['pipe', 'pipe', 'pipe'] });
+  let buf = '';
+  v.stdout.setEncoding('utf8');
+  v.stdout.on('data', d => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const l = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (!l) continue;
+    if (l.includes('"type":"rinfo"')) v.info = l;
+    if (l.includes('"type":"rrec"')) v.on_ = true;
+    if (l.includes('"type":"rend"')) { v.on_ = false; try { recEnd(JSON.parse(l)); } catch (e) { recErr('registrazione finita male: ' + e.message); } }
+    broadcast(l); } });
+  v.stderr.on('data', d => console.error('[registra]', d.toString().trim()));
+  v.stdin.on('error', () => {});
+  v.on('error', e => { if (rec === v) rec = null; recErr('il registratore non parte: ' + e.message); });
+  v.on('exit', () => { if (rec === v) rec = null; if (v.on_) recErr('il registratore si è fermato: il file grezzo è in Registrazioni › in lavorazione'); recSay({ type: 'roff' }); if (!quitting && recOpen) setTimeout(() => { if (recOpen && !rec) recStart(); }, 2000); });
+}
+/* si chiude da solo quando ha finito di scrivere: mai kill mentre registra */
+function recStop() { recOpen = false; if (rec) try { rec.stdin.write('quit\n'); } catch (e) {} }
+function recName(n) { return String(n || '').normalize('NFC').replace(/[\\/:*?"<>|\x00-\x1f]/g, '-').replace(/^\.+/, '').trim().slice(0, 80) || 'registrazione'; }
+function recBegin(m) {
+  if (!rec || rec.on_) return;
+  recOpts = { name: recName(m.name), ...m.opts };
+  try { fs.mkdirSync(recRaw(), { recursive: true }); } catch (e) { recErr('non riesco a creare la cartella Registrazioni: ' + e.message); return; }
+  let base = path.join(recRaw(), recOpts.name), k = 2; const used = b => fs.readdirSync(recRaw()).some(f => f.startsWith(path.basename(b)));
+  while (used(base)) base = path.join(recRaw(), recOpts.name + ' (' + (k++) + ')');
+  const o = recOpts, b = x => (x ? 1 : 0);
+  rec.stdin.write(`rec ${b(o.sum)} ${b(o.stems)} ${b(o.tk)} ${b(o.tn)} ${base}\n`);
+}
+function recEnd(r) {
+  if (!r.files.length) return;
+  const o = recOpts, ext = REC_EXT[o.fmt] || 'wav', many = r.files.length > 2, raw0 = path.basename(r.files[0].p);
+  /* il nome grezzo può avere un numero in più: si tolgono nome e numero e resta la coda (" TAKT T01") */
+  const tail = p => { const m = /( TAKT| TONE)( T\d\d)?\.wav$/.exec(path.basename(p)); return m ? m[0].slice(0, -4) : ''; };
+  let k = 1, out; const nm = () => o.name + (k > 1 ? ' (' + k + ')' : '');
+  fs.mkdirSync(recDir(), { recursive: true });
+  if (many) { while (fs.existsSync(path.join(recDir(), nm()))) k++; fs.mkdirSync(path.join(recDir(), nm())); out = f => path.join(recDir(), nm(), nm() + tail(f) + '.' + ext); }
+  else { out = f => path.join(recDir(), nm() + tail(f) + '.' + ext); while (r.files.some(f => fs.existsSync(out(f.p)))) k++; }
+  const files = r.files.map(f => ({ in: f.p, out: out(f.p) }));
+  recJobs++; recSay({ type: 'rconv', p: 0, n: files.length });
+  const c = fork(path.join(__dirname, 'convert.js'), [], { stdio: ['ignore', 'ignore', 'inherit', 'ipc'] }); let end = false;
+  const fail = msg => { if (end) return; end = true; recJobs--; recErr('conversione non riuscita (' + msg + '). La registrazione è salva in WAV: Registrazioni › in lavorazione › ' + raw0); recList(); };
+  c.on('message', m => {
+    if (m.p != null) recSay({ type: 'rconv', p: m.p, n: files.length });
+    else if (m.err) fail(m.err);
+    else if (m.ok) { end = true; recJobs--; for (const f of files) try { fs.unlinkSync(f.in); } catch (e) {}
+      recSay({ type: 'rdone', name: many ? nm() : path.basename(files[0].out), n: files.length, lost: r.lost, clip: r.files.reduce((a, f) => a + f.clip, 0) }); recList(); }
+  });
+  c.on('error', e => fail(e.message)); c.on('exit', code => { if (code) fail('codice ' + code); });
+  c.send({ files, opts: o });
+}
+function recList() {
+  const out = [], add = (dir, raw) => { let L = []; try { L = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return; }
+    for (const d of L) { if (d.name.startsWith('.') || d.name === 'in lavorazione') continue; try { const st = fs.statSync(path.join(dir, d.name)); let size = st.size, n = 1;
+      if (d.isDirectory()) { const F = fs.readdirSync(path.join(dir, d.name)); n = F.length; size = F.reduce((a, f) => a + fs.statSync(path.join(dir, d.name, f)).size, 0); }
+      out.push({ name: d.name, n, dir: d.isDirectory(), size, t: st.mtimeMs, raw }); } catch (e) {} } };
+  add(recDir(), false); if (!recJobs && !(rec && rec.on_)) add(recRaw(), true);
+  recSay({ type: 'rlist', files: out.sort((a, b) => b.t - a.t).slice(0, 40) });
+}
+function onRec(m) {
+  if (m.rec === 'open') { recStart(); recList(); }
+  else if (m.rec === 'close') { if (!(rec && rec.on_)) recStop(); }
+  else if (m.rec === 'start') recBegin(m);
+  else if (m.rec === 'stop') { if (recOpts && m.opts) Object.assign(recOpts, { fmt: m.opts.fmt, bits: m.opts.bits, rate: m.opts.rate, kbps: m.opts.kbps, norm: m.opts.norm }); if (rec) try { rec.stdin.write('stop\n'); } catch (e) {} }
+  else if (m.rec === 'show') { const d = m.raw ? recRaw() : recDir(), f = m.name ? path.join(d, path.basename(String(m.name))) : null;
+    if (f && fs.existsSync(f)) shell.showItemInFolder(f); else { fs.mkdirSync(recDir(), { recursive: true }); shell.openPath(recDir()); } }
+}
 function onAppMsg(raw) {
   let m; try { m = JSON.parse(raw); } catch (e) { return; }
+  if (m && m.rec) { onRec(m); return; }
   if (m && m.fxm) {
     if (m.fxm === 'start') fxmStart(Array.isArray(m.args) ? m.args.map(String) : [], Array.isArray(m.lines) ? m.lines.map(String) : []);
     else if (m.fxm === 'stop') fxmStop();
@@ -223,5 +303,5 @@ app.whenReady().then(() => {
   app.on('activate', () => { if (!win) createWindow(); });
 });
 
-app.on('before-quit', () => { quitting = true; for (const k in helpers) { clearTimeout(restartTimers[k]); if (helpers[k]) helpers[k].kill(); } vocStop(); fxmStop(); if (wss) wss.close(); });
+app.on('before-quit', () => { quitting = true; for (const k in helpers) { clearTimeout(restartTimers[k]); if (helpers[k]) helpers[k].kill(); } vocStop(); fxmStop(); recStop(); if (wss) wss.close(); });
 app.on('window-all-closed', () => app.quit());

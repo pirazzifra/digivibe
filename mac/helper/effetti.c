@@ -1,4 +1,4 @@
-/* Effetti del Mac di Digi Mac (19/12): delay e riverberi di mandata sull'audio vero di Takt e Tone.
+/* Effetti del Mac di Digi Mac (19/12; saturatori dal 21/12): delay e riverberi di mandata, saturatori in insert, sull'audio vero di Takt e Tone.
    Ingresso: le schede Overbridge di Digitakt e Digitone (42 ingressi: ch 1-2 Main, poi tracce 1-16 in stereo da ch 3-4).
    Ogni traccia manda a 4 delay e 4 riverberi (fxmac.h, gli stessi del LABORATORIO). Il ritorno esce dall'USB del Takt
    (Overbridge, così si sente nelle cuffie del Takt), e/o dalle casse del Mac, e/o dall'USB del Tone.
@@ -7,23 +7,20 @@
      d I t fb pp dirt wow hp lp rv ret            delay I (0-3), valori 0-100 come nel laboratorio (t = 0-8)
      r I k rev size dur pre tone width gate hp ret riverbero I (0-3)
      s M T B G        mandata della macchina M (0 Takt, 1 Tone), traccia T (0-15), verso B (0-3 delay, 4-7 riverberi), G 0..1
+     a I c dr ch lo lp dy mix out eq             saturatore I (0-3), vedi satmac.h
+     i M T S G        insert: la traccia T della macchina M passa dal saturatore S (-1 = nessuno) e torna, a volume G,
+                      sull'USB della sua stessa macchina, nello stesso giro audio (senza anelli: il ritardo è solo quello della scheda)
      bpm X · lat MS (ritardo del giro, si toglie a delay e pre-delay) · vol X · clean 0|1 · reset · pair N (-1 = tutte) · click · quit
    Righe JSON su stdout: {"type":"xinfo",...} all'avvio, {"type":"xlv",...} 15 volte al secondo,
    {"type":"xclick",...} e {"type":"xclickend",...} dalla prova del giro, {"type":"xstatus","msg":".."} se qualcosa non va. */
-#include <CoreAudio/CoreAudio.h>
-#include <CoreFoundation/CoreFoundation.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <strings.h>
+#include "cadev.h"
 #include <unistd.h>
-#include <time.h>
 #include <pthread.h>
 #include <stdatomic.h>
 #include "fxmac.h"
 #include "fxring.h"
+#include "satmac.h"
 
-#define MAXCH 128
 #define BLK 8192
 enum { TK, TN };
 enum { O_MAC, O_TK, O_TN, NOUT };
@@ -51,84 +48,70 @@ static _Atomic(Conv *) trash[NR];           /* code vecchie da buttare */
 static Fx FX;
 static volatile float busPk[NBUS];
 
+/* saturatori: insert per traccia, lavorati dentro la funzione audio della loro scheda */
+static pthread_mutex_t sm = PTHREAD_MUTEX_INITIALIZER;
+static SatPar spar[NS];
+static atomic_int insS[2][16];              /* saturatore della traccia, -1 = nessuno */
+static volatile float insG[2][16];          /* volume del ritorno (il LEV che il Mac tiene al posto della macchina) */
+static volatile float satIn[NS], satOut[NS];
+static int insOut[2];                       /* quella scheda ha uscite USB */
+
 /* prova del giro */
 static atomic_int clkReq, clkArm;
 static atomic_llong clkEmit, clkDet;
 static volatile float clkThr = 0.05f, mainFloor = 0;
 static atomic_int clkRunning;
 
-static long long now_ms(void) {
-  struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts);
-  return (long long)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
-}
-static void jstr(char *dst, size_t n, const char *s) {
-  size_t j = 0; for (; *s && j + 1 < n; s++) dst[j++] = (*s == '"' || *s == '\\' || (unsigned char)*s < 32) ? ' ' : *s; dst[j] = 0;
-}
 static void xstatus(const char *msg) { char m[300]; jstr(m, sizeof m, msg); printf("{\"type\":\"xstatus\",\"msg\":\"%s\"}\n", m); fflush(stdout); }
 
-/* ---------- schede audio (come nel vocoder) ---------- */
-static int dev_channels(AudioDeviceID d, AudioObjectPropertyScope sc) {
-  AudioObjectPropertyAddress a = { kAudioDevicePropertyStreamConfiguration, sc, 0 };
-  UInt32 sz = 0;
-  if (AudioObjectGetPropertyDataSize(d, &a, 0, NULL, &sz) != noErr || sz == 0) return 0;
-  AudioBufferList *bl = (AudioBufferList *)malloc(sz); int n = 0;
-  if (AudioObjectGetPropertyData(d, &a, 0, NULL, &sz, bl) == noErr)
-    for (UInt32 i = 0; i < bl->mNumberBuffers; i++) n += (int)bl->mBuffers[i].mNumberChannels;
-  free(bl); return n;
-}
-static void dev_name(AudioDeviceID d, char *buf, size_t len) {
-  buf[0] = 0;
-  AudioObjectPropertyAddress a = { kAudioObjectPropertyName, kAudioObjectPropertyScopeGlobal, 0 };
-  CFStringRef s = NULL; UInt32 sz = sizeof(s);
-  if (AudioObjectGetPropertyData(d, &a, 0, NULL, &sz, &s) == noErr && s) { CFStringGetCString(s, buf, (CFIndex)len, kCFStringEncodingUTF8); CFRelease(s); }
-}
-static double dev_rate(AudioDeviceID d) {
-  AudioObjectPropertyAddress ra = { kAudioDevicePropertyNominalSampleRate, kAudioObjectPropertyScopeGlobal, 0 };
-  Float64 sr = 0; UInt32 sz = sizeof(sr);
-  if (AudioObjectGetPropertyData(d, &ra, 0, NULL, &sz, &sr) == noErr && sr > 8000) return sr;
-  return 48000;
-}
-static int all_devices(AudioDeviceID **ids) {
-  AudioObjectPropertyAddress a = { kAudioHardwarePropertyDevices, kAudioObjectPropertyScopeGlobal, 0 };
-  UInt32 sz = 0;
-  if (AudioObjectGetPropertyDataSize(kAudioObjectSystemObject, &a, 0, NULL, &sz) != noErr || !sz) return 0;
-  *ids = (AudioDeviceID *)malloc(sz);
-  if (AudioObjectGetPropertyData(kAudioObjectSystemObject, &a, 0, NULL, &sz, *ids) != noErr) { free(*ids); *ids = NULL; return 0; }
-  return (int)(sz / sizeof(AudioDeviceID));
-}
-static AudioDeviceID default_dev(AudioObjectPropertySelector sel) {
-  AudioObjectPropertyAddress a = { sel, kAudioObjectPropertyScopeGlobal, 0 };
-  AudioDeviceID d = 0; UInt32 sz = sizeof(d);
-  if (AudioObjectGetPropertyData(kAudioObjectSystemObject, &a, 0, NULL, &sz, &d) != noErr) return 0;
-  return d;
-}
-static AudioDeviceID find_ob(const char *part) {
-  AudioDeviceID *ids = NULL, f = 0; int n = all_devices(&ids);
-  for (int i = 0; i < n && !f; i++) { char nm[256]; dev_name(ids[i], nm, sizeof nm);
-    if (strcasestr(nm, part) && dev_channels(ids[i], kAudioObjectPropertyScopeInput) >= firstCh + 32) f = ids[i]; }
-  free(ids); return f;
-}
-
 /* ---------- fili audio ---------- */
-typedef struct { const float *base[MAXCH]; int stride[MAXCH]; int nch; UInt32 frames; } Chans;
-static void chans_of(const AudioBufferList *l, Chans *c) {
-  c->nch = 0; c->frames = 0;
-  for (UInt32 b = 0; b < l->mNumberBuffers && c->nch < MAXCH; b++) {
-    const AudioBuffer *ab = &l->mBuffers[b]; int n = (int)ab->mNumberChannels; if (n < 1 || !ab->mData) continue;
-    UInt32 fr = ab->mDataByteSize / (UInt32)(sizeof(float) * n);
-    if (!c->frames || fr < c->frames) c->frames = fr;
-    for (int k = 0; k < n && c->nch < MAXCH; k++) { c->base[c->nch] = (const float *)ab->mData + k; c->stride[c->nch] = n; c->nch++; }
+/* le tracce col saturatore: si lavorano qui, escono subito sull'USB della stessa scheda e prendono il posto della traccia
+   pulita anche nelle mandate. Entrata e uscita sfumano lungo un blocco. */
+static void inserts(int m, Chans *c, AudioBufferList *out, UInt32 fr) {
+  static SatTr st[2][16]; static float wet[2][16][BLK * 2], sum[2][BLK * 2], gC[2][16], fC[2][16];
+  static int cur[2][16]; static SatPar pp[2][NS]; static int init[2];
+  if (!init[m]) { init[m] = 1; for (int t = 0; t < 16; t++) { sat_clear(&st[m][t]); cur[m][t] = -1; } }
+  if (pthread_mutex_trylock(&sm) == 0) { memcpy(pp[m], spar, sizeof spar); pthread_mutex_unlock(&sm); }
+  int any = 0;
+  for (int t = 0; t < 16; t++) {
+    int want = insOut[m] ? atomic_load(&insS[m][t]) : -1, l = firstCh + 2 * t, r = l + 1; if (r >= c->nch) break;
+    if (want >= 0) cur[m][t] = want;
+    if (cur[m][t] < 0) continue;
+    if (!any) { memset(sum[m], 0, sizeof(float) * fr * 2); any = 1; }
+    int s = cur[m][t]; float *w = wet[m][t], pi = satIn[s], po = satOut[s];
+    const float *xl = c->base[l], *xr = c->base[r]; int sl = c->stride[l], sr = c->stride[r];
+    sat_block(&st[m][t], &pp[m][s], xl, sl, xr, sr, w, (int)fr, (float)crate[m], clean);
+    float g1 = want >= 0 ? insG[m][t] : 0, f1 = want >= 0 ? 1 : 0, g = gC[m][t], f = fC[m][t], dg = (g1 - g) / (float)fr, df = (f1 - f) / (float)fr;
+    for (UInt32 i = 0; i < fr; i++) {
+      g += dg; f += df; float a = xl[(size_t)i * sl], b = xr[(size_t)i * sr], q = fabsf(a) > fabsf(b) ? fabsf(a) : fabsf(b); if (q > pi) pi = q;
+      float wl = w[2 * i], wr = w[2 * i + 1]; q = fabsf(wl) > fabsf(wr) ? fabsf(wl) : fabsf(wr); if (q > po) po = q;
+      sum[m][2 * i] += g * wl; sum[m][2 * i + 1] += g * wr;
+      w[2 * i] = a + (wl - a) * f; w[2 * i + 1] = b + (wr - b) * f;
+    }
+    satIn[s] = pi; satOut[s] = po; gC[m][t] = g1; fC[m][t] = f1;
+    c->base[l] = w; c->base[r] = w + 1; c->stride[l] = c->stride[r] = 2;
+    if (want < 0) { cur[m][t] = -1; sat_clear(&st[m][t]); }
+  }
+  if (!any || !out) return;
+  int pair = atomic_load(&outPair), ch = 0;
+  for (UInt32 b = 0; b < out->mNumberBuffers; b++) {
+    AudioBuffer *ab = &out->mBuffers[b]; int n = (int)ab->mNumberChannels; if (n < 1 || !ab->mData) continue;
+    UInt32 of = ab->mDataByteSize / (UInt32)(sizeof(float) * n); if (of > fr) of = fr;
+    for (int k = 0; k < n; k++, ch++) if (pair < 0 || ch / 2 == pair)
+      for (UInt32 i = 0; i < of; i++) { float v = sum[m][2 * i + (ch & 1)]; ((float *)ab->mData)[(size_t)i * n + k] = v > 1 ? 1 : v < -1 ? -1 : v; }
   }
 }
 
 /* ogni scheda somma le sue tracce nelle 8 mandate stereo; quella principale aggiunge l'altra e passa tutto agli effetti */
 static OSStatus cardProc(AudioObjectID dev, const AudioTimeStamp *now, const AudioBufferList *in, const AudioTimeStamp *inT,
                          AudioBufferList *out, const AudioTimeStamp *outT, void *ctx) {
-  (void)dev; (void)now; (void)inT; (void)out; (void)outT;
+  (void)dev; (void)now; (void)inT; (void)outT;
+  if (out) for (UInt32 b = 0; b < out->mNumberBuffers; b++) if (out->mBuffers[b].mData) memset(out->mBuffers[b].mData, 0, out->mBuffers[b].mDataByteSize);
   if (!in) return 0;
   int m = (int)(intptr_t)ctx;
   Chans c; chans_of(in, &c); if (!c.frames) return 0;
   UInt32 fr = c.frames > BLK ? BLK : c.frames;
+  inserts(m, &c, out, fr);
   static float mixb[2][BLK * 2 * NBUS];
   float *mx = mixb[m]; memset(mx, 0, sizeof(float) * fr * 2 * NBUS);
   /* le mandate si muovono in modo lineare lungo il blocco */
@@ -293,6 +276,10 @@ static void *cmdThread(void *arg) {
         o.hp = n.hp; o.ret = n.ret; if (memcmp(&o, &n, sizeof o)) atomic_fetch_add(&rVer[a[0]], 1); } continue; }
     if (!strcmp(k, "s")) { int m, t, b; float g; if (sscanf(rest, "%d %d %d %f", &m, &t, &b, &g) == 4 && m >= 0 && m < 2 && t >= 0 && t < 16 && b >= 0 && b < NBUS) {
         sendT[m][t][b] = g < 0 ? 0 : g > 1.5f ? 1.5f : g; } continue; }
+    if (!strcmp(k, "a")) { int a[10]; if (sscanf(rest, "%d %d %d %d %d %d %d %d %d %d", a, a + 1, a + 2, a + 3, a + 4, a + 5, a + 6, a + 7, a + 8, a + 9) == 10 && a[0] >= 0 && a[0] < NS) {
+        pthread_mutex_lock(&sm); spar[a[0]] = (SatPar){ a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9] }; pthread_mutex_unlock(&sm); } continue; }
+    if (!strcmp(k, "i")) { int m, t, s; float g; if (sscanf(rest, "%d %d %d %f", &m, &t, &s, &g) == 4 && m >= 0 && m < 2 && t >= 0 && t < 16 && s < NS) {
+        insG[m][t] = g < 0 ? 0 : g > 2 ? 2 : g; atomic_store(&insS[m][t], s < 0 ? -1 : s); } continue; }
     if (!strcmp(k, "reset")) { doReset = 1; continue; }
     if (!strcmp(k, "click")) { if (!atomic_exchange(&clkRunning, 1)) { pthread_t th; pthread_create(&th, NULL, clickThread, NULL); pthread_detach(th); } continue; }
     float v = 0; if (sscanf(rest, "%f", &v) != 1) continue;
@@ -307,10 +294,9 @@ static void *cmdThread(void *arg) {
 }
 
 static int start_io(AudioDeviceID d, AudioDeviceIOProc proc, void *ctx, const char *what) {
-  AudioDeviceIOProcID pid = NULL;
-  if (AudioDeviceCreateIOProcID(d, proc, ctx, &pid) != noErr) { char m[200]; snprintf(m, sizeof m, "impossibile aprire %s", what); xstatus(m); return 0; }
-  if (AudioDeviceStart(d, pid) != noErr) { char m[200]; snprintf(m, sizeof m, "impossibile avviare %s (permesso Microfono?)", what); xstatus(m); return 0; }
-  return 1;
+  char m[200]; int e = ca_start(d, proc, ctx);
+  if (e) { snprintf(m, sizeof m, e == 1 ? "impossibile aprire %s" : "impossibile avviare %s (permesso Microfono?)", what); xstatus(m); }
+  return !e;
 }
 
 int main(int argc, char **argv) {
@@ -323,17 +309,19 @@ int main(int argc, char **argv) {
   setvbuf(stdout, NULL, _IOLBF, 0);
   for (int i = 0; i < ND; i++) dpar[i] = (DlyPar){ 4, 45, 100, 0, 0, 25, 75, 0, 80 };
   for (int i = 0; i < NR; i++) rpar[i] = (RevPar){ 0, 0, 60, 55, 6, 45, 100, 0, 20, 80 };
+  for (int i = 0; i < NS; i++) spar[i] = (SatPar){ 0, 40, 50, 0, 100, 0, 100, 0, 1 };
+  for (int m = 0; m < 2; m++) for (int t = 0; t < 16; t++) atomic_store(&insS[m][t], -1);
   pthread_t th; pthread_create(&th, NULL, cmdThread, NULL);
 
   /* aspetta almeno una delle due schede, poi un attimo anche l'altra */
   long long lastSt = 0, found = 0;
   for (;;) {
-    cdev[TK] = find_ob("Digitakt"); cdev[TN] = find_ob("Digitone");
+    cdev[TK] = find_ob("Digitakt", firstCh + 32); cdev[TN] = find_ob("Digitone", firstCh + 32);
     if (cdev[TK] || cdev[TN]) { if (!found) found = now_ms(); if ((cdev[TK] && cdev[TN]) || now_ms() - found > 2000) break; }
     else if (now_ms() - lastSt > 5000) { xstatus("nessuna scheda Overbridge: apri Overbridge e collega Takt o Tone"); lastSt = now_ms(); }
     usleep(250000);
   }
-  for (int m = 0; m < 2; m++) { has[m] = cdev[m] != 0; if (has[m]) crate[m] = dev_rate(cdev[m]); }
+  for (int m = 0; m < 2; m++) { has[m] = cdev[m] != 0; if (has[m]) { crate[m] = dev_rate(cdev[m]); insOut[m] = dev_channels(cdev[m], kAudioObjectPropertyScopeOutput) >= 2; } }
   master = has[TK] ? TK : TN;
   fx_init(&FX, (float)crate[master]);
   mr_init(&otherRing, 2 * NBUS, (int)(crate[master] * 0.012));
@@ -356,8 +344,8 @@ int main(int argc, char **argv) {
   if (has[1 - master]) start_io(cdev[1 - master], cardProc, (void *)(intptr_t)(1 - master), "la seconda scheda Overbridge");
   if (!start_io(cdev[master], cardProc, (void *)(intptr_t)master, "la scheda Overbridge")) return 4;
   char on[256] = "", jo[256]; if (outOn[O_MAC]) dev_name(odev[O_MAC], on, sizeof on); jstr(jo, sizeof jo, on);
-  printf("{\"type\":\"xinfo\",\"tk\":%d,\"tn\":%d,\"master\":\"%s\",\"rate\":%d,\"mac\":\"%s\",\"outTk\":%d,\"outTn\":%d,\"tkch\":%d,\"tnch\":%d}\n",
-         has[TK], has[TN], master == TK ? "tk" : "tn", (int)crate[master], jo, outOn[O_TK], outOn[O_TN], outCh[O_TK], outCh[O_TN]);
+  printf("{\"type\":\"xinfo\",\"tk\":%d,\"tn\":%d,\"master\":\"%s\",\"rate\":%d,\"mac\":\"%s\",\"outTk\":%d,\"outTn\":%d,\"tkch\":%d,\"tnch\":%d,\"insTk\":%d,\"insTn\":%d}\n",
+         has[TK], has[TN], master == TK ? "tk" : "tn", (int)crate[master], jo, outOn[O_TK], outOn[O_TN], outCh[O_TK], outCh[O_TN], insOut[TK], insOut[TN]);
   fflush(stdout);
 
   for (;;) {
@@ -368,6 +356,8 @@ int main(int argc, char **argv) {
     for (int i = 0; i < ND; i++) { float a = FX.d[i].pk; FX.d[i].pk = 0; n += snprintf(line + n, sizeof line - n, i ? ",%.3f" : "%.3f", a > 1 ? 1.0 : a); }
     n += snprintf(line + n, sizeof line - n, "],\"r\":[");
     for (int i = 0; i < NR; i++) { float a = FX.r[i].pk; FX.r[i].pk = 0; n += snprintf(line + n, sizeof line - n, i ? ",%.3f" : "%.3f", a > 1 ? 1.0 : a); }
+    n += snprintf(line + n, sizeof line - n, "],\"s\":[");
+    for (int i = 0; i < 2 * NS; i++) { volatile float *q = i < NS ? &satIn[i] : &satOut[i - NS]; float a = *q; *q = 0; n += snprintf(line + n, sizeof line - n, i ? ",%.3f" : "%.3f", a > 1 ? 1.0 : a); }
     float o = FX.pkOut; FX.pkOut = 0;
     snprintf(line + n, sizeof line - n, "],\"o\":%.3f,\"pair\":%d}\n", o > 1 ? 1.0 : o, atomic_load(&outPair));
     fputs(line, stdout); fflush(stdout);
